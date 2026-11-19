@@ -246,6 +246,17 @@ biome_categories!(
       b!(25, flooded_savanna),
       b!(45, flooded_savanna),
     ];
+
+    // Tropical groups: Deep Jungle 100%.
+    let (GeographicType::Standard, ClimateType::Tropical) = &[b!(100, deep_jungle)];
+    let (GeographicType::River, ClimateType::Tropical) = &[b!(100, deep_jungle_river)];
+    let (GeographicType::Canyon, ClimateType::Tropical) = &[b!(100, deep_jungle_canyon)];
+    let (GeographicType::Hills, ClimateType::Tropical) = &[b!(100, deep_jungle_hills)];
+    let (GeographicType::Mountains, ClimateType::Tropical) = &[b!(100, deep_jungle_mountains)];
+    let (GeographicType::Beach, ClimateType::Tropical) = &[b!(100, deep_jungle_beach)];
+    let (GeographicType::Delta, ClimateType::Tropical) = &[b!(100, deep_jungle_delta)];
+    let (GeographicType::Ocean, ClimateType::Tropical) = &[b!(100, deep_jungle_ocean)];
+    let (GeographicType::MushroomIsland, ClimateType::Tropical) = &[b!(100, deep_jungle_mushroom_island)];
   }
 );
 

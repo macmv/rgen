@@ -20,6 +20,9 @@ pub use mediterranean::*;
 mod savanna;
 pub use savanna::*;
 
+mod jungle;
+pub use jungle::*;
+
 use crate::builder::BiomeBuilder;
 
 pub type BiomeFn = fn(&mut BiomeBuilder);
