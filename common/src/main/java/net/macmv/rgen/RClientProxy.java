@@ -9,6 +9,7 @@ import net.macmv.rgen.entity.REntities;
 import net.macmv.rgen.item.RItems;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockStem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.color.IBlockColor;
 import net.minecraft.util.math.BlockPos;
@@ -95,6 +96,10 @@ public class RClientProxy extends RCommonProxy {
         ? world != null && pos != null ? BiomeColorHelper.getGrassColorAtPos(world, pos) : ColorizerGrass.getGrassColor(0.5D, 1.0D)
         : 0xFFFFFF;
     blockColors.registerBlockColorHandler(grassColor, RBlocks.SHORT_GRASS);
+    blockColors.registerBlockColorHandler((state, world, pos, tintIndex) -> {
+      int age = state.getValue(BlockStem.AGE);
+      return (age * 32) << 16 | (255 - age * 8) << 8 | age * 4;
+    }, RBlocks.GREEN_PUMPKIN_STEM);
     itemColors.registerItemColorHandler((stack, tintIndex) -> tintIndex == 0
         ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : 0xFFFFFF, RItems.SHORT_GRASS);
   }

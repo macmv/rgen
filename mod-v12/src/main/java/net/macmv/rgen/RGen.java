@@ -9,6 +9,9 @@ import net.minecraft.block.Block;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Blocks;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -53,6 +56,16 @@ public class RGen {
   public void init(FMLInitializationEvent e) {
     proxy.init();
     PowderSnowContent.init();
+    GameRegistry.addSmelting(new ItemStack(Blocks.LEAVES, 1, 0), new ItemStack(RItems.OAK_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 1), new ItemStack(RItems.RED_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 2), new ItemStack(RItems.ORANGE_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 3), new ItemStack(RItems.YELLOW_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.registerFuelHandler(stack -> {
+      Item item = stack.getItem();
+      return item == RItems.OAK_LEAF_LITTER || item == RItems.RED_SEASONAL_LEAF_LITTER
+          || item == RItems.ORANGE_SEASONAL_LEAF_LITTER || item == RItems.YELLOW_SEASONAL_LEAF_LITTER
+          ? 100 : 0;
+    });
   }
 
   @SubscribeEvent

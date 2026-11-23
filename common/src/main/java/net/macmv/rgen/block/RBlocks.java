@@ -29,6 +29,13 @@ public final class RBlocks {
   public static final Block DERP_DOG = register("derp_dog", s -> s.createMat(Block::new));
   public static final Block LOOSE_ROCK = register("loose_rock", LooseRockBlock::new, new BlockSettings().creativeTab(RCreativeTabs.DECORATIONS));
   public static final Block PLANT = register("plant", PlantBlock::new, new BlockSettings().material(Material.GRASS).creativeTab(RCreativeTabs.DECORATIONS));
+  public static final Block ORANGE_PUMPKIN = register("orange_pumpkin", s -> new OrangePumpkinBlock());
+  public static final Block GREEN_PUMPKIN = register("green_pumpkin", s -> new GreenPumpkinBlock());
+  public static final Block GREEN_PUMPKIN_STEM = register("green_pumpkin_stem", s -> new GreenPumpkinStem(GREEN_PUMPKIN));
+  public static final Block OAK_LEAF_LITTER = register("oak_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block RED_SEASONAL_LEAF_LITTER = register("red_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block ORANGE_SEASONAL_LEAF_LITTER = register("orange_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block YELLOW_SEASONAL_LEAF_LITTER = register("yellow_seasonal_leaf_litter", s -> new LeafLitterBlock());
   // public static final Block MOSSY_STUMP = register("mossy_stump", Block::new, new BlockSettings().material(Material.WOOD));
   // Backported blocks: where vanilla has the block, we use that. Otherwise, we register our own.
   //? if vanilla_moss {

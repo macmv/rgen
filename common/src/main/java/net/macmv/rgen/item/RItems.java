@@ -10,6 +10,8 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemDoor;
 import net.minecraft.item.ItemMultiTexture;
 import net.minecraft.item.ItemSlab;
+import net.minecraft.item.ItemSeeds;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.registries.IForgeRegistry;
@@ -65,6 +67,13 @@ public class RItems {
 
   public static final Item LOOSE_ROCK = registerBlockItem(RBlocks.LOOSE_ROCK, new ItemMultiTexture(RBlocks.LOOSE_ROCK, RBlocks.LOOSE_ROCK, ty -> LooseRockBlock.RockSize.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item PLANT = registerBlockItem(RBlocks.PLANT).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item ORANGE_PUMPKIN = registerBlockItem(RBlocks.ORANGE_PUMPKIN).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item GREEN_PUMPKIN = registerBlockItem(RBlocks.GREEN_PUMPKIN, new GreenPumpkinItem(RBlocks.GREEN_PUMPKIN).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item GREEN_PUMPKIN_SEEDS = registerItem("green_pumpkin_seeds", () -> new ItemSeeds(RBlocks.GREEN_PUMPKIN_STEM, Blocks.FARMLAND)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item OAK_LEAF_LITTER = registerBlockItem(RBlocks.OAK_LEAF_LITTER, new LeafLitterItem(RBlocks.OAK_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item RED_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.RED_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.RED_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item ORANGE_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item YELLOW_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
 
   // Backported: where vanilla has moss, the items come from vanilla as well.
   //? if !vanilla_moss {
@@ -275,6 +284,9 @@ public class RItems {
         registerModel(i, 7, "rgen:burned_tree_plank_slab");
       } else if (i.getRegistryName().toString().equals("rgen:flower")) {
         registerModel(i, FlowerBlock.FlowerType.FORGETMENOT.meta, "rgen:forgetmenot");
+      } else if (i.getRegistryName().toString().equals("rgen:green_pumpkin")) {
+        registerModel(i, 0, "rgen:green_pumpkin");
+        registerModel(i, 1, "rgen:carved_green_pumpkin");
       } else if (i.getRegistryName().toString().equals("rgen:mossy_stump")) {
         registerModel(i, 0, "rgen:mossy_oak_stump");
         registerModel(i, 1, "rgen:mossy_birch_stump");

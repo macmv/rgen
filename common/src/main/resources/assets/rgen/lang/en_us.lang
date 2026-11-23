@@ -4,6 +4,14 @@ itemGroup.rgen_building_blocks=RGen Building Blocks
 itemGroup.rgen_decorations=RGen Decorations
 
 tile.derp_dog.name=Derp Dog
+tile.orange_pumpkin.name=Orange Pumpkin
+tile.green_pumpkin.name=Green Pumpkin
+tile.green_pumpkin.carved.name=Carved Green Pumpkin
+tile.oak_leaf_litter.name=Oak Leaf Litter
+tile.red_seasonal_leaf_litter.name=Red Seasonal Leaf Litter
+tile.orange_seasonal_leaf_litter.name=Orange Seasonal Leaf Litter
+tile.yellow_seasonal_leaf_litter.name=Yellow Seasonal Leaf Litter
+item.green_pumpkin_seeds.name=Green Pumpkin Seeds
 tile.thatch_roof.name=Thatch Roof
 
 tile.log.fir.name=Fir Log
