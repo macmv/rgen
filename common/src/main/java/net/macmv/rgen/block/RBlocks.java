@@ -36,6 +36,9 @@ public final class RBlocks {
   public static final Block RED_SEASONAL_LEAF_LITTER = register("red_seasonal_leaf_litter", s -> new LeafLitterBlock());
   public static final Block ORANGE_SEASONAL_LEAF_LITTER = register("orange_seasonal_leaf_litter", s -> new LeafLitterBlock());
   public static final Block YELLOW_SEASONAL_LEAF_LITTER = register("yellow_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final BerryBushBlock SWEET_BERRY_BUSH = (BerryBushBlock) register("sweet_berry_bush", s -> new BerryBushBlock(false, true));
+  public static final BerryBushBlock BILBERRY_BUSH = (BerryBushBlock) register("bilberry_bush", s -> new BerryBushBlock(false, false));
+  public static final BerryBushBlock ELDERBERRY_BUSH = (BerryBushBlock) register("elderberry_bush", s -> new BerryBushBlock(true, false));
   // public static final Block MOSSY_STUMP = register("mossy_stump", Block::new, new BlockSettings().material(Material.WOOD));
   // Backported blocks: where vanilla has the block, we use that. Otherwise, we register our own.
   //? if vanilla_moss {

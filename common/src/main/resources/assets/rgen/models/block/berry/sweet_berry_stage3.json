@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "rgen:block/berry/sweet_berry_stage3"
+  }
+}

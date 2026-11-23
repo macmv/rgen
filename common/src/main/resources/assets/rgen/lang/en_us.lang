@@ -11,6 +11,12 @@ tile.oak_leaf_litter.name=Oak Leaf Litter
 tile.red_seasonal_leaf_litter.name=Red Seasonal Leaf Litter
 tile.orange_seasonal_leaf_litter.name=Orange Seasonal Leaf Litter
 tile.yellow_seasonal_leaf_litter.name=Yellow Seasonal Leaf Litter
+tile.sweet_berry_bush.name=Sweet Berry Bush
+tile.bilberry_bush.name=Bilberry Bush
+tile.elderberry_bush.name=Elderberry Bush
+item.sweet_berries.name=Sweet Berries
+item.bilberries.name=Bilberries
+item.elderberries.name=Elderberries
 item.green_pumpkin_seeds.name=Green Pumpkin Seeds
 tile.thatch_roof.name=Thatch Roof
 

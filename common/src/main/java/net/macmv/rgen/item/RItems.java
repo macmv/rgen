@@ -74,6 +74,14 @@ public class RItems {
   public static final Item RED_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.RED_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.RED_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item ORANGE_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item YELLOW_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item SWEET_BERRIES = registerItem("sweet_berries", () -> new BerryItem(RBlocks.SWEET_BERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item BILBERRIES = registerItem("bilberries", () -> new BerryItem(RBlocks.BILBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item ELDERBERRIES = registerItem("elderberries", () -> new BerryItem(RBlocks.ELDERBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  static {
+    RBlocks.SWEET_BERRY_BUSH.berries(SWEET_BERRIES);
+    RBlocks.BILBERRY_BUSH.berries(BILBERRIES);
+    RBlocks.ELDERBERRY_BUSH.berries(ELDERBERRIES);
+  }
 
   // Backported: where vanilla has moss, the items come from vanilla as well.
   //? if !vanilla_moss {
