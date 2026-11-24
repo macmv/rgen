@@ -36,6 +36,8 @@ public final class RBlocks {
   public static final Block RED_SEASONAL_LEAF_LITTER = register("red_seasonal_leaf_litter", s -> new LeafLitterBlock());
   public static final Block ORANGE_SEASONAL_LEAF_LITTER = register("orange_seasonal_leaf_litter", s -> new LeafLitterBlock());
   public static final Block YELLOW_SEASONAL_LEAF_LITTER = register("yellow_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block FIR_LEAF_LITTER = register("fir_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block SPRUCE_LEAF_LITTER = register("spruce_leaf_litter", s -> new LeafLitterBlock());
   public static final BerryBushBlock SWEET_BERRY_BUSH = (BerryBushBlock) register("sweet_berry_bush", s -> new BerryBushBlock(false, true));
   public static final BerryBushBlock BILBERRY_BUSH = (BerryBushBlock) register("bilberry_bush", s -> new BerryBushBlock(false, false));
   public static final BerryBushBlock ELDERBERRY_BUSH = (BerryBushBlock) register("elderberry_bush", s -> new BerryBushBlock(true, false));
