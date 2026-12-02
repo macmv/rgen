@@ -67,8 +67,28 @@ impl IcingPlacer for Clumps {
   }
 }
 
+pub struct MixedGrassClumps {
+  pub grass: GrassClumps,
+  pub flower: BlockState,
+}
+
+impl IcingPlacer for MixedGrassClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.grass.place_with_flower(chunk, rng, chunk_pos, Some(self.flower));
+  }
+}
+
 impl IcingPlacer for GrassClumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.place_with_flower(chunk, rng, chunk_pos, None);
+  }
+}
+
+impl GrassClumps {
+  fn place_with_flower(
+    &self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
+    flower: Option<BlockState>,
+  ) {
     for_each_clump_point(
       rng.next(),
       chunk_pos,
@@ -91,7 +111,8 @@ impl IcingPlacer for GrassClumps {
             let height = *rng.choose(&[1, 1, 1, 1, 1, 1, 2]);
 
             if height == 1 {
-              chunk.set(pos, self.place_short);
+              let short = flower.filter(|_| rng.range(0..3) == 0).unwrap_or(self.place_short);
+              chunk.set(pos, short);
             } else if above.y() <= 255 && chunk.get(above) == block![air] {
               chunk.set(pos, self.place_tall_lower);
               chunk.set(above, self.place_tall_upper);

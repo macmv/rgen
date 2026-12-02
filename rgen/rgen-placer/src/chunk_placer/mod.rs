@@ -31,7 +31,7 @@ pub use clump::{BushClumps, Clumps, GrassClumps};
 pub use crevasse::*;
 pub use lush_cave::LushCaveMoss;
 pub use ore::Ore;
-pub use pool::Pool;
+pub use pool::{BogPools, Pool};
 pub use riverside::RiverSide;
 pub use scatter::Scatter;
 pub use snow_snow::SnowOnSnowSurface;

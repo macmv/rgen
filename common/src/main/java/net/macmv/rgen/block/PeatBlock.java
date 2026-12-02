@@ -35,7 +35,7 @@ public class PeatBlock extends Block {
   @Override
   public boolean canSustainPlant(IBlockState state, IBlockAccess world, BlockPos pos,
       EnumFacing direction, IPlantable plant) {
-    if (!covered || direction != EnumFacing.UP) return false;
+    if (direction != EnumFacing.UP) return false;
     EnumPlantType type = plant.getPlantType(world, pos.up());
     return type == EnumPlantType.Plains || type == EnumPlantType.Cave;
   }

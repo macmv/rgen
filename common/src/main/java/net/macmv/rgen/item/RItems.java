@@ -174,6 +174,7 @@ public class RItems {
   public static final Item SALT_ON_SAND = registerBlockItem(RBlocks.SALT_ON_SAND);
   public static final Item SALT_DUST = registerItem("salt_dust", () -> new Item());
 
+  public static final Item COTTON_GRASS = registerBlockItem(RBlocks.COTTON_GRASS).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item HEATHER = registerBlockItem(RBlocks.HEATHER).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PINK_ORCHID =  registerBlockItem(RBlocks.PINK_ORCHID).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PASSION_FLOWER = registerBlockItem(RBlocks.PASSION_FLOWER).setCreativeTab(RCreativeTabs.DECORATIONS);

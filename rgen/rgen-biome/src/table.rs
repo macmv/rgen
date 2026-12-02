@@ -258,13 +258,13 @@ biome_categories!(
       b!(45, seasonal_woodland),
       b!(30, conifer_woodland_river),
       b!(20, conifer_woodland_river),
-      b!(5, bogland),
+      b!(5, bogland_river),
     ];
     let (GeographicType::Canyon, ClimateType::CoolTemperate) = &[
       b!(45, seasonal_woodland),
       b!(30, conifer_woodland),
       b!(20, craglands),
-      b!(5, bogland),
+      b!(5, conifer_woodland),
     ];
     let (GeographicType::Hills, ClimateType::CoolTemperate) = &[
       b!(45, seasonal_woodland),
