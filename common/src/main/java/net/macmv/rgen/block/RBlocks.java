@@ -169,6 +169,7 @@ public final class RBlocks {
   public static final Block SALT = register("salt",SaltBlock::new, new BlockSettings().material(Material.SAND).hardness(1.0f).resistance(2.5f).soundType(SoundType.SAND));
   public static final Block SALT_ON_SAND = register("salt_on_sand",SaltOnSand::new, new BlockSettings().material(Material.SAND).hardness(1.0f).resistance(2.5f).soundType(SoundType.SAND));
 
+  public static final Block HEATHER = register("heather", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PINK_ORCHID = register("pink_orchid", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PASSION_FLOWER = register("passion_flower", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block HELICONIA = register("heliconia", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));

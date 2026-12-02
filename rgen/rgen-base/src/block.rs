@@ -583,6 +583,7 @@ blocks! {
   RgenLargeCactusFlower => rgen:large_cactus_flower,
   RgenSmallCactusFlower => rgen:small_cactus_flower[face: ["north", "east", "south", "west"]],
   RgenBasalt => rgen:basalt[axis: ["x", "y", "z"]],
+  RgenHeather => rgen:heather,
   RgenPinkOrchid => rgen:pink_orchid,
   RgenPassionFlower => rgen:passion_flower,
   RgenHeliconia => rgen:heliconia,
