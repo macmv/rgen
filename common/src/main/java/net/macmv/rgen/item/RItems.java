@@ -11,6 +11,7 @@ import net.minecraft.item.ItemDoor;
 import net.minecraft.item.ItemMultiTexture;
 import net.minecraft.item.ItemSlab;
 import net.minecraft.item.ItemSeeds;
+import net.minecraft.item.ItemStack;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.ModelLoader;
@@ -27,8 +28,13 @@ public class RItems {
   public static final Item DERP_DOG = registerBlockItem(RBlocks.DERP_DOG);
   public static final Item LOG = registerBlockItem(RBlocks.LOG, new ItemMultiTexture(RBlocks.LOG, RBlocks.LOG, ty -> LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
   public static final Item LOG2 = registerBlockItem(RBlocks.LOG2, new ItemMultiTexture(RBlocks.LOG2, RBlocks.LOG2, it -> LogType.groupTwoFromMeta(it.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
-  // public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP);
-  public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP, new ItemMultiTexture(RBlocks.MOSSY_STUMP, RBlocks.MOSSY_STUMP, ty -> MossyLogBlock.LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
+  public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP, new ItemMultiTexture(
+      RBlocks.MOSSY_STUMP, RBlocks.MOSSY_STUMP, stack -> MossyLogBlock.LogType.fromMeta(stack.getMetadata()).name) {
+    @Override
+    public void getSubItems(net.minecraft.creativetab.CreativeTabs tab, net.minecraft.util.NonNullList<ItemStack> items) {
+      // Preserve old item stacks without advertising a legacy block item.
+    }
+  }.setCreativeTab(null));
 
   public static final Item LEAVES = registerBlockItem(RBlocks.LEAVES, new ItemMultiTexture(RBlocks.LEAVES, RBlocks.LEAVES, ty -> LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
   public static final Item LEAVES2 = registerBlockItem(RBlocks.LEAVES2, new ItemMultiTexture(RBlocks.LEAVES2, RBlocks.LEAVES2, it -> LogType.groupTwoFromMeta(it.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
@@ -185,6 +191,12 @@ public class RItems {
 
   // Other cactus fruits
 
+
+  public static final Item PEAT_SOD = registerBlockItem(RBlocks.PEAT_SOD).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item PEAT = registerBlockItem(RBlocks.PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item MOSS_COVERED_PEAT = registerBlockItem(RBlocks.MOSS_COVERED_PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item GRASS_COVERED_PEAT = registerBlockItem(RBlocks.GRASS_COVERED_PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item DRIED_PEAT = registerItem("dried_peat", Item::new).setCreativeTab(RCreativeTabs.DECORATIONS);
 
   private static Item registerBlockItem(Block block) {
     return registerBlockItem(block, new ItemBlock(block));

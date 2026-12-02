@@ -62,8 +62,10 @@ public class RGen {
     GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 3), new ItemStack(RItems.YELLOW_SEASONAL_LEAF_LITTER), 0.1F);
     GameRegistry.addSmelting(new ItemStack(RItems.LEAVES, 1, 0), new ItemStack(RItems.FIR_LEAF_LITTER), 0.1F);
     GameRegistry.addSmelting(new ItemStack(Blocks.LEAVES, 1, 1), new ItemStack(RItems.SPRUCE_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.PEAT_SOD), new ItemStack(RItems.DRIED_PEAT), 0.1F);
     GameRegistry.registerFuelHandler(stack -> {
       Item item = stack.getItem();
+      if (item == RItems.DRIED_PEAT) return 1600;
       return item == RItems.OAK_LEAF_LITTER || item == RItems.RED_SEASONAL_LEAF_LITTER
           || item == RItems.ORANGE_SEASONAL_LEAF_LITTER || item == RItems.YELLOW_SEASONAL_LEAF_LITTER
           || item == RItems.FIR_LEAF_LITTER || item == RItems.SPRUCE_LEAF_LITTER

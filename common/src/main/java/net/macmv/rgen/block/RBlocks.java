@@ -41,7 +41,6 @@ public final class RBlocks {
   public static final BerryBushBlock SWEET_BERRY_BUSH = (BerryBushBlock) register("sweet_berry_bush", s -> new BerryBushBlock(false, true));
   public static final BerryBushBlock BILBERRY_BUSH = (BerryBushBlock) register("bilberry_bush", s -> new BerryBushBlock(false, false));
   public static final BerryBushBlock ELDERBERRY_BUSH = (BerryBushBlock) register("elderberry_bush", s -> new BerryBushBlock(true, false));
-  // public static final Block MOSSY_STUMP = register("mossy_stump", Block::new, new BlockSettings().material(Material.WOOD));
   // Backported blocks: where vanilla has the block, we use that. Otherwise, we register our own.
   //? if vanilla_moss {
   /*public static final Block MOSSY_CARPET = backport("mossy_carpet", net.minecraft.block.Blocks.MOSS_CARPET);
@@ -129,7 +128,8 @@ public final class RBlocks {
   public static final Block COVERED_DEAD_LOG = register("covered_dead_log", s -> new RCoveredLog(s, false), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
 
   // This block is to be deprecated do not USE
-  public static final Block MOSSY_STUMP = register("mossy_stump", MossyLogBlock::new, new BlockSettings().creativeTab(RCreativeTabs.BUILDING_BLOCKS));
+  // Keep the old registry name and metadata readable in existing saves.
+  public static final Block MOSSY_STUMP = register("mossy_stump", MossyLogBlock::new, new BlockSettings());
   public static final Block BAMBOO = register("bamboo", Bamboo::new, new BlockSettings().material(Material.PLANTS));
 
   public static final Block LEAVES = register("leaves", LeavesBlockOne::new);
@@ -183,6 +183,11 @@ public final class RBlocks {
   public static final Block JUNGLE_BUSH = register("jungle_bush", JungleFlowerGrassType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
 
 
+
+  public static final Block PEAT_SOD = register("peat_sod", settings -> new PeatSodBlock());
+  public static final Block PEAT = register("peat", settings -> new PeatBlock(false));
+  public static final Block MOSS_COVERED_PEAT = register("moss_covered_peat", settings -> new PeatBlock(true));
+  public static final Block GRASS_COVERED_PEAT = register("grass_covered_peat", settings -> new PeatBlock(true));
 
   private static Block register(String name, Function<BlockSettings, Block> blockSupplier) {
     Block block = blockSupplier.apply(new BlockSettings() /* #fabric: .name(name) */);

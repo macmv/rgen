@@ -95,12 +95,12 @@ public class RClientProxy extends RCommonProxy {
     IBlockColor grassColor = (state, world, pos, tintIndex) -> tintIndex == 0
         ? world != null && pos != null ? BiomeColorHelper.getGrassColorAtPos(world, pos) : ColorizerGrass.getGrassColor(0.5D, 1.0D)
         : 0xFFFFFF;
-    blockColors.registerBlockColorHandler(grassColor, RBlocks.SHORT_GRASS);
+    blockColors.registerBlockColorHandler(grassColor, RBlocks.SHORT_GRASS, RBlocks.GRASS_COVERED_PEAT);
     blockColors.registerBlockColorHandler((state, world, pos, tintIndex) -> {
       int age = state.getValue(BlockStem.AGE);
       return (age * 32) << 16 | (255 - age * 8) << 8 | age * 4;
     }, RBlocks.GREEN_PUMPKIN_STEM);
     itemColors.registerItemColorHandler((stack, tintIndex) -> tintIndex == 0
-        ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : 0xFFFFFF, RItems.SHORT_GRASS);
+        ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : 0xFFFFFF, RItems.SHORT_GRASS, RItems.GRASS_COVERED_PEAT);
   }
 }

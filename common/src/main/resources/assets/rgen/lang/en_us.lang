@@ -214,3 +214,9 @@ death.attack.rgen_cold=%1$s froze in powder snow
 death.attack.rgen_cold.player=%1$s froze in powder snow while escaping %2$s
 
 tile.brittle_ice.name=Brittle Ice
+
+tile.peat_sod.name=Peat Sod
+tile.peat.name=Peat
+tile.moss_covered_peat.name=Moss-Covered Peat
+tile.grass_covered_peat.name=Grass-Covered Peat
+item.dried_peat.name=Dried Peat

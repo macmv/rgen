@@ -19,7 +19,7 @@ impl Default for LogAndStump {
   fn default() -> Self {
     Self {
       log:            block![log[variant = "oak"]],
-      moss_log:       block![rgen:mossy_stump[variant = "oak"]],
+      moss_log:       block![rgen:covered_oak_log[axis = "y"]],
       ground:         block![grass],
       plants:         block![red_flower].into(),
       avg_per_chunk:  0.5,

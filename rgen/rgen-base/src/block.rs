@@ -534,10 +534,6 @@ blocks! {
   RgenCherryVineLog => rgen:covered_cherry_log[axis: ["x", "y", "z", "none"]],
   RgenCedarPodzolLog => rgen:covered_cedar_log[axis: ["x", "y", "z", "none"]],
   RgenDeadGraveDirtLog => rgen:covered_dead_log[axis: ["x", "y", "z", "none"]],
-  RgenMossyStump => rgen:mossy_stump[
-    axis: ["x", "y", "z", "none"],
-    variant: ["oak", "birch"],
-  ],
   RgenPolypore => rgen:polypore[
     facing: ["north", "south", "west", "east"],
     type: ["one", "two", "three"],

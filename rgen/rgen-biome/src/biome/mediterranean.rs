@@ -388,7 +388,7 @@ pub fn riparian_woodland(g: &mut BiomeBuilder) {
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![log[variant = "birch"]],
-      moss_log: block![rgen:covered_birch_log[axis = "none"]],
+      moss_log: block![rgen:covered_birch_log[axis = "y"]],
       ground: block![gravel],
       plants: [block![tallgrass], block![double_plant], block![rgen:plant]].into(),
       avg_per_chunk: 0.6,
@@ -1160,7 +1160,7 @@ fn add_cedar_woodland_standard(g: &mut BiomeBuilder, boulder_rate: f64, trees: b
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![rgen:log[variant = "cedar"]],
-      moss_log: block![rgen:covered_cedar_log[axis = "none"]],
+      moss_log: block![rgen:covered_cedar_log[axis = "y"]],
       ground: block![grass],
       plants: [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
       avg_per_chunk: 0.45,

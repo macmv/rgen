@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "rgen:peat"
+    }
+  ],
+  "result": {
+    "item": "rgen:peat_sod",
+    "count": 4
+  }
+}
