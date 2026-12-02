@@ -342,3 +342,17 @@ filled rook:  a single leaf, another plus of leaves
 
 top hat: a spruce log, a plus of leaves, a single leaf
 filled tophat: a spruce log, a plus of leaves with a core of leaves, a single leaf
+
+
+Fir trees
+
+1) trunk | start height the trunk is bare for either 1 or 2 blocks 1 is 25% 75% for 2
+
+2) body
+30% of trees will be wide base so a 5x5 with 3 block sides on all the sides and a core of first
+then the rings 2-5 rings with a weighting toward the 3-4 ring trees
+a ring should be 5x5 with no corners and a core of fir above each ring is another bare fir with a plus of fir leaves each leaf has a 15% of being placed (each tree has a 10% of being a bare variant and no leaves are placed in this second stage of the ring)
+
+3) the crown
+a) the square style: a 3x3 of leaves, then a plus of leaves with each side havinga 30% chacne of not being placed, then a singluar leaf, then a 15% of another isnglural leaf
+b) star style: a 3x3 of leavse with the middle sides having 1 leaf to make it a 3x3 with sides of 1 and core of spruce, then a plus of leaves, then another plus of leaves with each arm having a 20% of being placed, then a singular leaf, thena 10% of a singular leaf 

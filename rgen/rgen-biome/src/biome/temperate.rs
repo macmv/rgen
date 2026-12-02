@@ -34,15 +34,15 @@ temperate_surfaces! {
 }
 
 pub fn conifer_woodland(g: &mut BiomeBuilder) {
-  build_conifer_woodland(g, 1.0, false);
+  build_conifer_woodland(g, 0.7, false);
 }
 
 pub fn conifer_woodland_hills(g: &mut BiomeBuilder) {
-  build_conifer_woodland(g, 0.5, false);
+  build_conifer_woodland(g, 0.35, false);
 }
 
 pub fn conifer_woodland_mountains(g: &mut BiomeBuilder) {
-  build_conifer_woodland(g, 0.15, true);
+  build_conifer_woodland(g, 0.105, true);
   g.place_chunk(chunk_placer::RockSurface {
     avg_per_chunk: 0.8,
     size: 13,
@@ -85,13 +85,7 @@ fn build_conifer_woodland(g: &mut BiomeBuilder, tree_density: f64, mountains: bo
   g.place(
     "Fir trees",
     PlacerStage::Tree,
-    placer::SpruceTree {
-      place_above: soils.clone(),
-      trunk: block![rgen:log[variant = "fir", axis = "y"]],
-      leaves: block![rgen:leaves[variant = "fir", check_decay = false, decayable = true]],
-      avg_per_chunk: 6.5 * tree_density,
-      ..Default::default()
-    },
+    placer::FirTree { place_above: soils.clone(), avg_per_chunk: 6.5 * tree_density },
   );
   g.place(
     "Spruce trees",
