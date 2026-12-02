@@ -73,6 +73,7 @@ ids! { Biome, biome
 
   ColdTaiga => minecraft:taiga_cold,
   Taiga => minecraft:taiga,
+  MegaTaiga => minecraft:redwood_taiga,
   ExtremeHills => minecraft:extreme_hills,
   IcePlains => minecraft:ice_flats,
   Plains => minecraft:plains,

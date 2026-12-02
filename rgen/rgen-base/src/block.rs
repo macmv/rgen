@@ -598,6 +598,7 @@ blocks! {
   RgenFicusElastica => rgen:ficus_elastica,
   RgenYellowJungleRose => rgen:yellow_jungle_rose,
   RgenBirdOfParadise => rgen:bird_of_paradise,
+  RgenBilberryBush => rgen:bilberry_bush[age: 0..=3, upper: PropType::Bool],
   RgenJungleBush => rgen:jungle_bush,
 }
 

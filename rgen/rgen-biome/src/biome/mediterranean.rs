@@ -1218,6 +1218,7 @@ fn add_cedar_trees(g: &mut BiomeBuilder, tree_mix: (u8, u8, u8), avg_per_chunk: 
       .into(),
       trunk: block![rgen:log[variant = "cedar"]],
       leaves: block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
+      root_podzol: true,
       large_chance: tree_mix.0,
       medium_chance: tree_mix.1,
       small_chance: tree_mix.2,

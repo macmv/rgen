@@ -359,6 +359,7 @@ intern! { PropName, prop_name
   Axis        => axis,
   Bites       => bites,
   CheckDecay  => check_decay,
+  Upper       => upper,
   Color       => color,
   Conditional => conditional,
   Contents    => contents,

@@ -13,6 +13,8 @@ pub enum SpruceStyle {
 pub struct SpruceTree {
   pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
+  pub trunk:         BlockState,
+  pub leaves:        BlockState,
   pub style:         SpruceStyle,
 }
 
@@ -21,6 +23,8 @@ impl Default for SpruceTree {
     Self {
       place_above: [block![grass], block![dirt]].into(),
       avg_per_chunk: 1.0,
+      trunk: block![log[variant = "spruce", axis = "y"]],
+      leaves: block![leaves[variant = "spruce", check_decay = false, decayable = true]],
       style: SpruceStyle::Rgen,
     }
   }
@@ -32,8 +36,8 @@ impl Placer for SpruceTree {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
-    let log = block![log[variant = "spruce", axis = "y"]];
-    let leaves = block![leaves[variant = "spruce", check_decay = false, decayable = true]];
+    let log = self.trunk;
+    let leaves = self.leaves;
     let layers = match self.style {
       SpruceStyle::Rgen => rgen_layers(rng, log, leaves),
       SpruceStyle::Standard => standard_layers(rng, log, leaves),
@@ -121,7 +125,7 @@ fn rgen_layers(rng: &mut Rng, log: BlockState, leaves: BlockState) -> Vec<Layer>
     0 => {
       // Rook replaces the last body log.
       layers.last_mut().unwrap().center = Some(leaves);
-      layers.extend([plus, leaf, plus]);
+      layers.extend([leaf, plus]);
     }
     1 => layers.extend([leaf, plus]),
     2 => layers.extend([Layer::new(0, log), Layer { radius: 1, center: None }, leaf]),

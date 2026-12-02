@@ -246,6 +246,94 @@ biome_categories!(
       b!(25, flooded_savanna),
       b!(45, flooded_savanna),
     ];
+
+    // CoolTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, bogland),
+    ];
+    let (GeographicType::River, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_river),
+      b!(20, conifer_woodland_river),
+      b!(5, bogland),
+    ];
+    let (GeographicType::Canyon, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, bogland),
+    ];
+    let (GeographicType::Hills, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_hills),
+      b!(20, craglands),
+      b!(5, conifer_woodland_hills),
+    ];
+    let (GeographicType::Mountains, ClimateType::CoolTemperate) = &[
+      b!(45, conifer_woodland_mountains),
+      b!(30, conifer_woodland_mountains),
+      b!(20, rocky_highlands),
+      b!(5, rocky_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::CoolTemperate) = &[
+      b!(45, wind_swept_beach),
+      b!(30, wind_swept_beach),
+      b!(20, rocky_shore),
+      b!(5, rocky_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::CoolTemperate) = &[
+      b!(45, bog),
+      b!(30, bog),
+      b!(20, bog),
+      b!(5, bog),
+    ];
+
+    // DryTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::River, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, gallery_woodland),
+      b!(30, gallery_woodland),
+      b!(20, gallery_woodland),
+    ];
+    let (GeographicType::Canyon, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::DryTemperate) = &[
+      b!(5, rocky_steppe),
+      b!(45, rocky_steppe),
+      b!(30, rocky_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Beach, ClimateType::DryTemperate) = &[
+      b!(5, gravel_strand),
+      b!(45, gravel_strand),
+      b!(30, gravel_strand),
+      b!(20, gravel_strand),
+    ];
+    let (GeographicType::Delta, ClimateType::DryTemperate) = &[
+      b!(5, reed_marsh),
+      b!(45, reed_marsh),
+      b!(30, reed_marsh),
+      b!(20, reed_marsh),
+    ];
   }
 );
 
