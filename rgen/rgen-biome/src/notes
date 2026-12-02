@@ -318,3 +318,27 @@ forward for this context is away from the heart place 1 leaft out from the heart
 once 1 block is placed look forward 1 and down 1 then if air place a leaf there, (then check below that if a leaf was placed and if its air place another leaft then kill said arm) otherwise
 look forward left and right 1 block down if anyside is air air place a leaf otherwise check forward left or right and see if that is air if one is place it there and kill it repeat this cycle 4 times starting from the 1 below leaves if tehy can be placed
 
+Spruce Tree:
+spruce trees are weird but here is the design doc im making about their impl I would like you to comapre it you youre own research on spruce trees (hint hint do some research on mc vanilla tress)
+
+1) trunk | start height the trunk is bare for either 1 or 2 blocks 1 is 25% 75% for 2
+
+2) body 18% are holiday style
+a) ring style, 1 ring 15%, 35% 2 50% 3
+there is a 15% of under foliage on 2 or 3 rings or always for 1 ring
+the under foliage is a plus of leaves with a core of spruce this is layer 0, the trunk is -1 (and if needed -2)
+then come the rings 5x5 with a core of spruce and then the corners removed
+on top of each ring is a plus of leaves and a core of spruce
+b) holiday style
+7x7 no corners with core of spruce
+then a 5x5 with a core of spruce 
+then a plus with a core
+then a 5x5 with a core of spruce 
+then a plus with a core
+
+3) crown, I think each kind should have equal chance and below is each layer of the crowns
+rook: remove the core below and repace with leaves, a plus of leaves, a single leaf, another plus of leaves
+filled rook:  a single leaf, another plus of leaves
+
+top hat: a spruce log, a plus of leaves, a single leaf
+filled tophat: a spruce log, a plus of leaves with a core of leaves, a single leaf
