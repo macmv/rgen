@@ -34,6 +34,7 @@ public class BerryBushBlock extends BlockBush implements IGrowable {
   public BerryBushBlock(boolean tall, boolean prickly) {
     this.tall = tall;
     this.prickly = prickly;
+    setCreativeTab(null);
     setDefaultState(blockState.getBaseState().withProperty(AGE, 0).withProperty(UPPER, false));
     setTickRandomly(true);
     setLightOpacity(0);

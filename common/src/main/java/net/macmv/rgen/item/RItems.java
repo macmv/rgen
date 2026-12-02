@@ -79,6 +79,9 @@ public class RItems {
   public static final Item SWEET_BERRIES = registerItem("sweet_berries", () -> new BerryItem(RBlocks.SWEET_BERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item BILBERRIES = registerItem("bilberries", () -> new BerryItem(RBlocks.BILBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item ELDERBERRIES = registerItem("elderberries", () -> new BerryItem(RBlocks.ELDERBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item SWEET_BERRY_BUSH_BLOCK = registerBlockItem(RBlocks.SWEET_BERRY_BUSH, new HiddenBlockItem(RBlocks.SWEET_BERRY_BUSH));
+  public static final Item BILBERRY_BUSH_BLOCK = registerBlockItem(RBlocks.BILBERRY_BUSH, new HiddenBlockItem(RBlocks.BILBERRY_BUSH));
+  public static final Item ELDERBERRY_BUSH_BLOCK = registerBlockItem(RBlocks.ELDERBERRY_BUSH, new HiddenBlockItem(RBlocks.ELDERBERRY_BUSH));
   static {
     RBlocks.SWEET_BERRY_BUSH.berries(SWEET_BERRIES);
     RBlocks.BILBERRY_BUSH.berries(BILBERRIES);
