@@ -310,6 +310,7 @@ fn is_wood(world: &PartialWorld, pos: Pos) -> bool {
 
 pub enum DriftwoodSpecies {
   Fir,
+  Spruce,
   Oak,
 }
 
@@ -332,6 +333,7 @@ impl Placer for BetterDriftwood {
 
     let (lengths, mut log, mut covered) = match self.species {
       DriftwoodSpecies::Fir => (7..=9, block![rgen:log[variant = "fir"]], block![rgen:covered_fir_log]),
+      DriftwoodSpecies::Spruce => (5..=7, block![log[variant = "spruce"]], block![rgen:covered_spruce_log]),
       DriftwoodSpecies::Oak => (4..=5, block![log[variant = "oak"]], block![rgen:covered_oak_log]),
     };
     let mut directions = [(1, 0), (0, 1), (0, -1), (-1, 0)];

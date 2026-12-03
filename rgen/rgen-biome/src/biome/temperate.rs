@@ -16,10 +16,6 @@ macro_rules! temperate_surfaces {
 }
 
 temperate_surfaces! {
-  seasonal_woodland => "#b5a6d3",
-  craglands => "#9684bd",
-  rocky_highlands => "#a4cce6",
-  wind_swept_beach => "#a0e9cd",
   charred_woodland => "#a98150",
   prairie => "#ffe597",
   shrub_steppe => "#d9c473",
@@ -462,4 +458,326 @@ pub fn rocky_shore(g: &mut BiomeBuilder) {
     avg_per_chunk: 1.0,
   });
   g.place_icing(chunk_placer::ShoreGrass);
+}
+
+pub fn craglands(g: &mut BiomeBuilder) {
+  g.id = biome![taiga];
+  g.color = "#9684bd";
+
+  let grass = block![grass];
+  let dirt = block![dirt];
+  let coarse_dirt = block![dirt[variant = "coarse_dirt"]];
+  let moss = block![rgen:mossy_block];
+  let stone = block![stone];
+  let gravel = block![gravel];
+  let andesite = block![stone[variant = "andesite"]];
+  let cobble = block![cobblestone];
+  let mossy_cobble = block![mossy_cobblestone];
+  let soil: BlockFilter = [grass, dirt, coarse_dirt, moss].into();
+  let ground: BlockFilter = [grass, dirt, coarse_dirt, moss, stone, gravel, andesite, cobble, mossy_cobble].into();
+
+  g.set_top_block(grass);
+  g.set_underwater_block(gravel);
+  g.add_layer(dirt, 2, 4);
+  for (place, rate) in [(gravel, 1.2), (coarse_dirt, 1.2), (stone, 1.0), (moss, 0.9)] {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: [grass, dirt, coarse_dirt].into(),
+      below_replace: ground.clone(),
+      place,
+      avg_per_chunk: rate,
+      radius: 2..=4,
+      depth: 1..=1,
+    });
+  }
+  for size in 4..=7 {
+    g.place_chunk(chunk_placer::RockSurface {
+      avg_per_chunk: 0.2,
+      size,
+      mix_in: vec![stone, andesite, cobble],
+    });
+  }
+  g.place_chunk(chunk_placer::RockFormation {
+    ground: ground.clone(),
+    materials: vec![stone, gravel, andesite, cobble, mossy_cobble],
+    avg_per_chunk: 0.3,
+  });
+  add_cragland_boulders(g, &ground, 1.0);
+
+  g.place("Craglands fir", PlacerStage::Tree, placer::FirTree {
+    place_above: soil.clone(),
+    avg_per_chunk: 0.3,
+  });
+  g.place("Craglands spruce", PlacerStage::Tree, placer::SpruceTree {
+    place_above: soil.clone(),
+    avg_per_chunk: 0.225,
+    ..Default::default()
+  });
+  g.place("Craglands cedar", PlacerStage::Tree, placer::CedarTree {
+    ground_mix: ground.clone(),
+    growable_mix: soil.clone(),
+    avg_per_chunk: 0.15,
+    ..Default::default()
+  });
+  g.place("Craglands birch", PlacerStage::Tree, placer::BasicTree {
+    place_above: soil.clone(),
+    trunk: block![log[variant = "birch", axis = "y"]],
+    leaves: block![leaves[variant = "birch", check_decay = false, decayable = true]],
+    avg_per_chunk: 0.075,
+    ..Default::default()
+  });
+  for (name, log, leaves) in [
+    ("Craglands tall fir bushes", block![rgen:log[variant = "fir", axis = "y"]],
+      block![rgen:leaves[variant = "fir", check_decay = false, decayable = false]]),
+    ("Craglands tall spruce bushes", block![log[variant = "spruce", axis = "y"]],
+      block![leaves[variant = "spruce", check_decay = false, decayable = false]]),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::TallBush {
+      ground: ground.clone(),
+      plantable: soil.clone(),
+      plants: [block![tallgrass], block![double_plant], block![rgen:heather]].into(),
+      log,
+      leaves,
+      allow_water_under_leaves: false,
+      avg_per_chunk: 0.2,
+    });
+  }
+
+  let plant_soil: BlockFilter = [grass, dirt, moss].into();
+  for (place, rate, radius, attempts) in [
+    (block![rgen:mossy_carpet], 1.0, 1..=2, 10),
+    (block![rgen:bilberry_bush[age = 3, upper = false]], 0.7, 1..=2, 10),
+    (block![rgen:heather], 0.7, 2..=4, 22),
+    (block![tallgrass[type = "tall_grass"]], 2.0, 2..=4, 25),
+    (block![tallgrass[type = "fern"]], 1.2, 2..=4, 22),
+  ] {
+    g.place_icing(icing_placer::Clumps {
+      place_above: if place == block![rgen:mossy_carpet] { moss.into() } else { plant_soil.clone() },
+      place,
+      radius,
+      attempts,
+      avg_per_chunk: rate,
+    });
+  }
+}
+
+fn add_cragland_boulders(g: &mut BiomeBuilder, ground: &BlockFilter, density: f64) {
+  g.place(
+    "Small rocky boulders",
+    PlacerStage::Tree,
+    placer::MossBoulder { avg_per_chunk: 0.3 * density, place_above: ground.clone(), ..Default::default() },
+  );
+  g.place_chunk(chunk_placer::LargeBoulder {
+    ground: ground.clone(),
+    materials: vec![
+      block![stone], block![stone], block![stone[variant = "andesite"]],
+      block![cobblestone], block![mossy_cobblestone],
+    ],
+    avg_per_chunk: 0.12 * density,
+  });
+}
+
+pub fn rocky_highlands(g: &mut BiomeBuilder) {
+  g.id = biome![extreme_hills];
+  g.color = "#a4cce6";
+
+  let stone = block![stone];
+  let gravel = block![gravel];
+  let andesite = block![stone[variant = "andesite"]];
+  let cobble = block![cobblestone];
+  let ground: BlockFilter = [stone, gravel, andesite, cobble, block![mossy_cobblestone]].into();
+
+  g.set_top_block(stone);
+  g.set_underwater_block(stone);
+  g.place_chunk(chunk_placer::Splotch {
+    replace: stone.into(),
+    below_replace: ground.clone(),
+    place: gravel,
+    radius: 1..=2,
+    depth: 2..=4,
+    avg_per_chunk: 5.0,
+  });
+  for materials in [
+    vec![gravel],
+    vec![andesite],
+    vec![cobble, block![mossy_cobblestone], andesite],
+  ] {
+    g.place_chunk(chunk_placer::MixedSplotch {
+      replace: ground.clone(),
+      below_replace: ground.clone(),
+      place: materials,
+      radius: 5..=8,
+      depth: 4..=7,
+      avg_per_chunk: 0.45,
+    });
+  }
+  for size in [9, 13] {
+    g.place_chunk(chunk_placer::RockSurface {
+      avg_per_chunk: 0.4,
+      size,
+      mix_in: vec![stone, andesite, cobble],
+    });
+  }
+  for (place, avg_per_chunk) in [
+    (block![dirt[variant = "coarse_dirt"]], 0.3),
+    (block![grass], 0.8),
+  ] {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: stone.into(),
+      below_replace: ground.clone(),
+      place,
+      radius: 2..=4,
+      depth: 1..=1,
+      avg_per_chunk,
+    });
+  }
+  add_cragland_boulders(g, &ground, 3.0);
+  g.place("Highlands spruce", PlacerStage::Tree, placer::SpruceTree {
+    place_above: stone.into(),
+    avg_per_chunk: 0.13,
+    ..Default::default()
+  });
+  g.place("Highlands fir", PlacerStage::Tree, placer::FirTree {
+    place_above: stone.into(),
+    avg_per_chunk: 0.07,
+  });
+  g.place("Highlands creeping fir leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    place_above: ground,
+    leaves: block![rgen:leaves[variant = "fir", check_decay = false, decayable = false]],
+    avg_per_chunk: 0.4,
+  });
+  g.place_icing(icing_placer::Clumps {
+    place_above: [block![dirt[variant = "coarse_dirt"]], block![grass]].into(),
+    place: block![rgen:heather],
+    radius: 2..=4,
+    attempts: 22,
+    avg_per_chunk: 0.4,
+  });
+}
+
+pub fn seasonal_woodland(g: &mut BiomeBuilder) {
+  g.id = biome![taiga];
+  g.color = "#b5a6d3";
+  g.set_top_block(block![grass]);
+  g.set_underwater_block(block![dirt]);
+  g.add_layer(block![dirt], 2, 5);
+
+  let podzol = block![dirt[variant = "podzol"]];
+  let soils: BlockFilter = [block![grass], block![dirt], podzol].into();
+  g.place_chunk(chunk_placer::Splotch {
+    replace: block![grass].into(),
+    below_replace: soils.clone(),
+    place: podzol,
+    radius: 2..=4,
+    depth: 1..=1,
+    avg_per_chunk: 0.8,
+  });
+
+  for (name, color) in [
+    ("Red seasonal trees", placer::SeasonalColor::Red),
+    ("Orange seasonal trees", placer::SeasonalColor::Orange),
+    ("Yellow seasonal trees", placer::SeasonalColor::Yellow),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::SeasonalTree {
+      color,
+      place_above: soils.clone(),
+      avg_per_chunk: 3.0,
+    });
+  }
+  g.place("Seasonal Woodland oak trees", PlacerStage::Tree, placer::OakTreeWithLitter(placer::BasicTree {
+    place_above: soils.clone(),
+    trunk: block![log[variant = "oak", axis = "y"]],
+    leaves: block![leaves[variant = "oak", check_decay = false, decayable = true]],
+    avg_per_chunk: 0.5,
+    ..Default::default()
+  }));
+  g.place("Seasonal Woodland oak driftwood", PlacerStage::Tree, placer::BetterDriftwood {
+    species: placer::DriftwoodSpecies::Oak,
+    allow_polypores: true,
+    allow_cover: true,
+    ground: soils.clone(),
+    avg_per_chunk: 0.4,
+  });
+  for (name, leaves) in [
+    ("Red seasonal leaf bushes", block![rgen:leaves3[variant = "red_seasonal_tree", check_decay = false, decayable = false]]),
+    ("Orange seasonal leaf bushes", block![rgen:leaves3[variant = "orange_seasonal_tree", check_decay = false, decayable = false]]),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::LeafClumps {
+      place_above: soils.clone(),
+      leaves,
+      avg_per_chunk: 0.6,
+    });
+  }
+  g.place("Seasonal Woodland boulders", PlacerStage::Tree, placer::MossBoulder {
+    place_above: soils.clone(),
+    avg_per_chunk: 0.6,
+    ..Default::default()
+  });
+  g.place_icing(icing_placer::GrassClumps {
+    place_above: soils.clone(),
+    radius: 3..=5,
+    attempts: 36,
+    avg_per_chunk: 2.0,
+    ..icing_placer::GrassClumps::new()
+  });
+  for (place, rate) in [
+    (block![tallgrass[type = "fern"]], 1.0),
+    (block![rgen:flower[type = "forgetmenot"]], 0.7),
+  ] {
+    g.place_icing(icing_placer::Clumps {
+      place_above: soils.clone(),
+      place,
+      radius: 2..=4,
+      attempts: 20,
+      avg_per_chunk: rate,
+    });
+  }
+}
+
+pub fn wind_swept_beach(g: &mut BiomeBuilder) {
+  g.id = biome![taiga];
+  g.color = "#a0e9cd";
+  let sand = block![sand];
+  let sandstone = block![sandstone];
+  let gravel = block![gravel];
+  let grass = block![grass];
+  let ground: BlockFilter = [sand, sandstone, gravel, grass].into();
+  g.set_top_block(sand);
+  g.add_layer(sand, 1, 3);
+  g.add_layer(sandstone, 3, 5);
+  g.set_underwater_block(sand);
+  g.add_underwater_layer(sandstone, 2, 4);
+
+  for (place, avg_per_chunk) in [(gravel, 0.25), (grass, 0.3)] {
+    g.place_chunk(
+      chunk_placer::MixedSplotch {
+        replace: sand.into(),
+        below_replace: ground.clone(),
+        place: vec![place],
+        radius: 2..=3,
+        depth: 1..=1,
+        avg_per_chunk,
+      }
+      .elongated(0.45),
+    );
+  }
+  for (name, species) in [
+    ("Beach fir driftwood", placer::DriftwoodSpecies::Fir),
+    ("Beach spruce driftwood", placer::DriftwoodSpecies::Spruce),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::BetterDriftwood {
+      species,
+      allow_cover: false,
+      allow_polypores: false,
+      ground: ground.clone(),
+      avg_per_chunk: 0.2,
+    });
+  }
+  g.place_icing(icing_placer::Clumps {
+    place_above: sand.into(),
+    place: block![rgen:dune_grass[variant = "a"]],
+    radius: 2..=4,
+    attempts: 20,
+    avg_per_chunk: 1.0,
+  });
+  g.place_icing(icing_placer::BeachGrassAndFerns);
 }

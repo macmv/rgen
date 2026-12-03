@@ -243,3 +243,31 @@ impl DriedGrassClumps {
     );
   }
 }
+
+/// Decorate grassy pockets on an otherwise sandy beach.
+pub struct BeachGrassAndFerns;
+
+impl IcingPlacer for BeachGrassAndFerns {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    let mut rng = crate::chunk_placer::util::chunk_rng(rng, chunk_pos);
+    for x in 0..16 {
+      for z in 0..16 {
+        let column = rgen_base::ChunkRelPos::new(x, 0, z);
+        let Some(&height) = chunk.chunk.surfaces(column).first() else { continue };
+        let ground = column.with_y(i32::from(height));
+        let plant = column.with_y(i32::from(height) + 1);
+        if height < 255
+          && chunk.is_active(ground)
+          && chunk.get(ground) == block![grass]
+          && chunk.get(plant) == block![air]
+        {
+          match rng.range(0..3) {
+            0 => chunk.set(plant, block![tallgrass[type = "tall_grass"]]),
+            1 => chunk.set(plant, block![tallgrass[type = "fern"]]),
+            _ => {}
+          }
+        }
+      }
+    }
+  }
+}

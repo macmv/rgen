@@ -433,3 +433,67 @@ www
 in all rotations
 
 all sides must be surface material or water lets go with 4 per chunk
+
+
+Sasonal trees
+red yellow and orange, this is an input so the placer takes in a color and then uses the leaves and litter to match that way percies % of types of these seasonals can be generaetd
+
+these use oak logs
+
+trunk variatns:
+  x
+ x
+ x
+x
+x
+
+ x
+ x
+x
+x
+
+   x
+  x
+x x
+ x
+ x
+* This variatn uses a two crown variant see rules about special small crowns for the lower one
+
+x
+x
+x
+x
+
+crown a
+5x5 of leaves the core is the top of the trunk
+5x5 of leaves with no conrers 
+3x3 with 1 point edges on all the sides
+a plus
+
+crown b
+5x5 with no corners and the core is the top of the trunk
+5x5 with no corners 
+3x3 with each side having a 25% chacne of a 1 block edge
+a plus
+
+crown C
+5x5 with each corner haveing a 50% of not being placed the core is the top of the trunk
+5x5 with each corner haveing a 50% of not being placed
+3x3 with each side haveing a 1 block edge there is a 50% each side has a second block on said side on either the left or the right
+plus with the each corner having a 20% of filling in each corner 
+
+
+ok below each crown a plus witha ceneted leaf
+and then also around the log below the crown have a plus around it
+
+for the little crown
+3x3 with a core of the top of the short end of the trunk
+3x3 
+plus
+single leaf
+
+ok then i want a computaitonlay light way to add leaf litter below each block of these leaves
+say a 75% chance for each colmn with a leaf above
+litter has to be at most 12-15 blocks below the leaf
+the litter is a mix of 75% matching seasonal leaf litter 25% oak leaf litter
+choose at random form the 16 states  

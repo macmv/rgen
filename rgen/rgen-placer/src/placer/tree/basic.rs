@@ -32,6 +32,36 @@ impl Placer for BasicTree {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    self.place_tree(world, rng, pos, |_| {})
+  }
+}
+
+pub struct OakTreeWithLitter(pub BasicTree);
+
+impl Placer for OakTreeWithLitter {
+  fn radius(&self) -> u8 { self.0.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let mut lowest = [[None::<Pos>; 5]; 5];
+    self.0.place_tree(world, rng, pos, |leaf| {
+      if leaf.x != pos.x || leaf.z != pos.z {
+        let column = &mut lowest[(leaf.x - pos.x + 2) as usize][(leaf.z - pos.z + 2) as usize];
+        // BasicTree visits leaves from bottom to top.
+        column.get_or_insert(leaf);
+      }
+    })?;
+    for leaf in lowest.into_iter().flatten().flatten() {
+      super::seasonal::scatter_leaf_litter(world, rng, leaf, &self.0.place_above, None);
+    }
+    Ok(())
+  }
+}
+
+impl BasicTree {
+  fn place_tree(
+    &self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos, mut on_leaf: impl FnMut(Pos),
+  ) -> Result {
     if self.trunk_height.is_empty() || *self.trunk_height.start() < 3 {
       return Err(UndoError);
     }
@@ -58,6 +88,7 @@ impl Placer for BasicTree {
           let pos = pos + Pos::new(x, y + height, z);
           if world.get(pos) == BlockState::AIR {
             world.set(pos, self.leaves);
+            on_leaf(pos);
           }
         }
       }
@@ -75,6 +106,7 @@ impl Placer for BasicTree {
           let pos = pos + Pos::new(x, y + height, z);
           if world.get(pos) == BlockState::AIR {
             world.set(pos, self.leaves);
+            on_leaf(pos);
           }
         }
       }
