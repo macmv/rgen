@@ -606,6 +606,7 @@ blocks! {
   RgenMossCoveredPeat => rgen:moss_covered_peat,
   RgenSweetBerryBush => rgen:sweet_berry_bush[age: 0..=3, upper: PropType::Bool],
   RgenBilberryBush => rgen:bilberry_bush[age: 0..=3, upper: PropType::Bool],
+  RgenElderberryBush => rgen:elderberry_bush[age: 0..=3, upper: PropType::Bool],
   RgenJungleBush => rgen:jungle_bush,
 }
 

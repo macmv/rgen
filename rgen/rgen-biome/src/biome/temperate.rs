@@ -712,6 +712,14 @@ pub fn seasonal_woodland(g: &mut BiomeBuilder) {
     avg_per_chunk: 0.6,
     ..Default::default()
   });
+  g.place_icing(icing_placer::DoubleClumps {
+    place_above: soils.clone(),
+    lower: block![rgen:elderberry_bush[age = 3, upper = false]],
+    upper: block![rgen:elderberry_bush[age = 3, upper = true]],
+    radius: 1..=2,
+    attempts: 7,
+    avg_per_chunk: 0.7,
+  });
   g.place_icing(icing_placer::GrassClumps {
     place_above: soils.clone(),
     radius: 3..=5,

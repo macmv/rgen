@@ -14,6 +14,41 @@ pub struct Clumps {
   pub avg_per_chunk: f64,
 }
 
+/// Clusters of plants that occupy two blocks.
+pub struct DoubleClumps {
+  pub place_above: BlockFilter,
+  pub lower: BlockState,
+  pub upper: BlockState,
+  pub radius: RangeInclusive<u8>,
+  pub attempts: u32,
+  pub avg_per_chunk: f64,
+}
+
+impl IcingPlacer for DoubleClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    for_each_clump_point(
+      rng.next(), chunk_pos, self.avg_per_chunk, &self.radius, self.attempts,
+      |column, _| {
+        for i in 0..chunk.chunk.surfaces(column).len() {
+          let y = i32::from(chunk.chunk.surfaces(column)[i]);
+          let ground = column.with_y(y);
+          let lower = column.with_y(y + 1);
+          let upper = column.with_y(y + 2);
+          if upper.y() <= 255
+            && chunk.is_active(ground)
+            && self.place_above.contains(chunk.get(ground))
+            && chunk.get(lower) == block![air]
+            && chunk.get(upper) == block![air]
+          {
+            chunk.set(lower, self.lower);
+            chunk.set(upper, self.upper);
+          }
+        }
+      },
+    );
+  }
+}
+
 /// Clusters of short and tall grass.
 pub struct GrassClumps {
   pub place_above:      BlockFilter,
