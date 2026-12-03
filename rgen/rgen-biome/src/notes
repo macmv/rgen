@@ -356,3 +356,80 @@ a ring should be 5x5 with no corners and a core of fir above each ring is anothe
 3) the crown
 a) the square style: a 3x3 of leaves, then a plus of leaves with each side havinga 30% chacne of not being placed, then a singluar leaf, then a 15% of another isnglural leaf
 b) star style: a 3x3 of leavse with the middle sides having 1 leaf to make it a 3x3 with sides of 1 and core of spruce, then a plus of leaves, then another plus of leaves with each arm having a 20% of being placed, then a singular leaf, thena 10% of a singular leaf 
+
+
+ok peat:
+
+I want peat to have the complex capacities that it does in real life so here is how it will work
+peat blocks will behave similarly to clay in some capacities, harvesting a peat block drops 4 peat sods, when crafted into 4 it makes a peat block which can be uncrafted back into 4
+if a peat sod is placed on the ground it places a peat sod, this will use the model, peat_sod_1, clicking on it again with another peat sod will move it to model peat_sod_2 then 3 and on 4 just use the peat block
+break this stack of peat sods should drop the number of peat sods in the stack, for the block states thre are 3(4 for a full block) lets take advantge of this to have block states for all the angles you can come at it with so the models that exist now are only the forward pls from this make left right and rear placement just like other directonal blocks like pink flower beds and fallen leaves
+so 3 stages + 3 sides will be 9 then another for the full peat block then moss covered peat, and grass coverd peat
+mineing these covered variatns drops peat sod unless with silk touch then drop the coverd variatns
+peat sod should take 200 ticks in a furnace producing dried peat whihc has a burn power the same as coal and charcoal 
+
+
+ok were doing rocky shroes
+the surface should be stone 
+
+- rock_formation:
+this placer takes in a mix of rock materials for rocky shores (stone, gravel, andesite, cobble, mossy cobble)
+a plus followed by second plus built on its arm
+eg,
+ xx
+xxxx
+ xx
+on top of the first plus place a block and a 10% of placing another on each other block on either plus
+then a 10% chance of filling each corner on both pluses and 10% chacn of remving each arm on the pluses
+lets do 5 formations per chunk
+
+- better_driftwood
+better difrit wood will have an interanl data set that will look like this
+fir: 7-9
+oak: 4-6
+
+this lists the allowed lenght
+the placer takes in selected tree type, allow polypores, allow cover, surface materials
+
+the drift wood strench can only happen under some unique rules
+
+first the start it cannot touch any wood block other than the blocks litterally placed as part of this exat placer (so if this is a fir log it cant touch other fir logs part of trees or other diftwood) except for under it
+the placer will make two attempts to get a good placement:
+it will choose an axis x,z,-z,-x and then check at the levels underits end point range eg, 
+
+LxxxxEEE
+G    G G
+
+if L is the log start G is ground X is the body and E is the end only E 0 and E 2 would be added to the aproved list of end points the end MUST SIT OF GROUND materials
+now it will randomly choose from that range of allowed end points the lenght from before decides where the Es can go and the precens of ground allows them
+then check if the end point touches any wood blocks other thant he blocks litterally placed as part of this exact placer except for under it
+
+once the start and end are doen we would fill in the middle as long as it clear between those points of surface materials and logs ofc if any of this fails try on a differnet axis 1 more times
+
+then if covering is allowed on a 85% chance choose a point somewhere along the log to start the cover growth on logs between 3-5 it should be a growth of 3 and on 5+ between 4-6
+poly pores should be lenght/3 for the number of placments on the diftwood
+
+loose leaf bush: go with oak at a rate of 2 per chunk
+fir trees at a rate of .2 per chunk
+tall bush: fir at a rate of 1 per chunk
+
+splotches of grass with tall and double tall grass on it arx 1 per chunk about 2..4 avoid pefect squares make these strencehd and organic
+plotches of gravel,andeists,cobblle, and mossy cobble anywhere between 2..4 at a rate  of .7 per chunk for each
+
+pools of water in the following sahpes
+
+w
+
+ww
+
+w
+ ww
+
+and 
+
+www
+
+
+in all rotations
+
+all sides must be surface material or water lets go with 4 per chunk

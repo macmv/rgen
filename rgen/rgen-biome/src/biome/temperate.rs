@@ -20,7 +20,6 @@ temperate_surfaces! {
   craglands => "#9684bd",
   rocky_highlands => "#a4cce6",
   wind_swept_beach => "#a0e9cd",
-  rocky_shore => "#e9a2ba",
   charred_woodland => "#a98150",
   prairie => "#ffe597",
   shrub_steppe => "#d9c473",
@@ -391,4 +390,76 @@ fn build_bogland(g: &mut BiomeBuilder, is_bog: bool) {
     avg_per_chunk: if is_bog { 0.25 } else { 0.05 },
     ..Default::default()
   });
+}
+
+pub fn rocky_shore(g: &mut BiomeBuilder) {
+  let stone = block![stone];
+  let gravel = block![gravel];
+  let andesite = block![stone[variant = "andesite"]];
+  let cobble = block![cobblestone];
+  let mossy_cobble = block![mossy_cobblestone];
+  let grass = block![grass];
+  let rocks = [stone, gravel, andesite, cobble, mossy_cobble];
+  let ground: BlockFilter = [stone, gravel, andesite, cobble, mossy_cobble, grass, block![dirt]].into();
+
+  g.id = biome![stone_beach];
+  g.color = "#e9a2ba";
+  g.set_top_block(stone);
+  g.set_underwater_block(stone);
+  for material in [gravel, andesite, cobble, mossy_cobble] {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: stone.into(),
+      below_replace: ground.clone(),
+      place: material,
+      radius: 2..=4,
+      depth: 1..=1,
+      avg_per_chunk: 0.7,
+    });
+  }
+  g.place_chunk(chunk_placer::MixedSplotch {
+    replace: stone.into(),
+    below_replace: ground.clone(),
+    place: vec![grass],
+    radius: 2..=4,
+    depth: 1..=1,
+    avg_per_chunk: 1.0,
+  }.elongated(0.5));
+  g.place_chunk(chunk_placer::RockFormation {
+    ground: ground.clone(),
+    materials: rocks.to_vec(),
+    avg_per_chunk: 5.0,
+  });
+  g.place_chunk(chunk_placer::ShorePools { ground: ground.clone(), avg_per_chunk: 4.0 });
+
+  for (name, species) in [
+    ("Rocky Shore fir driftwood", placer::DriftwoodSpecies::Fir),
+    ("Rocky Shore oak driftwood", placer::DriftwoodSpecies::Oak),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::BetterDriftwood {
+      species,
+      allow_polypores: true,
+      allow_cover: true,
+      ground: ground.clone(),
+      avg_per_chunk: 0.5,
+    });
+  }
+  g.place("Rocky Shore loose oak bushes", PlacerStage::Tree, placer::LeafClumps {
+    place_above: ground.clone(),
+    leaves: block![leaves[variant = "oak", check_decay = false, decayable = false]],
+    avg_per_chunk: 2.0,
+  });
+  g.place("Rocky Shore fir trees", PlacerStage::Tree, placer::FirTree {
+    place_above: ground.clone(),
+    avg_per_chunk: 0.2,
+  });
+  g.place("Rocky Shore tall fir bushes", PlacerStage::Tree, placer::TallBush {
+    ground: ground.clone(),
+    plantable: ground,
+    plants: [block![tallgrass], block![double_plant]].into(),
+    log: block![rgen:log[variant = "fir", axis = "y"]],
+    leaves: block![rgen:leaves[variant = "fir", check_decay = false, decayable = false]],
+    allow_water_under_leaves: false,
+    avg_per_chunk: 1.0,
+  });
+  g.place_icing(chunk_placer::ShoreGrass);
 }
