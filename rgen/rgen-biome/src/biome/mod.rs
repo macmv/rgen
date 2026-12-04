@@ -25,6 +25,8 @@ pub use dry_temperate::*;
 
 mod temperate;
 pub use temperate::*;
+mod warm_temperate;
+pub use warm_temperate::*;
 
 use crate::builder::BiomeBuilder;
 

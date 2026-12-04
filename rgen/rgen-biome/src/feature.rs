@@ -48,6 +48,8 @@ pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::Bio
   ("conifer_woodland", GeographicType::Mountains, "conifer_woodland_mountains", crate::biome::conifer_woodland_mountains),
   ("conifer_woodland", GeographicType::Hills, "conifer_woodland_hills", crate::biome::conifer_woodland_hills),
   ("conifer_woodland", GeographicType::River, "conifer_woodland_river", crate::biome::conifer_woodland_river),
+  ("cherry_blossom_grove", GeographicType::River, "cherry_blossom_grove_river", crate::biome::cherry_blossom_grove_river),
+  ("cherry_blossom_grove", GeographicType::Mountains, "cherry_blossom_grove_mountains", crate::biome::cherry_blossom_grove_mountains),
   ("lush_desert", GeographicType::River, "lush_desert_river", crate::biome::lush_desert_river),
   ("lush_desert", GeographicType::Canyon, "lush_desert_canyon", crate::biome::lush_desert_canyon),
   ("lush_desert", GeographicType::Hills, "desert_mountain_hills", crate::biome::desert_mountain_hills),

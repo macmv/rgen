@@ -213,7 +213,7 @@ pub fn gallery_woodland(g: &mut BiomeBuilder) {
   woodland_riverbed(g, [block![cobblestone], block![gravel], block![stone], block![stone[variant = "andesite"]]]);
   g.place_chunk(chunk_placer::ShorelineSplotch {
     replace: [block![grass], block![dirt], block![gravel], block![sand]].into(),
-    place: block![rgen:mud], radius: 1..=3, attempts: 1, avg_per_chunk: 0.8,
+    place: vec![block![rgen:mud]], radius: 1..=3, attempts: 1, avg_per_chunk: 0.8,
   });
   patch(g, soil(), block![rgen:mud], 1..=2, 0.15);
   g.place_icing(icing_placer::Reeds { avg_per_chunk: 3.0, ..Default::default() });

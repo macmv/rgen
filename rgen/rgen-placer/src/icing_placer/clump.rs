@@ -78,13 +78,22 @@ impl GrassClumps {
 
 impl IcingPlacer for Clumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.place_with(chunk, rng, chunk_pos, |_| self.place);
+  }
+}
+
+impl Clumps {
+  pub fn with_random_metadata(self) -> impl IcingPlacer { RandomMetadataClumps(self) }
+
+  fn place_with(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
+                state: impl Fn(u64) -> BlockState) {
     for_each_clump_point(
       rng.next(),
       chunk_pos,
       self.avg_per_chunk,
       &self.radius,
       self.attempts,
-      |column, _| {
+      |column, seed| {
         for i in 0..chunk.chunk.surfaces(column).len() {
           let below = column.with_y(chunk.chunk.surfaces(column)[i] as i32);
           let pos = below.with_y(below.y() + 1);
@@ -94,7 +103,7 @@ impl IcingPlacer for Clumps {
             && self.place_above.contains(chunk.get(below))
             && chunk.get(pos) == block![air]
           {
-            chunk.set(pos, self.place);
+            chunk.set(pos, state(seed));
           }
         }
       },
@@ -110,6 +119,16 @@ pub struct MixedGrassClumps {
 impl IcingPlacer for MixedGrassClumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
     self.grass.place_with_flower(chunk, rng, chunk_pos, Some(self.flower));
+  }
+}
+
+struct RandomMetadataClumps(Clumps);
+
+impl IcingPlacer for RandomMetadataClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.0.place_with(chunk, rng, chunk_pos, |seed| {
+      self.0.place.with_data(Rng::new(seed).range(0..16) as u8)
+    });
   }
 }
 

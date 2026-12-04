@@ -2,6 +2,7 @@ use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
+use super::wood_clearance::{any_wood_adjacent, is_wood_log};
 
 /// Places a mossy tree stump and a fallen log, optionally with mushrooms.
 pub struct LogAndStump {
@@ -36,6 +37,9 @@ impl Placer for LogAndStump {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    if any_wood_adjacent(world, pos) {
+      return Err(UndoError);
+    }
     // Ensure a 3x3 area is free for the stump
     for dx in -1..=1 {
       for dz in -1..=1 {
@@ -129,10 +133,11 @@ impl LogAndStump {
       }
 
       // Make sure log path is clear
-      let mut path_clear = true;
-      for i in 1..=length {
+      let mut path_clear = world.get(pos + Pos::new(dx, 0, dz)) == block![air];
+      for i in 2..=length {
         let path_pos = pos + Pos::new(i * dx, 0, i * dz);
-        if world.get(path_pos) != block![air] {
+        if world.get(path_pos) != block![air]
+          || any_wood_adjacent(world, path_pos) {
           path_clear = false;
           break;
         }
@@ -256,58 +261,6 @@ impl Placer for DeadSnag {
   }
 }
 
-/// A two-block stump with a covered top log.
-pub struct TallStump {
-  pub place_above:   BlockFilter,
-  pub log:           BlockState,
-  pub covered_log:   BlockState,
-  pub avg_per_chunk: f64,
-}
-
-impl Placer for TallStump {
-  fn radius(&self) -> u8 { 1 }
-  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
-
-  fn place(&self, world: &mut PartialWorld, _rng: &mut Rng, pos: Pos) -> Result {
-    let below = pos + Pos::new(0, -1, 0);
-    let above = pos + Pos::new(0, 1, 0);
-    if pos.y <= 1
-      || pos.y + 1 >= 255
-      || !self.place_above.contains(world.get(below))
-      || world.get(pos) != block![air]
-      || world.get(above) != block![air]
-      || any_wood_adjacent(world, pos)
-      || any_wood_adjacent(world, above)
-    {
-      return Err(UndoError);
-    }
-
-    world.set(pos, self.log);
-    world.set(above, self.covered_log);
-    Ok(())
-  }
-}
-
-fn any_wood_adjacent(world: &PartialWorld, pos: Pos) -> bool {
-  [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().any(|(x, z)| {
-    is_wood(world, pos + Pos::new(x, 0, z))
-  })
-}
-
-fn is_wood(world: &PartialWorld, pos: Pos) -> bool {
-  let logs = [
-    block![log], block![log2], block![rgen:log], block![rgen:log2],
-    block![rgen:covered_oak_log], block![rgen:covered_spruce_log],
-    block![rgen:covered_birch_log], block![rgen:covered_jungle_log],
-    block![rgen:covered_acacia_log], block![rgen:covered_dark_oak_log],
-    block![rgen:covered_fir_log], block![rgen:covered_palm_log],
-    block![rgen:covered_cherry_log], block![rgen:covered_cedar_log],
-    block![rgen:covered_dead_log],
-  ];
-  let neighbor = world.get(pos);
-  logs.iter().any(|log| log.block == neighbor.block_kind())
-}
-
 pub enum DriftwoodSpecies {
   Fir,
   Spruce,
@@ -341,7 +294,7 @@ impl Placer for BetterDriftwood {
     let clear = |world: &PartialWorld, at| {
       world.get(at) == block![air]
         && !any_wood_adjacent(world, at)
-        && !is_wood(world, at + Pos::new(0, 1, 0))
+        && !is_wood_log(world.get(at + Pos::new(0, 1, 0)))
     };
     if !clear(world, pos) {
       return Err(UndoError);

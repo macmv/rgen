@@ -149,7 +149,7 @@ pub(super) fn woodland_banks(g: &mut BiomeBuilder) {
   ] {
     g.place_chunk(chunk_placer::ShorelineSplotch {
       replace: [block![grass], block![dirt], block![gravel], block![sand], block![stone], block![stone[variant = "andesite"]], block![mossy_cobblestone]].into(),
-      place, radius: 1..=3, attempts: 1, avg_per_chunk: rate,
+      place: vec![place], radius: 1..=3, attempts: 1, avg_per_chunk: rate,
     });
   }
 }
@@ -251,7 +251,7 @@ fn build_bogland(g: &mut BiomeBuilder, is_bog: bool) {
   for place in [clay, dirt, gravel, peat] {
     g.place_chunk(chunk_placer::ShorelineSplotch {
       replace: surface.clone(),
-      place,
+      place: vec![place],
       radius: 1..=3,
       attempts: 1,
       avg_per_chunk: 0.8,
@@ -622,6 +622,7 @@ pub fn rocky_highlands(g: &mut BiomeBuilder) {
     avg_per_chunk: 0.07,
   });
   g.place("Highlands creeping fir leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    arm_length: 3,
     place_above: ground,
     leaves: block![rgen:leaves[variant = "fir", check_decay = false, decayable = false]],
     avg_per_chunk: 0.4,
