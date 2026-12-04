@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "carving=uncarved": {"model":"rgen:block/pumpkin/green_pumpkin"},
+    "carving=north": {"model":"rgen:block/pumpkin/carved_green_pumpkin"},
+    "carving=east": {"model":"rgen:block/pumpkin/carved_green_pumpkin","y":90},
+    "carving=south": {"model":"rgen:block/pumpkin/carved_green_pumpkin","y":180},
+    "carving=west": {"model":"rgen:block/pumpkin/carved_green_pumpkin","y":270}
+  }
+}

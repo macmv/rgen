@@ -10,6 +10,8 @@ pub struct CedarTree {
   pub plant_mix:     BlockFilter,
   pub trunk:         BlockState,
   pub leaves:        BlockState,
+  pub roots:         bool,
+  pub root_podzol:   bool,
   pub large_chance:  u8,
   pub medium_chance: u8,
   pub small_chance:  u8,
@@ -24,6 +26,8 @@ impl Default for CedarTree {
       plant_mix:     [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
       trunk:         block![rgen:log[variant = "cedar"]],
       leaves:        block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
+      roots:         true,
+      root_podzol:   true,
       large_chance:  50,
       medium_chance: 50,
       small_chance:  0,
@@ -93,7 +97,9 @@ impl Placer for CedarTree {
     for y in 0..trunk_height {
       world.set(pos + Pos::new(0, y, 0), self.trunk);
     }
-    place_cedar_roots(self, world, rng, pos);
+    if self.roots {
+      place_cedar_roots(self, world, rng, pos);
+    }
     if small {
       place_small_cedar(self, world, rng, pos + Pos::new(0, -1, 0), height);
       return Ok(());
@@ -662,6 +668,10 @@ fn place_cedar_roots(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, 
         world.set(outer, tip);
       }
     }
+  }
+
+  if !tree.root_podzol {
+    return;
   }
 
   // Patch a few exposed soil blocks close to the roots with podzol.

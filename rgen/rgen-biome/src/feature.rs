@@ -21,7 +21,7 @@ pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 // Some(GeographicType::Standard);
 
 /// Overrides the climate type of the world.
-pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::Savanna);
+pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::DryTemperate);
 
 /// Test the two completed climates in broad humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
@@ -45,6 +45,9 @@ pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;
 /// Geography-specific variants of a named test override.
 /// Entries apply only when their parent biome name matches NAMED_BIOME_OVERRIDE.
 pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::BiomeFn)] = &[
+  ("conifer_woodland", GeographicType::Mountains, "conifer_woodland_mountains", crate::biome::conifer_woodland_mountains),
+  ("conifer_woodland", GeographicType::Hills, "conifer_woodland_hills", crate::biome::conifer_woodland_hills),
+  ("conifer_woodland", GeographicType::River, "conifer_woodland_river", crate::biome::conifer_woodland_river),
   ("lush_desert", GeographicType::River, "lush_desert_river", crate::biome::lush_desert_river),
   ("lush_desert", GeographicType::Canyon, "lush_desert_canyon", crate::biome::lush_desert_canyon),
   ("lush_desert", GeographicType::Hills, "desert_mountain_hills", crate::biome::desert_mountain_hills),

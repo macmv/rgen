@@ -29,7 +29,18 @@ public final class RBlocks {
   public static final Block DERP_DOG = register("derp_dog", s -> s.createMat(Block::new));
   public static final Block LOOSE_ROCK = register("loose_rock", LooseRockBlock::new, new BlockSettings().creativeTab(RCreativeTabs.DECORATIONS));
   public static final Block PLANT = register("plant", PlantBlock::new, new BlockSettings().material(Material.GRASS).creativeTab(RCreativeTabs.DECORATIONS));
-  // public static final Block MOSSY_STUMP = register("mossy_stump", Block::new, new BlockSettings().material(Material.WOOD));
+  public static final Block ORANGE_PUMPKIN = register("orange_pumpkin", s -> new OrangePumpkinBlock());
+  public static final Block GREEN_PUMPKIN = register("green_pumpkin", s -> new GreenPumpkinBlock());
+  public static final Block GREEN_PUMPKIN_STEM = register("green_pumpkin_stem", s -> new GreenPumpkinStem(GREEN_PUMPKIN));
+  public static final Block OAK_LEAF_LITTER = register("oak_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block RED_SEASONAL_LEAF_LITTER = register("red_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block ORANGE_SEASONAL_LEAF_LITTER = register("orange_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block YELLOW_SEASONAL_LEAF_LITTER = register("yellow_seasonal_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block FIR_LEAF_LITTER = register("fir_leaf_litter", s -> new LeafLitterBlock());
+  public static final Block SPRUCE_LEAF_LITTER = register("spruce_leaf_litter", s -> new LeafLitterBlock());
+  public static final BerryBushBlock SWEET_BERRY_BUSH = (BerryBushBlock) register("sweet_berry_bush", s -> new BerryBushBlock(false, true));
+  public static final BerryBushBlock BILBERRY_BUSH = (BerryBushBlock) register("bilberry_bush", s -> new BerryBushBlock(false, false));
+  public static final BerryBushBlock ELDERBERRY_BUSH = (BerryBushBlock) register("elderberry_bush", s -> new BerryBushBlock(true, false));
   // Backported blocks: where vanilla has the block, we use that. Otherwise, we register our own.
   //? if vanilla_moss {
   /*public static final Block MOSSY_CARPET = backport("mossy_carpet", net.minecraft.block.Blocks.MOSS_CARPET);
@@ -41,6 +52,7 @@ public final class RBlocks {
   public static final Block MOSSY_COBBLESTONE_RGEN = register("mossy_cobblestone_rgen", PlantableStone::new, new BlockSettings().material(Material.ROCK).creativeTab(CreativeTabs.DECORATIONS));
   public static final Block MOSSY_STONE = register("mossy_stone", PlantableStone::new, new BlockSettings().material(Material.ROCK).creativeTab(CreativeTabs.DECORATIONS));
   public static final Block GRAVE_DIRT = register("grave_dirt", GraveDirtBlock::new, new BlockSettings().material(Material.GROUND).creativeTab(RCreativeTabs.BUILDING_BLOCKS).hardness(0.5f).resistance(2.5f).soundType(SoundType.GROUND));
+  public static final Block SCORCHED_DIRT = register("scorched_dirt", ScorchedDirtBlock::new, new BlockSettings().material(Material.GROUND).creativeTab(RCreativeTabs.BUILDING_BLOCKS).hardness(0.5f).resistance(2.5f).soundType(SoundType.GROUND));
   public static final Block POLYPORE = register("polypore", PolyporeBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block RED_POLYPORE = register("red_polypore", PolyporeBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
 
@@ -110,14 +122,15 @@ public final class RBlocks {
   public static final Block COVERED_JUNGLE_LOG = register("covered_jungle_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_ACACIA_LOG = register("covered_acacia_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_DARK_OAK_LOG = register("covered_dark_oak_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
-  public static final Block COVERED_FIR_LOG = register("covered_fir_log", s -> new RCoveredLog(s, false), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
+  public static final Block COVERED_FIR_LOG = register("covered_fir_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_PALM_LOG = register("covered_palm_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_CHERRY_LOG = register("covered_cherry_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_CEDAR_LOG = register("covered_cedar_log", s -> new RCoveredLog(s, true), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
   public static final Block COVERED_DEAD_LOG = register("covered_dead_log", s -> new RCoveredLog(s, false), new BlockSettings().hardness(3.0f).resistance(5.0f).soundType(SoundType.WOOD));
 
   // This block is to be deprecated do not USE
-  public static final Block MOSSY_STUMP = register("mossy_stump", MossyLogBlock::new, new BlockSettings().creativeTab(RCreativeTabs.BUILDING_BLOCKS));
+  // Keep the old registry name and metadata readable in existing saves.
+  public static final Block MOSSY_STUMP = register("mossy_stump", MossyLogBlock::new, new BlockSettings());
   public static final Block BAMBOO = register("bamboo", Bamboo::new, new BlockSettings().material(Material.PLANTS));
 
   public static final Block LEAVES = register("leaves", LeavesBlockOne::new);
@@ -157,6 +170,9 @@ public final class RBlocks {
   public static final Block SALT = register("salt",SaltBlock::new, new BlockSettings().material(Material.SAND).hardness(1.0f).resistance(2.5f).soundType(SoundType.SAND));
   public static final Block SALT_ON_SAND = register("salt_on_sand",SaltOnSand::new, new BlockSettings().material(Material.SAND).hardness(1.0f).resistance(2.5f).soundType(SoundType.SAND));
 
+  public static final Block COTTON_GRASS = register("cotton_grass", s -> new JungleFlowerFlowerType(s, 0.35D, Block.EnumOffsetType.XYZ), new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
+  public static final Block HEATHER = register("heather", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
+  public static final Block FIREWEED = register("fireweed", FireweedBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PINK_ORCHID = register("pink_orchid", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PASSION_FLOWER = register("passion_flower", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block HELICONIA = register("heliconia", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
@@ -171,6 +187,11 @@ public final class RBlocks {
   public static final Block JUNGLE_BUSH = register("jungle_bush", JungleFlowerGrassType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
 
 
+
+  public static final Block PEAT_SOD = register("peat_sod", settings -> new PeatSodBlock());
+  public static final Block PEAT = register("peat", settings -> new PeatBlock(false));
+  public static final Block MOSS_COVERED_PEAT = register("moss_covered_peat", settings -> new PeatBlock(true));
+  public static final Block GRASS_COVERED_PEAT = register("grass_covered_peat", settings -> new PeatBlock(true));
 
   private static Block register(String name, Function<BlockSettings, Block> blockSupplier) {
     Block block = blockSupplier.apply(new BlockSettings() /* #fabric: .name(name) */);
@@ -230,6 +251,7 @@ public final class RBlocks {
   @SideOnly(Side.CLIENT)
   public static void registerModels() {
     ModelLoader.setCustomStateMapper(GRAVE_DIRT, (new StateMap.Builder()).ignore(BlockDirt.SNOWY).build());
+    ModelLoader.setCustomStateMapper(SCORCHED_DIRT, (new StateMap.Builder()).ignore(BlockDirt.SNOWY).build());
     // Ignores powered metadata alongside the rest of the metadata on the client side.
     ModelLoader.setCustomStateMapper(DEAD_DOOR, (new StateMap.Builder()).ignore(BlockDoor.POWERED).build());
     ModelLoader.setCustomStateMapper(BURNED_TREE_DOOR, (new StateMap.Builder()).ignore(BlockDoor.POWERED).build());

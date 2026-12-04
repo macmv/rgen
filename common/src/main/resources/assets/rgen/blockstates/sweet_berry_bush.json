@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "age=0,upper=false": {
+      "model": "rgen:block/berry/sweet_berry_stage0"
+    },
+    "age=0,upper=true": {
+      "model": "rgen:block/berry/sweet_berry_stage0"
+    },
+    "age=1,upper=false": {
+      "model": "rgen:block/berry/sweet_berry_stage1"
+    },
+    "age=1,upper=true": {
+      "model": "rgen:block/berry/sweet_berry_stage1"
+    },
+    "age=2,upper=false": {
+      "model": "rgen:block/berry/sweet_berry_stage2"
+    },
+    "age=2,upper=true": {
+      "model": "rgen:block/berry/sweet_berry_stage2"
+    },
+    "age=3,upper=false": {
+      "model": "rgen:block/berry/sweet_berry_stage3"
+    },
+    "age=3,upper=true": {
+      "model": "rgen:block/berry/sweet_berry_stage3"
+    }
+  }
+}

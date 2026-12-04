@@ -14,6 +14,41 @@ pub struct Clumps {
   pub avg_per_chunk: f64,
 }
 
+/// Clusters of plants that occupy two blocks.
+pub struct DoubleClumps {
+  pub place_above: BlockFilter,
+  pub lower: BlockState,
+  pub upper: BlockState,
+  pub radius: RangeInclusive<u8>,
+  pub attempts: u32,
+  pub avg_per_chunk: f64,
+}
+
+impl IcingPlacer for DoubleClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    for_each_clump_point(
+      rng.next(), chunk_pos, self.avg_per_chunk, &self.radius, self.attempts,
+      |column, _| {
+        for i in 0..chunk.chunk.surfaces(column).len() {
+          let y = i32::from(chunk.chunk.surfaces(column)[i]);
+          let ground = column.with_y(y);
+          let lower = column.with_y(y + 1);
+          let upper = column.with_y(y + 2);
+          if upper.y() <= 255
+            && chunk.is_active(ground)
+            && self.place_above.contains(chunk.get(ground))
+            && chunk.get(lower) == block![air]
+            && chunk.get(upper) == block![air]
+          {
+            chunk.set(lower, self.lower);
+            chunk.set(upper, self.upper);
+          }
+        }
+      },
+    );
+  }
+}
+
 /// Clusters of short and tall grass.
 pub struct GrassClumps {
   pub place_above:      BlockFilter,
@@ -67,8 +102,28 @@ impl IcingPlacer for Clumps {
   }
 }
 
+pub struct MixedGrassClumps {
+  pub grass: GrassClumps,
+  pub flower: BlockState,
+}
+
+impl IcingPlacer for MixedGrassClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.grass.place_with_flower(chunk, rng, chunk_pos, Some(self.flower));
+  }
+}
+
 impl IcingPlacer for GrassClumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.place_with_flower(chunk, rng, chunk_pos, None);
+  }
+}
+
+impl GrassClumps {
+  fn place_with_flower(
+    &self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
+    flower: Option<BlockState>,
+  ) {
     for_each_clump_point(
       rng.next(),
       chunk_pos,
@@ -91,7 +146,8 @@ impl IcingPlacer for GrassClumps {
             let height = *rng.choose(&[1, 1, 1, 1, 1, 1, 2]);
 
             if height == 1 {
-              chunk.set(pos, self.place_short);
+              let short = flower.filter(|_| rng.range(0..3) == 0).unwrap_or(self.place_short);
+              chunk.set(pos, short);
             } else if above.y() <= 255 && chunk.get(above) == block![air] {
               chunk.set(pos, self.place_tall_lower);
               chunk.set(above, self.place_tall_upper);
@@ -132,7 +188,30 @@ impl IcingPlacer for BrownYellowShortGrassClumps {
   }
 }
 
+#[derive(Clone, Copy)]
+pub enum DriedGrassColor {
+  Brown,
+  Green,
+  Yellow,
+}
+
+struct ShortDriedGrassClumps {
+  clumps: DriedGrassClumps,
+  colors: Vec<usize>,
+}
+
+impl IcingPlacer for ShortDriedGrassClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.clumps.place_colors(chunk, rng, chunk_pos, &self.colors, false);
+  }
+}
+
 impl DriedGrassClumps {
+  pub fn short_only(self, colors: &[DriedGrassColor]) -> impl IcingPlacer + use<> {
+    assert!(!colors.is_empty());
+    ShortDriedGrassClumps { clumps: self, colors: colors.iter().map(|&color| color as usize).collect() }
+  }
+
   /// Keep height and shape variation, but use only brown and yellow plants.
   pub fn without_green(self) -> impl IcingPlacer { BrownYellowGrassClumps(self) }
 
@@ -220,5 +299,33 @@ impl DriedGrassClumps {
         }
       },
     );
+  }
+}
+
+/// Decorate grassy pockets on an otherwise sandy beach.
+pub struct BeachGrassAndFerns;
+
+impl IcingPlacer for BeachGrassAndFerns {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    let mut rng = crate::chunk_placer::util::chunk_rng(rng, chunk_pos);
+    for x in 0..16 {
+      for z in 0..16 {
+        let column = rgen_base::ChunkRelPos::new(x, 0, z);
+        let Some(&height) = chunk.chunk.surfaces(column).first() else { continue };
+        let ground = column.with_y(i32::from(height));
+        let plant = column.with_y(i32::from(height) + 1);
+        if height < 255
+          && chunk.is_active(ground)
+          && chunk.get(ground) == block![grass]
+          && chunk.get(plant) == block![air]
+        {
+          match rng.range(0..3) {
+            0 => chunk.set(plant, block![tallgrass[type = "tall_grass"]]),
+            1 => chunk.set(plant, block![tallgrass[type = "fern"]]),
+            _ => {}
+          }
+        }
+      }
+    }
   }
 }

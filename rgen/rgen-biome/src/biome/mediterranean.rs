@@ -388,7 +388,7 @@ pub fn riparian_woodland(g: &mut BiomeBuilder) {
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![log[variant = "birch"]],
-      moss_log: block![rgen:covered_birch_log[axis = "none"]],
+      moss_log: block![rgen:covered_birch_log[axis = "y"]],
       ground: block![gravel],
       plants: [block![tallgrass], block![double_plant], block![rgen:plant]].into(),
       avg_per_chunk: 0.6,
@@ -1160,7 +1160,7 @@ fn add_cedar_woodland_standard(g: &mut BiomeBuilder, boulder_rate: f64, trees: b
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![rgen:log[variant = "cedar"]],
-      moss_log: block![rgen:covered_cedar_log[axis = "none"]],
+      moss_log: block![rgen:covered_cedar_log[axis = "y"]],
       ground: block![grass],
       plants: [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
       avg_per_chunk: 0.45,
@@ -1218,6 +1218,8 @@ fn add_cedar_trees(g: &mut BiomeBuilder, tree_mix: (u8, u8, u8), avg_per_chunk: 
       .into(),
       trunk: block![rgen:log[variant = "cedar"]],
       leaves: block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
+      roots: true,
+      root_podzol: true,
       large_chance: tree_mix.0,
       medium_chance: tree_mix.1,
       small_chance: tree_mix.2,

@@ -10,6 +10,9 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemDoor;
 import net.minecraft.item.ItemMultiTexture;
 import net.minecraft.item.ItemSlab;
+import net.minecraft.item.ItemSeeds;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.registries.IForgeRegistry;
@@ -25,8 +28,13 @@ public class RItems {
   public static final Item DERP_DOG = registerBlockItem(RBlocks.DERP_DOG);
   public static final Item LOG = registerBlockItem(RBlocks.LOG, new ItemMultiTexture(RBlocks.LOG, RBlocks.LOG, ty -> LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
   public static final Item LOG2 = registerBlockItem(RBlocks.LOG2, new ItemMultiTexture(RBlocks.LOG2, RBlocks.LOG2, it -> LogType.groupTwoFromMeta(it.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
-  // public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP);
-  public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP, new ItemMultiTexture(RBlocks.MOSSY_STUMP, RBlocks.MOSSY_STUMP, ty -> MossyLogBlock.LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
+  public static final Item MOSSY_STUMP = registerBlockItem(RBlocks.MOSSY_STUMP, new ItemMultiTexture(
+      RBlocks.MOSSY_STUMP, RBlocks.MOSSY_STUMP, stack -> MossyLogBlock.LogType.fromMeta(stack.getMetadata()).name) {
+    @Override
+    public void getSubItems(net.minecraft.creativetab.CreativeTabs tab, net.minecraft.util.NonNullList<ItemStack> items) {
+      // Preserve old item stacks without advertising a legacy block item.
+    }
+  }.setCreativeTab(null));
 
   public static final Item LEAVES = registerBlockItem(RBlocks.LEAVES, new ItemMultiTexture(RBlocks.LEAVES, RBlocks.LEAVES, ty -> LogType.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
   public static final Item LEAVES2 = registerBlockItem(RBlocks.LEAVES2, new ItemMultiTexture(RBlocks.LEAVES2, RBlocks.LEAVES2, it -> LogType.groupTwoFromMeta(it.getMetadata()).name).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS));
@@ -65,6 +73,26 @@ public class RItems {
 
   public static final Item LOOSE_ROCK = registerBlockItem(RBlocks.LOOSE_ROCK, new ItemMultiTexture(RBlocks.LOOSE_ROCK, RBlocks.LOOSE_ROCK, ty -> LooseRockBlock.RockSize.fromMeta(ty.getMetadata()).name).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item PLANT = registerBlockItem(RBlocks.PLANT).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item ORANGE_PUMPKIN = registerBlockItem(RBlocks.ORANGE_PUMPKIN).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item GREEN_PUMPKIN = registerBlockItem(RBlocks.GREEN_PUMPKIN, new GreenPumpkinItem(RBlocks.GREEN_PUMPKIN).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item GREEN_PUMPKIN_SEEDS = registerItem("green_pumpkin_seeds", () -> new ItemSeeds(RBlocks.GREEN_PUMPKIN_STEM, Blocks.FARMLAND)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item OAK_LEAF_LITTER = registerBlockItem(RBlocks.OAK_LEAF_LITTER, new LeafLitterItem(RBlocks.OAK_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item RED_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.RED_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.RED_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item ORANGE_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.ORANGE_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item YELLOW_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item FIR_LEAF_LITTER = registerBlockItem(RBlocks.FIR_LEAF_LITTER, new LeafLitterItem(RBlocks.FIR_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item SPRUCE_LEAF_LITTER = registerBlockItem(RBlocks.SPRUCE_LEAF_LITTER, new LeafLitterItem(RBlocks.SPRUCE_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item SWEET_BERRIES = registerItem("sweet_berries", () -> new BerryItem(RBlocks.SWEET_BERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item BILBERRIES = registerItem("bilberries", () -> new BerryItem(RBlocks.BILBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item ELDERBERRIES = registerItem("elderberries", () -> new BerryItem(RBlocks.ELDERBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item SWEET_BERRY_BUSH_BLOCK = registerBlockItem(RBlocks.SWEET_BERRY_BUSH, new HiddenBlockItem(RBlocks.SWEET_BERRY_BUSH));
+  public static final Item BILBERRY_BUSH_BLOCK = registerBlockItem(RBlocks.BILBERRY_BUSH, new HiddenBlockItem(RBlocks.BILBERRY_BUSH));
+  public static final Item ELDERBERRY_BUSH_BLOCK = registerBlockItem(RBlocks.ELDERBERRY_BUSH, new HiddenBlockItem(RBlocks.ELDERBERRY_BUSH));
+  static {
+    RBlocks.SWEET_BERRY_BUSH.berries(SWEET_BERRIES);
+    RBlocks.BILBERRY_BUSH.berries(BILBERRIES);
+    RBlocks.ELDERBERRY_BUSH.berries(ELDERBERRIES);
+  }
 
   // Backported: where vanilla has moss, the items come from vanilla as well.
   //? if !vanilla_moss {
@@ -74,6 +102,7 @@ public class RItems {
   public static final Item MOSSY_COBBLESTONE_RGEN = registerBlockItem(RBlocks.MOSSY_COBBLESTONE_RGEN);
   public static final Item MOSSY_STONE = registerBlockItem(RBlocks.MOSSY_STONE);
   public static final Item GRAVE_DIRT = registerBlockItem(RBlocks.GRAVE_DIRT);
+  public static final Item SCORCHED_DIRT = registerBlockItem(RBlocks.SCORCHED_DIRT);
   public static final Item BAMBOO = registerBlockItem(RBlocks.BAMBOO);
   public static final Item GLOW_VINE = registerBlockItem(RBlocks.GLOW_VINE);
   public static final Item LAVENDER_PLANT = registerBlockItem(RBlocks.LAVENDER_PLANT, new ItemBlock(RBlocks.LAVENDER_PLANT).setCreativeTab(RCreativeTabs.DECORATIONS));
@@ -146,6 +175,9 @@ public class RItems {
   public static final Item SALT_ON_SAND = registerBlockItem(RBlocks.SALT_ON_SAND);
   public static final Item SALT_DUST = registerItem("salt_dust", () -> new Item());
 
+  public static final Item COTTON_GRASS = registerBlockItem(RBlocks.COTTON_GRASS).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item HEATHER = registerBlockItem(RBlocks.HEATHER).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item FIREWEED = registerBlockItem(RBlocks.FIREWEED).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PINK_ORCHID =  registerBlockItem(RBlocks.PINK_ORCHID).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PASSION_FLOWER = registerBlockItem(RBlocks.PASSION_FLOWER).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item HELICONIA = registerBlockItem(RBlocks.HELICONIA).setCreativeTab(RCreativeTabs.DECORATIONS);
@@ -163,6 +195,12 @@ public class RItems {
 
   // Other cactus fruits
 
+
+  public static final Item PEAT_SOD = registerBlockItem(RBlocks.PEAT_SOD).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item PEAT = registerBlockItem(RBlocks.PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item MOSS_COVERED_PEAT = registerBlockItem(RBlocks.MOSS_COVERED_PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item GRASS_COVERED_PEAT = registerBlockItem(RBlocks.GRASS_COVERED_PEAT).setCreativeTab(RCreativeTabs.BUILDING_BLOCKS);
+  public static final Item DRIED_PEAT = registerItem("dried_peat", Item::new).setCreativeTab(RCreativeTabs.DECORATIONS);
 
   private static Item registerBlockItem(Block block) {
     return registerBlockItem(block, new ItemBlock(block));
@@ -275,9 +313,15 @@ public class RItems {
         registerModel(i, 7, "rgen:burned_tree_plank_slab");
       } else if (i.getRegistryName().toString().equals("rgen:flower")) {
         registerModel(i, FlowerBlock.FlowerType.FORGETMENOT.meta, "rgen:forgetmenot");
+      } else if (i.getRegistryName().toString().equals("rgen:green_pumpkin")) {
+        registerModel(i, 0, "rgen:green_pumpkin");
+        registerModel(i, 1, "rgen:carved_green_pumpkin");
       } else if (i.getRegistryName().toString().equals("rgen:mossy_stump")) {
         registerModel(i, 0, "rgen:mossy_oak_stump");
         registerModel(i, 1, "rgen:mossy_birch_stump");
+      } else if (i == SCORCHED_DIRT) {
+        registerModel(i, 0, "rgen:scorched_dirt");
+        registerModel(i, 1, "rgen:scorched_dirt");
       } else if (i.getRegistryName().toString().equals("rgen:loose_rock")) {
         registerModel(i, 0, "rgen:small_rock");
         registerModel(i, 1, "rgen:medium_rock");

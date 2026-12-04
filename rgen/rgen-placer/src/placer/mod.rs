@@ -6,7 +6,7 @@ mod spread;
 mod tree;
 
 pub use clump::{Clumps, CreepingLeaves, DriedGrassClumps, GrassClumps, LeafClumps};
-pub use log::LogAndStump;
+pub use log::{BetterDriftwood, DeadSnag, DriftwoodSpecies, FallenLog, LogAndStump, TallStump};
 pub use rock::MossBoulder;
 pub use scatter::{DoubleScatter, Scatter};
 pub use spread::Spread;
