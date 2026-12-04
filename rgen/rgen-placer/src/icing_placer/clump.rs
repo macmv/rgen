@@ -188,7 +188,30 @@ impl IcingPlacer for BrownYellowShortGrassClumps {
   }
 }
 
+#[derive(Clone, Copy)]
+pub enum DriedGrassColor {
+  Brown,
+  Green,
+  Yellow,
+}
+
+struct ShortDriedGrassClumps {
+  clumps: DriedGrassClumps,
+  colors: Vec<usize>,
+}
+
+impl IcingPlacer for ShortDriedGrassClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.clumps.place_colors(chunk, rng, chunk_pos, &self.colors, false);
+  }
+}
+
 impl DriedGrassClumps {
+  pub fn short_only(self, colors: &[DriedGrassColor]) -> impl IcingPlacer + use<> {
+    assert!(!colors.is_empty());
+    ShortDriedGrassClumps { clumps: self, colors: colors.iter().map(|&color| color as usize).collect() }
+  }
+
   /// Keep height and shape variation, but use only brown and yellow plants.
   pub fn without_green(self) -> impl IcingPlacer { BrownYellowGrassClumps(self) }
 

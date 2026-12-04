@@ -70,19 +70,14 @@ impl Placer for LongLog {
     for i in 2..=length {
       let i_pos = pos + Pos::new(i * dx, 0, i * dz);
 
-      let mut log_type = self.log.state.state().unwrap_or_default();
-
-      log_type &= 0b0011; //reset
-
-      if dx != 0 {
-        // x axis be it (5, 6)
-        log_type |= 0b0100;
+      let log = if let Some(meta) = self.log.state.state() {
+        self.log.with_data((meta & 3) | if dx != 0 { 4 } else { 8 })
       } else {
-        // z axis be it (9, 10)
-        log_type |= 0b1000;
-      }
-
-      world.set(i_pos, self.log.with_data(log_type));
+        let mut log = self.log;
+        log.set_prop("axis", if dx != 0 { "x" } else { "z" });
+        log
+      };
+      world.set(i_pos, log);
     }
 
     world.set(pos, self.log);

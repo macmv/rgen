@@ -120,3 +120,58 @@ impl BasicTree {
     Ok(())
   }
 }
+
+/// Two or three basic oaks placed together on nearby terrain columns.
+pub struct OakGrove(pub BasicTree);
+
+impl Placer for OakGrove {
+  fn radius(&self) -> u8 { 8 }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let count = rng.range(2..=3);
+    let mut directions = [(5, 0), (-5, 0), (0, 5), (0, -5)];
+    rng.shuffle(&mut directions);
+    self.0.place(world, rng, pos)?;
+    let mut placed = 1;
+    for (x, z) in directions {
+      let column = pos + Pos::new(x, 0, z);
+      let Some(y) = world.surfaces(column).iter().map(|&y| i32::from(y) + 1)
+        .filter(|&y| (y - pos.y).abs() <= 3).min_by_key(|&y| (y - pos.y).abs())
+      else { continue };
+      if self.0.place(world, rng, column.with_y(y)).is_ok() {
+        placed += 1;
+        if placed == count {
+          return Ok(());
+        }
+      }
+    }
+    Err(UndoError)
+  }
+}
+
+/// A basic tree with a bracket fungus on an exposed trunk face.
+pub struct TreeWithPolypore(pub BasicTree);
+
+impl Placer for TreeWithPolypore {
+  fn radius(&self) -> u8 { self.0.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    self.0.place(world, rng, pos)?;
+    let mut sides = [(1, 0, "east"), (-1, 0, "west"), (0, 1, "south"), (0, -1, "north")];
+    rng.shuffle(&mut sides);
+    for y in [1, 0, 2] {
+      for (x, z, facing) in sides {
+        let at = pos + Pos::new(x, y, z);
+        if world.get(at) == block![air] {
+          let mut polypore = block![rgen:polypore[type = "one"]];
+          polypore.set_prop("facing", facing);
+          world.set(at, polypore);
+          return Ok(());
+        }
+      }
+    }
+    Ok(())
+  }
+}

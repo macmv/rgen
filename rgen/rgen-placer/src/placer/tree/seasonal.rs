@@ -43,12 +43,7 @@ impl Placer for SeasonalTree {
         block![rgen:yellow_seasonal_leaf_litter],
       ),
     };
-    let (trunk, lower_tip): (&[(i32, i32)], _) = match rng.range(0..4) {
-      0 => (&[(0, 0), (0, 1), (1, 2), (1, 3), (2, 4)], None),
-      1 => (&[(0, 0), (0, 1), (1, 2), (1, 3)], None),
-      2 => (&[(0, 0), (0, 1), (-1, 2), (1, 2), (1, 3), (2, 4)], Some((-1, 2))),
-      _ => (&[(0, 0), (0, 1), (0, 2), (0, 3)], None),
-    };
+    let (trunk, lower_tip) = trunk_shape(rng);
     let (dx, dz) = *rng.choose(&SIDES);
     let to_world = |p: Pos| base + Pos::new(p.x * dx - p.z * dz, p.y, p.x * dz + p.z * dx);
     let log = block![log[variant = "oak", axis = "y"]];
@@ -172,5 +167,44 @@ pub(super) fn scatter_leaf_litter(
       world.set(at, litter.with_data(rng.range(0..16) as u8));
     }
     break;
+  }
+}
+
+type TrunkShape = (&'static [(i32, i32)], Option<(i32, i32)>);
+
+fn trunk_shape(rng: &mut Rng) -> TrunkShape {
+  match rng.range(0..4) {
+      0 => (&[(0, 0), (0, 1), (1, 2), (1, 3), (2, 4)], None),
+      1 => (&[(0, 0), (0, 1), (1, 2), (1, 3)], None),
+      2 => (&[(0, 0), (0, 1), (-1, 2), (1, 2), (1, 3), (2, 4)], Some((-1, 2))),
+      _ => (&[(0, 0), (0, 1), (0, 2), (0, 3)], None),
+  }
+}
+
+pub struct BurnedSeasonalTree {
+  pub place_above: BlockFilter,
+  pub avg_per_chunk: f64,
+}
+
+impl Placer for BurnedSeasonalTree {
+  fn radius(&self) -> u8 { 2 }
+  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, base: Pos) -> Result {
+    if !(1..=251).contains(&base.y)
+      || !self.place_above.contains(world.get(base + Pos::new(0, -1, 0)))
+    {
+      return Err(UndoError);
+    }
+    let (trunk, _) = trunk_shape(rng);
+    let (dx, dz) = *rng.choose(&SIDES);
+    let positions = trunk.iter().map(|&(x, y)| base + Pos::new(x * dx, y, x * dz));
+    if !positions.clone().all(|at| world.get(at) == block![air]) {
+      return Err(UndoError);
+    }
+    for at in positions {
+      world.set(at, block![rgen:log2[variant = "burned_tree", axis = "y"]]);
+    }
+    Ok(())
   }
 }

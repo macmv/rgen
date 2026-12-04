@@ -102,6 +102,7 @@ public class RItems {
   public static final Item MOSSY_COBBLESTONE_RGEN = registerBlockItem(RBlocks.MOSSY_COBBLESTONE_RGEN);
   public static final Item MOSSY_STONE = registerBlockItem(RBlocks.MOSSY_STONE);
   public static final Item GRAVE_DIRT = registerBlockItem(RBlocks.GRAVE_DIRT);
+  public static final Item SCORCHED_DIRT = registerBlockItem(RBlocks.SCORCHED_DIRT);
   public static final Item BAMBOO = registerBlockItem(RBlocks.BAMBOO);
   public static final Item GLOW_VINE = registerBlockItem(RBlocks.GLOW_VINE);
   public static final Item LAVENDER_PLANT = registerBlockItem(RBlocks.LAVENDER_PLANT, new ItemBlock(RBlocks.LAVENDER_PLANT).setCreativeTab(RCreativeTabs.DECORATIONS));
@@ -176,6 +177,7 @@ public class RItems {
 
   public static final Item COTTON_GRASS = registerBlockItem(RBlocks.COTTON_GRASS).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item HEATHER = registerBlockItem(RBlocks.HEATHER).setCreativeTab(RCreativeTabs.DECORATIONS);
+  public static final Item FIREWEED = registerBlockItem(RBlocks.FIREWEED).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PINK_ORCHID =  registerBlockItem(RBlocks.PINK_ORCHID).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item PASSION_FLOWER = registerBlockItem(RBlocks.PASSION_FLOWER).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item HELICONIA = registerBlockItem(RBlocks.HELICONIA).setCreativeTab(RCreativeTabs.DECORATIONS);
@@ -317,6 +319,9 @@ public class RItems {
       } else if (i.getRegistryName().toString().equals("rgen:mossy_stump")) {
         registerModel(i, 0, "rgen:mossy_oak_stump");
         registerModel(i, 1, "rgen:mossy_birch_stump");
+      } else if (i == SCORCHED_DIRT) {
+        registerModel(i, 0, "rgen:scorched_dirt");
+        registerModel(i, 1, "rgen:scorched_dirt");
       } else if (i.getRegistryName().toString().equals("rgen:loose_rock")) {
         registerModel(i, 0, "rgen:small_rock");
         registerModel(i, 1, "rgen:medium_rock");

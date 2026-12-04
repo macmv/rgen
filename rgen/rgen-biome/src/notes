@@ -497,3 +497,69 @@ say a 75% chance for each colmn with a leaf above
 litter has to be at most 12-15 blocks below the leaf
 the litter is a mix of 75% matching seasonal leaf litter 25% oak leaf litter
 choose at random form the 16 states  
+
+
+Prairie: Plains (is this too green? lets find out the idea is this is a buildable surface for players)
+- Grass over dirt
+- Patches of tall grass
+- Patches of sunflowers .05 per chunk but the patches should be fairly large
+- mc yellow flowers whatever those are called in scatter about .3 per chunk
+- patches of 1 tall dried grass in green and brown variant
+- oaks that come in a patch of 2 or 3 but this patch has a rarity of .01 per chunk
+
+Shrub Steppe (this could be savanna but alteratively plains, if it is plains is this a worth while biome/group to develope?)
+- .1 of small cedar
+- .05 of oak
+- patches of 1 tall dried grass in green and brown variant
+- patche s of dried grass in yellow
+- patches of tall grasss
+- rare leaf bushes (oak)
+- rare tall bush (cedar)
+
+
+Open Conifer Woodland: (I think the extreme hills+ recomended makes a fair bit of sense but there could be downsides we should consider plains for now hills)
+- tree mix with a rate of 1.5 per chunk 60 cedar, 25 Spruce, 15 Fir no roots or podzel on the cedar pls
+- fallen stump and log of fir,oak, and cedar with covering for the fir and oak total of a .4 per chunk across the whole mix
+- mix of flowers
+- patches of tall grass, dried grass in brown and green
+- .5 rate of tall bushes mixed between 60 cedar, 25 Spruce, 15 Fir
+- rare burned tree (for the shape of the burned trees use the trunks of the seansal trees and then just no leaves)
+
+
+Ugh Gallary woodlands: (weve been here before, for now lets go with forest)
+- copy over bank and river bed rules from oak woodland add in patch of bank mud
+- reeds in patches
+- tall and double tall grass + ferns and double tall ferns
+- oak and birch log and stumps as well as oak and birch double tall stump all with covering when aplicable
+- 2 per chunk tree mix of 45 aspen, 40 oak, 15 birch (with poly pores)
+- .2 of boulders
+- rare patches of mud
+
+
+Rocky Steppe: (Extreme Hills)
+- .4 of cedar and spruce mixed 50/50
+- patches of stone, corase dirt, and gravel
+- tall grass and double tall
+- rare  boulders
+- rare large boulders
+- use .2 of the large rock ground formation placer from the  cedar Mountians
+- rare .07 of fallen cedar and spruce trees
+
+Gravel Strand: Stone beaches
+- gravel surface and sub surface
+- drift wood of spruce, fir, and oak rare at a .2 for the whole mix no covering or polypores
+- .03 of boulders
+- rare patches of sand with dune grass
+- scattering salt marsh grass
+
+Reed Marsh: Swampland
+rare oak and birch trees .1 across both
+.3 of willows
+.6 of tall oak bushes and .3 of tall fir bushes
+reeds very common, saltmarsh grass very common
+rare scattering of ferns
+grass and tall grass
+dried grass green in rare patches
+splotches of mud and clay
+use a bed of similar deltas
+

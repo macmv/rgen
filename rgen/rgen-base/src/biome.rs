@@ -79,6 +79,7 @@ ids! { Biome, biome
   Plains => minecraft:plains,
   Beaches => minecraft:beaches,
   ColdBeach => minecraft:cold_beach,
+  Forest => minecraft:forest,
   RoofedForest => minecraft:roofed_forest,
   Savanna => minecraft:savanna,
   Swamp => minecraft:swampland,

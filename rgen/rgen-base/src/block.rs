@@ -437,6 +437,14 @@ blocks! {
   Ice => minecraft:ice,
   PackedIce => minecraft:packed_ice,
   DeadBush => minecraft:deadbush,
+  Fire => minecraft:fire[
+    age: 0..=15,
+    north: PropType::Bool,
+    east: PropType::Bool,
+    south: PropType::Bool,
+    west: PropType::Bool,
+    up: PropType::Bool,
+  ],
   Tallgrass => minecraft:tallgrass[type: ["dead_bush", "tall_grass", "fern"]],
   DoublePlant => minecraft:double_plant[
     facing: ["north", "south", "west", "east"],
@@ -558,6 +566,10 @@ blocks! {
     snowy: PropType::Bool,
     variant: ["dirt", "coarse_dirt", "podzol"],
   ],
+  RgenScorchedDirt => rgen:scorched_dirt[
+    snowy: PropType::Bool,
+    variant: ["dirt", "coarse_dirt", "podzol"],
+  ],
   RgenPlant => rgen:plant,
   RgenMoss => rgen:mossy_block,
   RgenLavender => rgen:lavender_plant[
@@ -586,6 +598,7 @@ blocks! {
   RgenBasalt => rgen:basalt[axis: ["x", "y", "z"]],
   RgenCottonGrass => rgen:cotton_grass,
   RgenHeather => rgen:heather,
+  RgenFireweed => rgen:fireweed,
   RgenPinkOrchid => rgen:pink_orchid,
   RgenPassionFlower => rgen:passion_flower,
   RgenHeliconia => rgen:heliconia,

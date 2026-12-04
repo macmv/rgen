@@ -52,6 +52,7 @@ public final class RBlocks {
   public static final Block MOSSY_COBBLESTONE_RGEN = register("mossy_cobblestone_rgen", PlantableStone::new, new BlockSettings().material(Material.ROCK).creativeTab(CreativeTabs.DECORATIONS));
   public static final Block MOSSY_STONE = register("mossy_stone", PlantableStone::new, new BlockSettings().material(Material.ROCK).creativeTab(CreativeTabs.DECORATIONS));
   public static final Block GRAVE_DIRT = register("grave_dirt", GraveDirtBlock::new, new BlockSettings().material(Material.GROUND).creativeTab(RCreativeTabs.BUILDING_BLOCKS).hardness(0.5f).resistance(2.5f).soundType(SoundType.GROUND));
+  public static final Block SCORCHED_DIRT = register("scorched_dirt", ScorchedDirtBlock::new, new BlockSettings().material(Material.GROUND).creativeTab(RCreativeTabs.BUILDING_BLOCKS).hardness(0.5f).resistance(2.5f).soundType(SoundType.GROUND));
   public static final Block POLYPORE = register("polypore", PolyporeBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block RED_POLYPORE = register("red_polypore", PolyporeBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
 
@@ -171,6 +172,7 @@ public final class RBlocks {
 
   public static final Block COTTON_GRASS = register("cotton_grass", s -> new JungleFlowerFlowerType(s, 0.35D, Block.EnumOffsetType.XYZ), new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block HEATHER = register("heather", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
+  public static final Block FIREWEED = register("fireweed", FireweedBlock::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PINK_ORCHID = register("pink_orchid", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block PASSION_FLOWER = register("passion_flower", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
   public static final Block HELICONIA = register("heliconia", JungleFlowerFlowerType::new, new BlockSettings().material(Material.PLANTS).creativeTab(RCreativeTabs.DECORATIONS).soundType(SoundType.PLANT));
@@ -249,6 +251,7 @@ public final class RBlocks {
   @SideOnly(Side.CLIENT)
   public static void registerModels() {
     ModelLoader.setCustomStateMapper(GRAVE_DIRT, (new StateMap.Builder()).ignore(BlockDirt.SNOWY).build());
+    ModelLoader.setCustomStateMapper(SCORCHED_DIRT, (new StateMap.Builder()).ignore(BlockDirt.SNOWY).build());
     // Ignores powered metadata alongside the rest of the metadata on the client side.
     ModelLoader.setCustomStateMapper(DEAD_DOOR, (new StateMap.Builder()).ignore(BlockDoor.POWERED).build());
     ModelLoader.setCustomStateMapper(BURNED_TREE_DOOR, (new StateMap.Builder()).ignore(BlockDoor.POWERED).build());

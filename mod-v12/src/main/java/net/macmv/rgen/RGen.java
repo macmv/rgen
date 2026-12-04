@@ -56,6 +56,7 @@ public class RGen {
   public void init(FMLInitializationEvent e) {
     proxy.init();
     PowderSnowContent.init();
+    GameRegistry.addSmelting(new ItemStack(Blocks.DIRT, 1, 0), new ItemStack(RItems.SCORCHED_DIRT, 1, 1), 0.1F);
     GameRegistry.addSmelting(new ItemStack(Blocks.LEAVES, 1, 0), new ItemStack(RItems.OAK_LEAF_LITTER), 0.1F);
     GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 1), new ItemStack(RItems.RED_SEASONAL_LEAF_LITTER), 0.1F);
     GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 2), new ItemStack(RItems.ORANGE_SEASONAL_LEAF_LITTER), 0.1F);

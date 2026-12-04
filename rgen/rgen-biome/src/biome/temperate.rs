@@ -3,29 +3,6 @@ use rgen_placer::{chunk_placer, icing_placer, placer};
 
 use crate::builder::{BiomeBuilder, PlacerStage};
 
-macro_rules! temperate_surfaces {
-  ($($name:ident => $color:literal),* $(,)?) => {
-    $(pub fn $name(g: &mut BiomeBuilder) {
-      g.id = biome![plains];
-      g.color = $color;
-      g.set_top_block(block![grass]);
-      g.set_underwater_block(block![dirt]);
-      g.add_layer(block![dirt], 2, 5);
-    })*
-  };
-}
-
-temperate_surfaces! {
-  charred_woodland => "#a98150",
-  prairie => "#ffe597",
-  shrub_steppe => "#d9c473",
-  open_conifer_woodland => "#eccc76",
-  gallery_woodland => "#b6e6a1",
-  rocky_steppe => "#c5a1e9",
-  gravel_strand => "#e8daa3",
-  reed_marsh => "#a1e3e8",
-}
-
 pub fn conifer_woodland(g: &mut BiomeBuilder) {
   build_conifer_woodland(g, 0.7, false);
 }
@@ -160,6 +137,11 @@ fn build_conifer_woodland(g: &mut BiomeBuilder, tree_density: f64, mountains: bo
 
 pub fn conifer_woodland_river(g: &mut BiomeBuilder) {
   conifer_woodland(g);
+  woodland_banks(g);
+  woodland_riverbed(g, [block![cobblestone], block![gravel], block![stone], block![stone[variant = "andesite"]]]);
+}
+
+pub(super) fn woodland_banks(g: &mut BiomeBuilder) {
   for (place, rate) in [
     (block![stone], 1.0), (block![stone[variant = "andesite"]], 1.0),
     (block![mossy_cobblestone], 0.8), (block![gravel], 1.0),
@@ -170,10 +152,9 @@ pub fn conifer_woodland_river(g: &mut BiomeBuilder) {
       place, radius: 1..=3, attempts: 1, avg_per_chunk: rate,
     });
   }
-  woodland_riverbed(g, [block![cobblestone], block![gravel], block![stone], block![stone[variant = "andesite"]]]);
 }
 
-fn woodland_riverbed<const N: usize>(g: &mut BiomeBuilder, materials: [rgen_base::BlockState; N]) {
+pub(super) fn woodland_riverbed<const N: usize>(g: &mut BiomeBuilder, materials: [rgen_base::BlockState; N]) {
   for material in materials {
     g.place_chunk(chunk_placer::WaterbedPatches {
       replace: [block![gravel], block![sand], block![dirt], block![stone]].into(),

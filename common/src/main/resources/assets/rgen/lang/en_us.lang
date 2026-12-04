@@ -95,6 +95,7 @@ tile.juvenile_green_cactus.name=Green Cactus
 
 tile.cotton_grass.name=Cotton Grass
 tile.heather.name=Heather
+tile.fireweed.name=Fireweed
 tile.pink_orchid.name=Pink Orchid
 tile.passion_flower.name=Passion Flower
 tile.heliconia.name=Heliconia
@@ -222,3 +223,5 @@ tile.peat.name=Peat
 tile.moss_covered_peat.name=Moss-Covered Peat
 tile.grass_covered_peat.name=Grass-Covered Peat
 item.dried_peat.name=Dried Peat
+
+tile.scorched_dirt.name=Scorched Dirt
