@@ -147,6 +147,29 @@ pub(super) fn scatter_leaf_litter(
   world: &mut PartialWorld, rng: &mut Rng, leaf: Pos, ground_filter: &BlockFilter,
   seasonal: Option<BlockState>,
 ) {
+  scatter_litter(world, rng, leaf, ground_filter, |rng| {
+    seasonal.filter(|_| rng.range(0..4) != 0).unwrap_or(block![rgen:oak_leaf_litter])
+  });
+}
+
+pub(super) fn scatter_needles(
+  world: &mut PartialWorld, rng: &mut Rng, base: Pos, ground_filter: &BlockFilter,
+  canopy: [[Option<i32>; 7]; 7], needles: BlockState,
+) {
+  for (x, row) in canopy.into_iter().enumerate() {
+    for (z, y) in row.into_iter().enumerate() {
+      if let Some(y) = y {
+        let leaf = base + Pos::new(x as i32 - 3, y, z as i32 - 3);
+        scatter_litter(world, rng, leaf, ground_filter, |_| needles);
+      }
+    }
+  }
+}
+
+fn scatter_litter(
+  world: &mut PartialWorld, rng: &mut Rng, leaf: Pos, ground_filter: &BlockFilter,
+  choose_litter: impl FnOnce(&mut Rng) -> BlockState,
+) {
   if rng.range(0..4) == 0 {
     return;
   }
@@ -162,7 +185,7 @@ pub(super) fn scatter_leaf_litter(
     }
     let at = ground + Pos::new(0, 1, 0);
     if ground_filter.contains(support) && world.get(at) == block![air] {
-      let litter = seasonal.filter(|_| rng.range(0..4) != 0).unwrap_or(block![rgen:oak_leaf_litter]);
+      let litter = choose_litter(rng);
       // The low two metadata bits are direction. The upper two are amount.
       world.set(at, litter.with_data(rng.range(0..16) as u8));
     }

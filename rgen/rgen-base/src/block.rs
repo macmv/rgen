@@ -620,6 +620,8 @@ blocks! {
   RgenYellowJungleRose => rgen:yellow_jungle_rose,
   RgenBirdOfParadise => rgen:bird_of_paradise,
   RgenOakLeafLitter => rgen:oak_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenFirLeafLitter => rgen:fir_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenSpruceLeafLitter => rgen:spruce_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
   RgenRedSeasonalLeafLitter => rgen:red_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
   RgenOrangeSeasonalLeafLitter => rgen:orange_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
   RgenYellowSeasonalLeafLitter => rgen:yellow_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],

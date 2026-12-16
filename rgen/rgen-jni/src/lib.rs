@@ -94,6 +94,7 @@ functions! {
     env: JNIEnv,
     class: JClass,
     data: JCharArray,
+    surfaces: jni::objects::JShortArray,
     chunk_x: jint,
     chunk_z: jint,
   ) -> ();
@@ -102,6 +103,7 @@ functions! {
     env: JNIEnv,
     class: JClass,
     biomes: JByteArray,
+    mountain_biomes: JByteArray,
     chunk_x: jint,
     chunk_z: jint,
   ) -> ();
@@ -122,6 +124,7 @@ functions! {
     block_x: jint,
     block_y: jint,
     block_z: jint,
+    overlay: jint,
   ) -> jobjectArray;
 
   fn Java_net_macmv_rgen_rust_RustGenerator_get_1biome_1at(

@@ -25,6 +25,9 @@ pub use dry_temperate::*;
 
 mod temperate;
 pub use temperate::*;
+mod sub_arctic;
+pub use sub_arctic::*;
+
 mod warm_temperate;
 pub use warm_temperate::*;
 

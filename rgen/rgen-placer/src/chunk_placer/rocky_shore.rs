@@ -73,6 +73,7 @@ impl ChunkPlacer for RockFormation {
 
 pub struct ShorePools {
   pub ground: BlockFilter,
+  pub fill: BlockState,
   pub avg_per_chunk: f64,
 }
 
@@ -105,13 +106,42 @@ impl ChunkPlacer for ShorePools {
           && chunk.get(at(dx, dz, 1)) == block![air]
           && ARMS.iter().all(|&(sx, sz)| {
             let side = chunk.get(at(dx + sx, dz + sz, 0));
-            self.ground.contains(side) || side == block![water]
+            self.ground.contains(side) || side == self.fill
           })
       }) {
         continue;
       }
       for (dx, dz) in cells {
-        chunk.set(at(dx, dz, 0), block![water]);
+        chunk.set(at(dx, dz, 0), self.fill);
+      }
+    }
+  }
+}
+
+/// Mix stone into the gravel immediately beneath a gravel shore.
+pub struct GravelShoreSubsurface;
+
+impl ChunkPlacer for GravelShoreSubsurface {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    let mut rng = chunk_rng(rng, chunk_pos);
+    for x in 0..16 {
+      for z in 0..16 {
+        let column = ChunkRelPos::new(x, 0, z);
+        let Some(&height) = chunk.chunk.surfaces(column).first() else { continue };
+        let y = i32::from(height);
+        let surface = column.with_y(y);
+        if !chunk.is_active(surface) || chunk.get(surface) != block![gravel] {
+          continue;
+        }
+        for depth in 1..=3.min(y - 1) {
+          let at = column.with_y(y - depth);
+          if chunk.get(at) != block![gravel] {
+            break;
+          }
+          if rng.range(0..2) == 0 {
+            chunk.set(at, block![stone]);
+          }
+        }
       }
     }
   }

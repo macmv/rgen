@@ -5,6 +5,7 @@ package net.macmv.rgen.world;
 import net.macmv.rgen.rust.RustGenerator;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -24,6 +25,10 @@ import java.util.List;
 import java.util.Random;
 
 public class RGenChunkGenerator extends ChunkGeneratorOverworld {
+  // Temporary coverage preview for the Sub-Arctic climate test.
+  private static final boolean TEST_SNOW_COVERAGE = true;
+  private static final int MIN_MOUNTAIN_SNOW_Y = 112;
+
   private final World world;
   private final Random rand;
   private final VanillaDecorator vanillaDecorator = new VanillaDecorator();
@@ -40,19 +45,40 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
   public Chunk generateChunk(int x, int z) {
     ChunkPrimer primer = new ChunkPrimer();
 
-    build_rust_chunk(primer, x, z);
+    short[] surfaces = new short[256];
+    build_rust_chunk(primer, surfaces, x, z);
 
     this.vanillaDecorator.generate(world, x, z, primer);
 
     Chunk chunk = new Chunk(this.world, primer, x, z);
 
-    RustGenerator.make_biomes(chunk.getBiomeArray(), x, z);
+    byte[] biomes = chunk.getBiomeArray();
+    byte[] mountainBiomes = new byte[256];
+    RustGenerator.make_biomes(biomes, mountainBiomes, x, z);
+    applyMountainSnowBiomes(biomes, mountainBiomes, surfaces, x, z);
 
     chunk.generateSkylightMap();
     return chunk;
   }
 
-  private void build_rust_chunk(ChunkPrimer primer, int x, int z) {
+  private void applyMountainSnowBiomes(byte[] biomes, byte[] mountainBiomes, short[] surfaces, int x, int z) {
+    BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    for (int i = 0; i < biomes.length; ++i) {
+      int snowY = surfaces[i] + 1;
+      if (mountainBiomes[i] == -1 || snowY < MIN_MOUNTAIN_SNOW_Y || snowY > 255) {
+        continue;
+      }
+      pos.setPos(x * 16 + (i & 15), snowY, z * 16 + (i >> 4));
+      Biome current = Biome.getBiome(Byte.toUnsignedInt(biomes[i]));
+      Biome mountain = Biome.getBiome(Byte.toUnsignedInt(mountainBiomes[i]));
+      if (current != null && mountain != null
+          && current.getTemperature(pos) >= 0.15F && mountain.getTemperature(pos) < 0.15F) {
+        biomes[i] = mountainBiomes[i];
+      }
+    }
+  }
+
+  private void build_rust_chunk(ChunkPrimer primer, short[] surfaces, int x, int z) {
     try {
       // FIXME: Use an access transformer instead.
       Field dataField;
@@ -64,7 +90,7 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
       dataField.setAccessible(true);
 
       char[] data = (char[]) dataField.get(primer);
-      RustGenerator.make_chunk(data, x, z);
+      RustGenerator.make_chunk(data, surfaces, x, z);
     } catch (NoSuchFieldException | IllegalAccessException e) {
       throw new RuntimeException(e);
     }
@@ -111,26 +137,19 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
       WorldEntitySpawner.performWorldGenSpawning(this.world, biome, i + 8, j + 8, 16, 16, this.rand);
     }
 
-    // TODO: Move this over to rust.
-    /*
-    blockpos = blockpos.add(8, 0, 8);
-    if (TerrainGen.populate(this, this.world, this.rand, x, z, flag, PopulateChunkEvent.Populate.EventType.ICE)) {
-      for (int k2 = 0; k2 < 16; ++k2) {
-        for (int j3 = 0; j3 < 16; ++j3) {
-          BlockPos blockpos1 = this.world.getPrecipitationHeight(blockpos.add(k2, 0, j3));
-          BlockPos blockpos2 = blockpos1.down();
-
-          if (this.world.canBlockFreezeWater(blockpos2)) {
-            this.world.setBlockState(blockpos2, Blocks.ICE.getDefaultState(), 2);
-          }
-
-          if (this.world.canSnowAt(blockpos1, true)) {
-            this.world.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState(), 2);
+    if (TEST_SNOW_COVERAGE
+        && TerrainGen.populate(this, this.world, this.rand, x, z, flag, PopulateChunkEvent.Populate.EventType.ICE)) {
+      // Use the vanilla population offset, after terrain and decorations are in place.
+      BlockPos origin = blockpos.add(8, 0, 8);
+      for (int dx = 0; dx < 16; ++dx) {
+        for (int dz = 0; dz < 16; ++dz) {
+          BlockPos surface = this.world.getPrecipitationHeight(origin.add(dx, 0, dz));
+          if (this.world.canSnowAt(surface, true)) {
+            this.world.setBlockState(surface, Blocks.SNOW_LAYER.getDefaultState(), 2);
           }
         }
       }
     }
-     */
 
     ForgeEventFactory.onChunkPopulate(false, this, this.world, this.rand, x, z, flag);
 

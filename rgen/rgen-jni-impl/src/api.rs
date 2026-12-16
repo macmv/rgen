@@ -4,13 +4,13 @@ use std::cell::RefCell;
 
 use jni::{
   JNIEnv,
-  objects::{JByteArray, JCharArray, JClass, JValue},
+  objects::{JByteArray, JCharArray, JClass, JShortArray, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
 use rgen_world::PartialWorldStorage;
 
 use crate::{ctx::Context, lookup_biome_info, lookup_block_info};
-use rgen_base::{BiomeId, ChunkPos, Pos, StateId};
+use rgen_base::{BiomeId, ChunkPos, ChunkRelPos, Pos, StateId};
 use rgen_spline::Cosine;
 
 #[allow(dead_code)]
@@ -117,17 +117,25 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_build_1chunk(
   env: JNIEnv,
   _class: JClass,
   data: JCharArray,
+  surfaces: JShortArray,
   chunk_x: jint,
   chunk_z: jint,
 ) {
   let len = env.get_array_length(&data).unwrap();
   assert_eq!(len, 65536, "data array must be 65536 elements long");
 
+  assert_eq!(env.get_array_length(&surfaces).unwrap(), 256);
+
   Context::run(|ctx| {
     puffin::GlobalProfiler::lock().new_frame();
 
     ctx.world.generate(ChunkPos::new(chunk_x, chunk_z), |chunk| {
       env.set_char_array_region(data, 0, chunk.data()).unwrap();
+      let heights: [i16; 256] = std::array::from_fn(|index| {
+        let column = ChunkRelPos::new((index & 15) as u8, 0, (index >> 4) as u8);
+        chunk.surfaces(column).first().map_or(-1, |&y| i16::from(y))
+      });
+      env.set_short_array_region(surfaces, 0, &heights).unwrap();
     });
   });
 }
@@ -137,33 +145,35 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_build_1biomes(
   env: JNIEnv,
   _class: JClass,
   biomes: JByteArray,
+  mountain_biomes: JByteArray,
   chunk_x: jint,
   chunk_z: jint,
 ) {
   let len = env.get_array_length(&biomes).unwrap();
   assert_eq!(len, 256, "biomes array must be 256 elements long");
 
+  assert_eq!(env.get_array_length(&mountain_biomes).unwrap(), 256);
   let mut biome_out = [0; 256];
+  let mut mountain_out = [-1; 256];
 
   Context::run(|ctx| {
     let chunk_pos = ChunkPos::new(chunk_x, chunk_z);
 
     for x in 0..16 {
       for z in 0..16 {
-        // Neil's stupid ass caves are causing problems again the fix of 255
-        // makes the vanilla biome set to the surface rgen biome rather
-        // than the underground bullshit.
-        let pos = chunk_pos.min_block_pos() + Pos::new(x, 255, z);
-
-        // FIXME: Translate biome ids!
-        let biome = ctx.generator.choose_biome(pos).id;
-        biome_out[(z << 4 | x) as usize] =
-          ctx.context.biomes.lookup(biome).unwrap_or(BiomeId::VOID).0 as i8;
+        let pos = chunk_pos.min_block_pos() + Pos::new(x, 0, z);
+        let (biome, mountain) = ctx.generator.surface_biome_ids(pos);
+        let index = (z << 4 | x) as usize;
+        biome_out[index] = ctx.context.biomes.lookup(biome).unwrap_or(BiomeId::VOID).0 as i8;
+        if let Some(id) = mountain.and_then(|id| ctx.context.biomes.lookup(id)) {
+          mountain_out[index] = id.0 as i8;
+        }
       }
     }
   });
 
   env.set_byte_array_region(biomes, 0, &biome_out).unwrap();
+  env.set_byte_array_region(mountain_biomes, 0, &mountain_out).unwrap();
 }
 
 #[unsafe(no_mangle)]
@@ -206,11 +216,17 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
   block_x: jint,
   block_y: jint,
   block_z: jint,
+  overlay: jint,
 ) -> jobjectArray {
   let pos = Pos::new(block_x, block_y, block_z);
 
   let lines = Context::run(|ctx| {
-    let biome = ctx.generator.choose_biome(pos);
+    let biome = if overlay != 0 {
+      ctx.generator.choose_surface_biome(pos)
+    } else {
+      ctx.generator.choose_biome(pos)
+    };
+    let group = ctx.generator.climate_group_at(pos).unwrap_or("none");
 
     let continentalness = ctx.generator.sample_continentalness(pos);
     let peaks_valleys = ctx.generator.sample_peaks_valleys(pos);
@@ -228,14 +244,26 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
     let p = rgen_biome::PEAKS_VALLEYS.sample::<Cosine>(peaks_valleys);
     let e = rgen_biome::EROSION.sample::<Cosine>(erosion);
 
-    [
-      format!("biome: {}", biome.name),
-      format!("continentalness: {continentalness_cat:?} ({continentalness:.3})"),
-      format!("peaks valleys: {peaks_valleys_cat:?} ({peaks_valleys:.3})"),
-      format!("erosion: {erosion_cat} ({erosion:.3})"),
-      format!("geo: {geographic_type:?}, clim: {climate_type:?}"),
-      format!("c: {c:.3} p: {p:.3} e: {e:.3} i: {i:.3}"),
-    ]
+    let mut lines = if overlay != 0 {
+      vec![
+        format!("Climate: {climate_type:?}"),
+        format!("Group: {group}"),
+        format!("Geography: {geographic_type:?}"),
+        format!("Biome: {}", biome.name),
+      ]
+    } else {
+      vec![format!("biome: {} | group: {group}", biome.name)]
+    };
+    lines.extend([
+      format!("Continentalness: {continentalness_cat:?} ({continentalness:.3})"),
+      format!("Peaks: {peaks_valleys_cat:?} ({peaks_valleys:.3})"),
+      format!("Erosion: {erosion_cat} ({erosion:.3})"),
+    ]);
+    if overlay == 0 {
+      lines.push(format!("geo: {geographic_type:?}, clim: {climate_type:?}"));
+    }
+    lines.push(format!("C: {c:.3}  P: {p:.3}  E: {e:.3}  I: {i:.3}"));
+    lines
   });
 
   let mut arr = env
@@ -257,7 +285,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_get_1biome_1at(
   let pos = Pos::new(block_x, 0, block_z);
 
   Context::run(|ctx| {
-    let biome = ctx.generator.choose_biome(pos);
+    let biome = ctx.generator.choose_surface_biome(pos);
     ctx.context.biomes.lookup(biome.id).unwrap_or(BiomeId::VOID).0 as i8
   })
 }
