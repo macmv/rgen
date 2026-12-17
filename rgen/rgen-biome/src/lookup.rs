@@ -59,6 +59,11 @@ impl WorldBiomes {
   }
 
   pub fn geographic_type(&self, pos: Pos) -> GeographicType {
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.geographic_type_override {
+      return ty;
+    }
+
     let noise = self.terrain.sample(pos.x as f64, pos.z as f64);
     if is_delta(noise) {
       return GeographicType::Delta;
@@ -84,8 +89,9 @@ impl WorldBiomes {
   }
 
   pub fn climate_type(&self, pos: Pos) -> ClimateType {
-    if let Some(climate) = feature::CLIMATE_TYPE_OVERRIDE {
-      return climate;
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.climate_type_override {
+      return ty;
     }
 
     let humidity = self.humidity(pos);
@@ -133,12 +139,21 @@ impl WorldBiomes {
   fn choose_surface_biome_cached(&self, pos: Pos) -> BiomeKey {
     // Inspector splines and density toggles can change without a new seed.
     if cfg!(feature = "inspector") { return self.choose_surface_biome_uncached(pos); }
+    #[cfg(feature = "dev")]
+    type CacheKey = (u64, i32, i32, crate::DevSettings);
+    #[cfg(not(feature = "dev"))]
+    type CacheKey = (u64, i32, i32);
+
     thread_local! {
-      static CACHE: RefCell<LruCache<(u64, i32, i32), BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
+      static CACHE: RefCell<LruCache<CacheKey, BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
     }
 
     CACHE.with(|cache| {
       let mut cache = cache.borrow_mut();
+      // Worlds with the same seed may have different saved overrides.
+      #[cfg(feature = "dev")]
+      let key = (self.seed, pos.x, pos.z, self.dev_settings);
+      #[cfg(not(feature = "dev"))]
       let key = (self.seed, pos.x, pos.z);
 
       if let Some(biome) = cache.get(&key) {
@@ -155,7 +170,7 @@ impl WorldBiomes {
     profile_function!();
 
     BiomeKey {
-      geographic: feature::GEOGRAPHIC_TYPE_OVERRIDE.unwrap_or_else(|| self.geographic_type(pos)),
+      geographic: self.geographic_type(pos),
       climate:    self.climate_type(pos),
       variance:   self.biome_region_roll(pos),
     }

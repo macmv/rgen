@@ -15,14 +15,6 @@ pub const VILLAGES: bool = false;
 /// Use a grass-covered Acacia log on the exposed base trunk block.
 pub const ACACIA_GRASS_PANTS: bool = true;
 
-/// Overrides the geographic type of the world.
-pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
-//pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> =
-// Some(GeographicType::Standard);
-
-/// Overrides the climate type of the world.
-pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::DryTemperate);
-
 /// Test the two completed climates in broad humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
 pub const MEDITERRANEAN_BADLANDS_MIX: bool = true;

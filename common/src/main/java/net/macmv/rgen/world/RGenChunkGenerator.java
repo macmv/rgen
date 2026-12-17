@@ -33,7 +33,7 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
     this.world = world;
     this.rand = new Random(world.getSeed());
 
-    RustGenerator.init(world.getSeed());
+    RustGenerator.init(world.getSeed(), world.getSaveHandler().getWorldDirectory());
   }
 
   @Override
