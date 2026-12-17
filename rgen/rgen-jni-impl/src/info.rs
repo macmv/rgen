@@ -9,9 +9,6 @@ use rgen_base::{
 };
 use rgen_world::{BiomeInfoSupplier, BlockInfoSupplier};
 
-#[cfg(feature = "dev")]
-use rgen_biome::{ClimateType, DevSettings, GeographicType};
-
 pub fn lookup_block_info(env: &mut JNIEnv) -> BlockInfoSupplier {
   let mut supplier = BlockInfoSupplier::default();
   read_blocks(&mut supplier, env);
@@ -22,42 +19,6 @@ pub fn lookup_biome_info(env: &mut JNIEnv) -> BiomeInfoSupplier {
   let mut supplier = BiomeInfoSupplier::default();
   read_biomes(&mut supplier, env);
   supplier
-}
-
-#[cfg(feature = "dev")]
-pub fn lookup_dev_settings(env: &mut JNIEnv) -> DevSettings {
-  let settings = env
-    .get_static_field(
-      "net/macmv/rgen/rust/RustGenerator",
-      "dev_settings",
-      "Lnet/macmv/rgen/rust/DevSettings;",
-    )
-    .unwrap()
-    .l()
-    .unwrap();
-
-  let mut read_string = |field: &str| -> Option<String> {
-    let obj = env.get_field(&settings, field, "Ljava/lang/String;").unwrap().l().unwrap();
-
-    if obj.is_null() { None } else { Some(env.get_string(&obj.into()).unwrap().into()) }
-  };
-
-  let geographic = read_string("geographic_type_override").and_then(|name| {
-    let ty = GeographicType::from_name(&name);
-    if ty.is_none() {
-      eprintln!("unknown geographic type override {name:?}");
-    }
-    ty
-  });
-  let climate = read_string("climate_type_override").and_then(|name| {
-    let ty = ClimateType::from_name(&name);
-    if ty.is_none() {
-      eprintln!("unknown climate type override {name:?}");
-    }
-    ty
-  });
-
-  DevSettings { geographic_type_override: geographic, climate_type_override: climate }
 }
 
 fn read_blocks(info: &mut BlockInfoSupplier, env: &mut JNIEnv) {

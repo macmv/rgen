@@ -63,6 +63,12 @@ public class RGenSettingsScreen extends GuiScreen {
 
   @Override
   public void onGuiClosed() {
+    // Persist into the world, so the settings come back next time it is opened. This runs for
+    // Done, Regenerate (which closes the screen before reloading), and Escape.
+    IntegratedServer server = mc.getIntegratedServer();
+    if (server != null) {
+      RustGenerator.dev_settings.save(server.getWorld(0).getSaveHandler().getWorldDirectory());
+    }
     Keyboard.enableRepeatEvents(false);
   }
 

@@ -17,13 +17,13 @@ impl Context {
     blocks: BlockInfoSupplier,
     biomes: BiomeInfoSupplier,
     seed: i64,
-    #[cfg(feature = "dev")] dev_settings: rgen_biome::DevSettings,
+    #[cfg(feature = "dev")] world_dir: &std::path::Path,
   ) {
     #[allow(unused_mut)]
     let mut generator = WorldBiomes::new(&blocks, seed as u64);
     #[cfg(feature = "dev")]
     {
-      generator.dev_settings = dev_settings;
+      generator.dev_settings = rgen_biome::DevSettings::load(world_dir);
     }
 
     let ctx = Context {

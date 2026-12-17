@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use jni::{
   JNIEnv,
-  objects::{JByteArray, JCharArray, JClass, JValue},
+  objects::{JByteArray, JCharArray, JClass, JString, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
 use rgen_world::PartialWorldStorage;
@@ -12,9 +12,6 @@ use rgen_world::PartialWorldStorage;
 use crate::{ctx::Context, lookup_biome_info, lookup_block_info};
 use rgen_base::{BiomeId, ChunkPos, Pos, StateId};
 use rgen_spline::Cosine;
-
-#[cfg(feature = "dev")]
-use crate::lookup_dev_settings;
 
 #[allow(dead_code)]
 struct JniWorldStorage<'a, 'b: 'a> {
@@ -86,16 +83,21 @@ pub extern "system" fn rgen_deinit() {
 /// Initializes the terrain generator for a specific seed. Call this function on
 /// each world load.
 #[unsafe(no_mangle)]
+#[cfg_attr(not(feature = "dev"), allow(unused_variables))]
 pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_init_1world(
   mut env: JNIEnv,
   _class: JClass,
   seed: jlong,
+  world_dir: JString,
 ) {
   let blocks = lookup_block_info(&mut env);
   let biomes = lookup_biome_info(&mut env);
 
   #[cfg(feature = "dev")]
-  Context::init(blocks, biomes, seed, lookup_dev_settings(&mut env));
+  {
+    let world_dir: String = env.get_string(&world_dir).unwrap().into();
+    Context::init(blocks, biomes, seed, std::path::Path::new(&world_dir));
+  }
 
   #[cfg(not(feature = "dev"))]
   Context::init(blocks, biomes, seed);
