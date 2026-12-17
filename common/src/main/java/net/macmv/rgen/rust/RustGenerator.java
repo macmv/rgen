@@ -158,7 +158,7 @@ public class RustGenerator {
 
   @SideOnly(Side.CLIENT)
   public static void reload() {
-    if (NativeLoader.isBundled()) {
+    if (!NativeLoader.isDev()) {
       Minecraft.getMinecraft().player.sendMessage(new TextComponentString(TextFormatting.RED + "Hot reload is only available in dev builds."));
       return;
     }
