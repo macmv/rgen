@@ -25,6 +25,8 @@ puffin_http = "0.16.1"
 [features]
 # Links to obfuscated names. Used for release builds.
 obf-names = []
+# Enables dev-only settings. In release, the settings do nothing.
+dev = ["rgen-biome/dev"]
 
 [[bench]]
 name = "chunk"

@@ -58,6 +58,9 @@ pub use splines::set_splines;
 pub use splines::{Keys, Splines};
 pub use terrain::{HeightParts, RawNoise, TerrainNoise, height_parts};
 
+#[cfg(feature = "dev")]
+pub use crate::table::{ClimateType, GeographicType};
+
 #[macro_use]
 extern crate puffin;
 
@@ -90,6 +93,72 @@ pub struct WorldBiomes {
   sub_layer_map: OctavedNoise<OpenSimplexNoise, 3>,
 
   global_chunk_placers: Vec<Box<dyn ChunkPlacer>>,
+
+  #[cfg(feature = "dev")]
+  pub dev_settings: DevSettings,
+}
+
+#[cfg(feature = "dev")]
+#[derive(Default)]
+pub struct DevSettings {
+  pub geographic_type_override: Option<GeographicType>,
+  pub climate_type_override:    Option<ClimateType>,
+}
+
+#[cfg(feature = "dev")]
+impl DevSettings {
+  /// The file the settings screen writes into the world directory. It is a
+  /// JSON object, shared with java.
+  pub const FILE_NAME: &'static str = "rgen_dev_settings.json";
+
+  /// Loads the settings saved in the given world directory. A missing file
+  /// means no overrides.
+  pub fn load(world_dir: &std::path::Path) -> Self {
+    let path = world_dir.join(Self::FILE_NAME);
+    match std::fs::read_to_string(&path) {
+      Ok(text) => Self::parse(&text),
+      Err(e) => {
+        if e.kind() != std::io::ErrorKind::NotFound {
+          eprintln!("failed to read {}: {e}", path.display());
+        }
+        Self::default()
+      }
+    }
+  }
+
+  pub fn parse(text: &str) -> Self {
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default)]
+    struct Raw {
+      geographic_type_override: Option<String>,
+      climate_type_override:    Option<String>,
+    }
+
+    let raw: Raw = match serde_json::from_str(text) {
+      Ok(raw) => raw,
+      Err(e) => {
+        eprintln!("failed to parse dev settings: {e}");
+        return Self::default();
+      }
+    };
+
+    let geographic_type_override = raw.geographic_type_override.and_then(|name| {
+      let ty = GeographicType::from_name(&name);
+      if ty.is_none() {
+        eprintln!("unknown geographic type override {name:?}");
+      }
+      ty
+    });
+    let climate_type_override = raw.climate_type_override.and_then(|name| {
+      let ty = ClimateType::from_name(&name);
+      if ty.is_none() {
+        eprintln!("unknown climate type override {name:?}");
+      }
+      ty
+    });
+
+    Self { geographic_type_override, climate_type_override }
+  }
 }
 
 lazy_static::lazy_static! {
@@ -224,6 +293,9 @@ impl WorldBiomes {
           width:         0.5,
         }),
       ],
+
+      #[cfg(feature = "dev")]
+      dev_settings: DevSettings::default(),
     }
   }
 
@@ -584,7 +656,8 @@ pub struct HeightInfo<'a> {
   // interpolated value to a 3D noise map, to choose if there will be a block
   // placed or not.
   //
-  // So, the height isn't really "height," its more the hilliness of the terrain.
+  // So, the height isn't really "height," its more the hilliness of the
+  // terrain.
   max_height:  f64,
   min_height:  f64,
   underground: Option<bool>,
@@ -661,5 +734,26 @@ impl<'a> TemporaryBiomeSet<'a> {
         }
       }
     }
+  }
+}
+
+#[cfg(all(test, feature = "dev"))]
+mod dev_settings_tests {
+  use super::*;
+
+  #[test]
+  fn parses_java_json() {
+    let s = DevSettings::parse(
+      r#"{"climate_type_override":"tundra","geographic_type_override":"hills"}"#,
+    );
+    assert_eq!(s.climate_type_override, ClimateType::from_name("tundra"));
+    assert_eq!(s.geographic_type_override, GeographicType::from_name("hills"));
+  }
+
+  #[test]
+  fn missing_keys_are_no_override() {
+    let s = DevSettings::parse("{}");
+    assert!(s.climate_type_override.is_none());
+    assert!(s.geographic_type_override.is_none());
   }
 }

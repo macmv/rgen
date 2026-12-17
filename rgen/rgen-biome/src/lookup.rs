@@ -7,7 +7,6 @@ use rgen_placer::noise::NoiseGenerator;
 use crate::{
   WorldBiomes,
   builder::BiomeBuilder,
-  feature,
   table::{CLIMATE_TABLE, ClimateType, GeographicType},
 };
 
@@ -58,6 +57,11 @@ impl WorldBiomes {
   }
 
   pub fn geographic_type(&self, pos: Pos) -> GeographicType {
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.geographic_type_override {
+      return ty;
+    }
+
     let continentalness = self.continentalness_category(pos);
     let peaks_valleys = self.peaks_valleys_category(pos);
     let erosion = self.erosion_category(pos);
@@ -120,6 +124,11 @@ impl WorldBiomes {
   }
 
   pub fn climate_type(&self, pos: Pos) -> ClimateType {
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.climate_type_override {
+      return ty;
+    }
+
     let temperature = self.temperature(pos);
     let humidity = self.humidity(pos);
 
@@ -178,8 +187,8 @@ impl WorldBiomes {
     profile_function!();
 
     BiomeKey {
-      geographic: feature::GEOGRAPHIC_TYPE_OVERRIDE.unwrap_or_else(|| self.geographic_type(pos)),
-      climate:    feature::CLIMATE_TYPE_OVERRIDE.unwrap_or_else(|| self.climate_type(pos)),
+      geographic: self.geographic_type(pos),
+      climate:    self.climate_type(pos),
       variance:   self.variance(pos),
     }
   }

@@ -29,9 +29,9 @@ import net.minecraftforge.registries.GameData;
 import java.io.File;
 
 public class RustGenerator {
-  private static native void init_world(long seed);
+  private static native void init_world(long seed, String world_dir);
   private static native void init();
-  private static native int reload_generator();
+  private static native int reload_generator(String world_dir);
   private static native void build_chunk(char[] data, int x, int z);
   private static native void build_biomes(byte[] data, int x, int z);
   private static native void build_biomes_region(byte[] data, int cellX, int cellZ, int width, int height);
@@ -39,6 +39,11 @@ public class RustGenerator {
   private static native String get_biome_name_at(int x, int y, int z);
   private static native byte get_biome_at(int x, int z);
   private static native OwnedLog wait_for_log();
+
+  // The settings being edited. Persisted into the world directory by the settings screen.
+  public static DevSettings dev_settings = new DevSettings();
+  // The dev settings the current generator was created with.
+  public static DevSettings applied_dev_settings = new DevSettings();
 
   // Helpers for the rust code.
 
@@ -122,14 +127,17 @@ public class RustGenerator {
 
   private static boolean active = false;
 
-  public static void init(long seed) {
+  public static void init(long seed, File world_dir) {
     if (!active) {
       NativeLoader.load();
       init();
       spawn_logging_thread();
     }
     active = true;
-    init_world(seed);
+    // Rust reads the same file in `init_world`, so this is exactly what it applies.
+    dev_settings = DevSettings.load(world_dir);
+    applied_dev_settings = dev_settings.copy();
+    init_world(seed, world_dir.getAbsolutePath());
   }
 
   // Spawn this thread in java, so that we can actually call out to log4j once we get a message.
@@ -155,13 +163,17 @@ public class RustGenerator {
       return;
     }
 
-    int res = reload_generator();
+    IntegratedServer server = Minecraft.getMinecraft().getIntegratedServer();
+    File world_dir = server.getWorld(0).getSaveHandler().getWorldDirectory();
+
+    int res = reload_generator(world_dir.getAbsolutePath());
     if (res == 0) {
+      // The generator was re-created from the saved settings, so lock them in.
+      applied_dev_settings = DevSettings.load(world_dir);
       int dimension = 0;
 
       Minecraft minecraft = Minecraft.getMinecraft();
       minecraft.player.sendMessage(new TextComponentString(TextFormatting.YELLOW + "Regenerating world..."));
-      IntegratedServer server = minecraft.getIntegratedServer();
 
       // Load the nether, then load the overworld. This makes sure to re-create the world correctly.
       // System.out.println("[0]: Sending the player to the nether.");

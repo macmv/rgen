@@ -13,7 +13,7 @@ use std::{
 
 use jni::{
   JNIEnv,
-  objects::{JByteArray, JCharArray, JClass, JValue},
+  objects::{JByteArray, JCharArray, JClass, JString, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
 use libc::{Dl_info, RTLD_LOCAL, RTLD_NOW, c_void, dladdr, dlerror, dlopen, dlsym};
@@ -82,6 +82,7 @@ functions! {
     env: JNIEnv,
     class: JClass,
     seed: jlong,
+    world_dir: JString,
   ) -> ();
 
   fn Java_net_macmv_rgen_rust_RustGenerator_wait_1for_1log(
@@ -154,6 +155,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_init(env: JNIEnv, 
 pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_reload_1generator(
   mut env: JNIEnv,
   class: JClass,
+  world_dir: JString,
 ) -> jint {
   match check() {
     Ok(m) => print_warnings(&mut env, &m),
@@ -180,7 +182,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_reload_1generator(
       unsafe { JNIEnv::from_raw(env.get_raw()).unwrap() },
       unsafe { JClass::from_raw(class.as_raw()) },
     );
-    (s.Java_net_macmv_rgen_rust_RustGenerator_init_1world)(env, class, seed as i64);
+    (s.Java_net_macmv_rgen_rust_RustGenerator_init_1world)(env, class, seed as i64, world_dir);
   } else {
     panic!("Library not initialized");
   }
@@ -281,6 +283,8 @@ fn check() -> Result<String, String> {
     .arg("check")
     .arg("-p")
     .arg("rgen-jni-impl")
+    .arg("--features")
+    .arg("dev")
     .current_dir(PROJECT_ROOT)
     .output()
     .unwrap();
@@ -300,6 +304,8 @@ fn recompile() {
     .arg("--release")
     .arg("-p")
     .arg("rgen-jni-impl")
+    .arg("--features")
+    .arg("dev")
     .current_dir(PROJECT_ROOT)
     .status()
     .unwrap();
