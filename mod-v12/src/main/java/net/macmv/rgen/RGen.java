@@ -47,6 +47,7 @@ public class RGen {
   @Mod.EventHandler
   public void preInit(FMLPreInitializationEvent e) {
     MinecraftForge.EVENT_BUS.register(this);
+    MinecraftForge.EVENT_BUS.register(new net.macmv.rgen.world.DevNoPersist());
 
     RGEN_WORLD_TYPE = new RGenWorldType();
 
