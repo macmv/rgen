@@ -19,6 +19,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.storage.RegionFileCache;
 import net.minecraft.world.storage.ISaveHandler;
+import net.minecraft.world.storage.ThreadedFileIOBase;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.relauncher.Side;
@@ -176,6 +177,17 @@ public class RustGenerator {
 
       // Step 2: Kill the world.
       DimensionManager.setWorld(dimension, null, server);
+
+      // Step 2.5: The old world saves chunks on a background IO thread. If any of those saves are
+      // still pending, they will land after we delete the region files below, and recreate region
+      // files full of old terrain, which the new world then happily loads instead of generating.
+      // So, flush everything and wait for the IO thread to go idle before deleting anything.
+      prevworld.getChunkProvider().flushToDisk();
+      try {
+        ThreadedFileIOBase.getThreadedIOInstance().waitForFinish();
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+      }
 
       // Step 3: Remove the actual region files.
       System.out.println("Removing region files in " + region);
