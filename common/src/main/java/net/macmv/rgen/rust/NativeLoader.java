@@ -18,11 +18,11 @@ import java.util.Locale;
  * Dev jars bundle nothing. They load the hot-reloading shim (`rgen-jni`) from `java.library.path`,
  * which is what makes `/reload` work.
  */
-class NativeLoader {
+public class NativeLoader {
   private static boolean bundled = false;
 
   /** Returns true if the bundled (release) library was loaded, which can't be hot reloaded. */
-  static boolean isBundled() {
+  public static boolean isBundled() {
     return bundled;
   }
 

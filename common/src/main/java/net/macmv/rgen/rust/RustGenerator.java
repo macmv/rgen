@@ -42,6 +42,8 @@ public class RustGenerator {
 
   // NB: JNI reads this.
   public static final DevSettings dev_settings = new DevSettings();
+  // The dev settings the current generator was created with.
+  public static DevSettings applied_dev_settings = new DevSettings();
 
   // Helpers for the rust code.
 
@@ -132,6 +134,7 @@ public class RustGenerator {
       spawn_logging_thread();
     }
     active = true;
+    applied_dev_settings = dev_settings.copy();
     init_world(seed);
   }
 
@@ -160,6 +163,8 @@ public class RustGenerator {
 
     int res = reload_generator();
     if (res == 0) {
+      // The generator was re-created with the current settings, so lock them in.
+      applied_dev_settings = dev_settings.copy();
       int dimension = 0;
 
       Minecraft minecraft = Minecraft.getMinecraft();

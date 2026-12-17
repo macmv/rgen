@@ -281,6 +281,8 @@ fn check() -> Result<String, String> {
     .arg("check")
     .arg("-p")
     .arg("rgen-jni-impl")
+    .arg("--features")
+    .arg("dev")
     .current_dir(PROJECT_ROOT)
     .output()
     .unwrap();
@@ -300,6 +302,8 @@ fn recompile() {
     .arg("--release")
     .arg("-p")
     .arg("rgen-jni-impl")
+    .arg("--features")
+    .arg("dev")
     .current_dir(PROJECT_ROOT)
     .status()
     .unwrap();
