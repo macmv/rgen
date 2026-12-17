@@ -20,3 +20,5 @@ log = "0.4.22"
 # are changeable at runtime with `set_splines`, and blocks with unknown props
 # get their default state. Off for the game.
 inspector = ["rgen-world/inspector"]
+# Enables settings like the climate type override.
+dev = []

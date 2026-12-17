@@ -58,6 +58,9 @@ pub use splines::set_splines;
 pub use splines::{Keys, Splines};
 pub use terrain::{HeightParts, RawNoise, TerrainNoise, height_parts};
 
+#[cfg(feature = "dev")]
+use crate::table::{ClimateType, GeographicType};
+
 #[macro_use]
 extern crate puffin;
 
@@ -90,6 +93,16 @@ pub struct WorldBiomes {
   sub_layer_map: OctavedNoise<OpenSimplexNoise, 3>,
 
   global_chunk_placers: Vec<Box<dyn ChunkPlacer>>,
+
+  #[cfg(feature = "dev")]
+  dev_settings: DevSettings,
+}
+
+#[cfg(feature = "dev")]
+#[derive(Default)]
+struct DevSettings {
+  geographic_type_override: Option<GeographicType>,
+  climate_type_override:    Option<ClimateType>,
 }
 
 lazy_static::lazy_static! {
@@ -224,6 +237,9 @@ impl WorldBiomes {
           width:         0.5,
         }),
       ],
+
+      #[cfg(feature = "dev")]
+      dev_settings: DevSettings::default(),
     }
   }
 
@@ -584,7 +600,8 @@ pub struct HeightInfo<'a> {
   // interpolated value to a 3D noise map, to choose if there will be a block
   // placed or not.
   //
-  // So, the height isn't really "height," its more the hilliness of the terrain.
+  // So, the height isn't really "height," its more the hilliness of the
+  // terrain.
   max_height:  f64,
   min_height:  f64,
   underground: Option<bool>,

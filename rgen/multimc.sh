@@ -5,7 +5,7 @@ RGEN_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 INSTANCE="${1:?Usage: multimc.sh /path/to/MultiMC/instance}"
 
 
-cargo build --release -p rgen-jni -p rgen-jni-impl --manifest-path "$RGEN_ROOT/Cargo.toml"
+cargo build --release -p rgen-jni -p rgen-jni-impl --features dev --manifest-path "$RGEN_ROOT/Cargo.toml"
 
 # Reset generated chunks in the test save so they are regenerated with this build.
 rm -rf "$INSTANCE/.minecraft/saves/1/region"
