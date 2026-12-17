@@ -36,6 +36,33 @@ macro_rules! biome_categories {
             panic!("Duplicate biome for {:?}, {:?}", $geographic, $climate);
           }
         )*
+        if let Some((climate, group)) = crate::feature::MIX_GROUP_OVERRIDE {
+          let group_index = lookup
+            .get(&(GeographicType::Standard, climate))
+            .and_then(|mix| mix.iter().position(|biome| biome.name == group))
+            .unwrap_or_else(|| panic!("Unknown mix group '{}' for {:?}", group, climate));
+
+          for geographic in [
+            GeographicType::Standard,
+            GeographicType::River,
+            GeographicType::Canyon,
+            GeographicType::Hills,
+            GeographicType::Mountains,
+            GeographicType::Beach,
+            GeographicType::Delta,
+          ] {
+            if let Some(mix) = lookup.get_mut(&(geographic, climate)) {
+              if !mix.is_empty() {
+                // Geography tables keep corresponding group rows in order. If a
+                // geography combines later groups into fewer variants, use its
+                // last available variant for those rows.
+                let mut selected = mix.remove(group_index.min(mix.len() - 1));
+                selected.rarity = 1;
+                *mix = vec![selected];
+              }
+            }
+          }
+        }
         CompositionLookup {
           blank: composition(seed, &[b!(1, blank)]),
           override_biome: crate::feature::NAMED_BIOME_OVERRIDE
@@ -138,6 +165,43 @@ biome_categories!(
       b!(10, salt_flats_delta),
     ];
 
+    // Warm Temperate groups from the climate page.
+    let (GeographicType::Standard, ClimateType::WarmTemperate) = &[
+      b!(65, woodland),
+      b!(30, birch_woodland),
+      b!(5, cherry_blossom_grove),
+    ];
+    let (GeographicType::River, ClimateType::WarmTemperate) = &[
+      b!(65, woodland_river),
+      b!(30, birch_woodland_river),
+      b!(5, cherry_blossom_grove_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::WarmTemperate) = &[
+      b!(65, fern_gully),
+      b!(30, fern_gully),
+      b!(5, fern_gully),
+    ];
+    let (GeographicType::Hills, ClimateType::WarmTemperate) = &[
+      b!(65, woodland),
+      b!(30, birch_woodland),
+      b!(5, cherry_blossom_grove),
+    ];
+    let (GeographicType::Mountains, ClimateType::WarmTemperate) = &[
+      b!(65, mountain_oak),
+      b!(30, birch_aspen),
+      b!(5, cherry_blossom_grove_mountains),
+    ];
+    let (GeographicType::Beach, ClimateType::WarmTemperate) = &[
+      b!(65, woodland_beach),
+      b!(30, birch_woodland_beach),
+      b!(5, lavender_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::WarmTemperate) = &[
+      b!(65, riparian_woodland),
+      b!(30, cypress_swamp),
+      b!(5, cypress_swamp),
+    ];
+
     // One solid diagnostic surface color per landform.
     let (GeographicType::MushroomIsland, ClimateType::GeoTest) = &[b!(1, geo_test_mushroom_island)];
     let (GeographicType::Ocean, ClimateType::GeoTest) = &[b!(1, geo_test_ocean)];
@@ -218,6 +282,94 @@ biome_categories!(
       b!(30, flooded_savanna),
       b!(25, flooded_savanna),
       b!(45, flooded_savanna),
+    ];
+
+    // CoolTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, bogland),
+    ];
+    let (GeographicType::River, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_river),
+      b!(20, conifer_woodland_river),
+      b!(5, bogland_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, conifer_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_hills),
+      b!(20, craglands),
+      b!(5, conifer_woodland_hills),
+    ];
+    let (GeographicType::Mountains, ClimateType::CoolTemperate) = &[
+      b!(45, conifer_woodland_mountains),
+      b!(30, conifer_woodland_mountains),
+      b!(20, rocky_highlands),
+      b!(5, rocky_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::CoolTemperate) = &[
+      b!(45, wind_swept_beach),
+      b!(30, wind_swept_beach),
+      b!(20, rocky_shore),
+      b!(5, rocky_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::CoolTemperate) = &[
+      b!(45, bog),
+      b!(30, bog),
+      b!(20, bog),
+      b!(5, bog),
+    ];
+
+    // DryTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::River, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, gallery_woodland),
+      b!(30, gallery_woodland),
+      b!(20, gallery_woodland),
+    ];
+    let (GeographicType::Canyon, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::DryTemperate) = &[
+      b!(5, rocky_steppe),
+      b!(45, rocky_steppe),
+      b!(30, rocky_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Beach, ClimateType::DryTemperate) = &[
+      b!(5, gravel_strand),
+      b!(45, gravel_strand),
+      b!(30, gravel_strand),
+      b!(20, gravel_strand),
+    ];
+    let (GeographicType::Delta, ClimateType::DryTemperate) = &[
+      b!(5, reed_marsh),
+      b!(45, reed_marsh),
+      b!(30, reed_marsh),
+      b!(20, reed_marsh),
     ];
   }
 );

@@ -12,13 +12,14 @@ pub const DEBUG_ORES: bool = false;
 /// Enables village generation.
 pub const VILLAGES: bool = false;
 
+/// Use a grass-covered Acacia log on the exposed base trunk block.
+pub const ACACIA_GRASS_PANTS: bool = true;
+
 /// Overrides the geographic type of the world.
 pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 
 /// Overrides the climate type of the world.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
-
-pub const ACACIA_GRASS_PANTS: bool = true;
 
 /// Test the four completed climates in broad temperature and humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
@@ -36,13 +37,27 @@ pub const SUPERFLAT: bool = false;
 /// Biome surface layers and decoration still run on top of this baseline.
 pub const FLAT_TERRAIN: bool = true;
 
-/// Optional named biome for testing, without replacing the normal climate mixes.
-/// Set to None to restore the table's weighted biome selection.
+/// Select a group in a climate mix while retaining geography-specific variants.
+/// Use a biome group name such as `wooded_savanna`; set to None to use the mix.
+pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = None;
+
+/// Optional single-biome override for testing, independent of climate mixes.
 pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;
 
 /// Geography-specific variants of a named test override.
 /// Entries apply only when their parent biome name matches NAMED_BIOME_OVERRIDE.
 pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::BiomeFn)] = &[
+  ("conifer_woodland", GeographicType::Mountains, "conifer_woodland_mountains", crate::biome::conifer_woodland_mountains),
+  ("conifer_woodland", GeographicType::Hills, "conifer_woodland_hills", crate::biome::conifer_woodland_hills),
+  ("conifer_woodland", GeographicType::River, "conifer_woodland_river", crate::biome::conifer_woodland_river),
+  ("cherry_blossom_grove", GeographicType::River, "cherry_blossom_grove_river", crate::biome::cherry_blossom_grove_river),
+  ("cherry_blossom_grove", GeographicType::Mountains, "cherry_blossom_grove_mountains", crate::biome::cherry_blossom_grove_mountains),
+  ("lush_desert", GeographicType::River, "lush_desert_river", crate::biome::lush_desert_river),
+  ("lush_desert", GeographicType::Canyon, "lush_desert_canyon", crate::biome::lush_desert_canyon),
+  ("lush_desert", GeographicType::Hills, "desert_mountain_hills", crate::biome::desert_mountain_hills),
+  ("lush_desert", GeographicType::Mountains, "desert_mountain_scrub", crate::biome::desert_mountain_scrub),
+  ("lush_desert", GeographicType::Beach, "lush_desert_beach", crate::biome::lush_desert_beach),
+  ("lush_desert", GeographicType::Delta, "lush_desert_delta", crate::biome::lush_desert_delta),
   ("arid_woodland", GeographicType::River, "arid_woodland_river", crate::biome::arid_woodland_river),
   ("arid_woodland", GeographicType::Hills, "painted_mesa", crate::biome::painted_mesa),
   ("arid_woodland", GeographicType::Mountains, "painted_mesa", crate::biome::painted_mesa),

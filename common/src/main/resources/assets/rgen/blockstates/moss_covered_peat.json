@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "rgen:block/peat/moss_covered_peat"
+    }
+  }
+}

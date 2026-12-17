@@ -1,0 +1,7 @@
+{
+  "parent": "block/cross",
+  "textures": {
+    "cross": "rgen:block/plants/fire_weed",
+    "particle": "rgen:block/plants/fire_weed"
+  }
+}

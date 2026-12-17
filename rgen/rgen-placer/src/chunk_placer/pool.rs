@@ -145,3 +145,55 @@ impl Pool {
     }
   }
 }
+
+/// One-block-deep pools containing one to three water blocks.
+pub struct BogPools {
+  pub ground: BlockFilter,
+  pub avg_per_chunk: f64,
+}
+
+impl ChunkPlacer for BogPools {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    let mut rng = chunk_rng(rng, chunk_pos);
+    for _ in 0..count(&mut rng, self.avg_per_chunk) {
+      let x = rng.range(2..=13);
+      let z = rng.range(2..=13);
+      let column = ChunkRelPos::new(x as u8, 0, z as u8);
+      let Some(&height) = chunk.chunk.surfaces(column).first() else { continue };
+      let y = i32::from(height);
+      if !(2..255).contains(&y) {
+        continue;
+      }
+      let mut directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+      rng.shuffle(&mut directions);
+      let size = rng.range(1..=3) as usize;
+      let footprint = [(0, 0), directions[0], directions[1]];
+      let at = |dx, dz, dy| ChunkRelPos::new((x + dx) as u8, y + dy, (z + dz) as u8);
+
+      // Validate the entire footprint and its same-height banks before writing water.
+      if !footprint[..size].iter().all(|&(dx, dz)| {
+        let surface = at(dx, dz, 0);
+        let bed = at(dx, dz, -1);
+        chunk.is_active(surface)
+          && chunk.is_active(bed)
+          && self.ground.contains(chunk.get(surface))
+          && self.ground.contains(chunk.get(bed))
+          && self.ground.contains(chunk.get(at(dx, dz, -2)))
+          && self.ground.contains(chunk.get(at(dx, dz, -2)))
+          && chunk.get(at(dx, dz, 1)) == block![air]
+          && directions.iter().all(|&(sx, sz)| {
+            self.ground.contains(chunk.get(at(dx + sx, dz + sz, 0)))
+          })
+      }) {
+        continue;
+      }
+
+      for (i, &(dx, dz)) in footprint[..size].iter().enumerate() {
+        // Multi-block pools always show both bed materials.
+        let clay = if size == 1 { rng.range(0..2) == 0 } else { i == 0 };
+        chunk.set(at(dx, dz, -1), if clay { block![clay] } else { block![gravel] });
+        chunk.set(at(dx, dz, 0), block![water]);
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "rgen:block/wood/covered/covered_log_y_acacia",
+  "textures": {
+    "particle": "rgen:block/peat/peat",
+    "bottom": "rgen:block/peat/peat",
+    "side": "rgen:block/peat/peat",
+    "top": "rgen:block/wood/covered_log/moss_top",
+    "overlay": "rgen:block/wood/covered_log/moss_side"
+  }
+}
