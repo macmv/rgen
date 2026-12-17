@@ -13,6 +13,9 @@ use crate::{ctx::Context, lookup_biome_info, lookup_block_info};
 use rgen_base::{BiomeId, ChunkPos, Pos, StateId};
 use rgen_spline::Cosine;
 
+#[cfg(feature = "dev")]
+use crate::lookup_dev_settings;
+
 #[allow(dead_code)]
 struct JniWorldStorage<'a, 'b: 'a> {
   env: RefCell<&'a mut JNIEnv<'b>>,
@@ -90,6 +93,11 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_init_1world(
 ) {
   let blocks = lookup_block_info(&mut env);
   let biomes = lookup_biome_info(&mut env);
+
+  #[cfg(feature = "dev")]
+  Context::init(blocks, biomes, seed, lookup_dev_settings(&mut env));
+
+  #[cfg(not(feature = "dev"))]
   Context::init(blocks, biomes, seed);
 }
 

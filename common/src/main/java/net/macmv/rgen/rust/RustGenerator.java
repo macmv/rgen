@@ -40,6 +40,9 @@ public class RustGenerator {
   private static native byte get_biome_at(int x, int z);
   private static native OwnedLog wait_for_log();
 
+  // NB: JNI reads this.
+  public static final DevSettings dev_settings = new DevSettings();
+
   // Helpers for the rust code.
 
   // Block name to block ID. This does not include the 4 metadata bits.

@@ -13,8 +13,18 @@ pub struct Context {
 static CONTEXT: RwLock<Option<Context>> = RwLock::new(None);
 
 impl Context {
-  pub fn init(blocks: BlockInfoSupplier, biomes: BiomeInfoSupplier, seed: i64) {
-    let generator = WorldBiomes::new(&blocks, seed as u64);
+  pub fn init(
+    blocks: BlockInfoSupplier,
+    biomes: BiomeInfoSupplier,
+    seed: i64,
+    #[cfg(feature = "dev")] dev_settings: rgen_biome::DevSettings,
+  ) {
+    #[allow(unused_mut)]
+    let mut generator = WorldBiomes::new(&blocks, seed as u64);
+    #[cfg(feature = "dev")]
+    {
+      generator.dev_settings = dev_settings;
+    }
 
     let ctx = Context {
       generator: Arc::new(generator),

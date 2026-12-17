@@ -59,7 +59,7 @@ pub use splines::{Keys, Splines};
 pub use terrain::{HeightParts, RawNoise, TerrainNoise, height_parts};
 
 #[cfg(feature = "dev")]
-use crate::table::{ClimateType, GeographicType};
+pub use crate::table::{ClimateType, GeographicType};
 
 #[macro_use]
 extern crate puffin;
@@ -95,14 +95,14 @@ pub struct WorldBiomes {
   global_chunk_placers: Vec<Box<dyn ChunkPlacer>>,
 
   #[cfg(feature = "dev")]
-  dev_settings: DevSettings,
+  pub dev_settings: DevSettings,
 }
 
 #[cfg(feature = "dev")]
 #[derive(Default)]
-struct DevSettings {
-  geographic_type_override: Option<GeographicType>,
-  climate_type_override:    Option<ClimateType>,
+pub struct DevSettings {
+  pub geographic_type_override: Option<GeographicType>,
+  pub climate_type_override:    Option<ClimateType>,
 }
 
 lazy_static::lazy_static! {
