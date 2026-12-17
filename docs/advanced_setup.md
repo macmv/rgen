@@ -82,13 +82,27 @@ Building is a bit of a pain. If all you want is the client jar, just set your ja
 ./gradlew build
 ```
 
-The resulting jar is in `./build/libs/rgen-1.0.jar`. This is a dev jar: it has no rust code in it, so the RGen terrain option only works if you put the dev libraries on your library path (see "Developing Terrain Generation" below).
+The resulting jar is in `./build/libs/rgen-1.0.jar`. This is a **dev jar**: `-Prelease` is the only
+switch between the two kinds of jar, and it is off by default.
+
+A dev jar:
+- Is built by gradle running `cargo build --release -p rgen-jni -p rgen-jni-impl --features dev`.
+  The `dev` feature turns on the dev-only settings (see `DevSettings`), and `rgen-jni` is the
+  hot-reloading shim.
+- Bundles no rust code. Instead, it records the absolute path of `rgen/target/release/librgen_jni.so`
+  in `natives/dev.properties`, and loads it from there. So it only works on the machine and checkout
+  that built it, and needs no `-Djava.library.path`, which means it works under MultiMC too.
+- Supports `/reload`, which rebuilds `rgen-jni-impl` (with `--features dev`) and swaps it in. This is
+  linux-only.
 
 To build a jar to ship, add `-Prelease`:
 ```
 ./gradlew build -Prelease
 ```
-This runs `cargo build --release -p rgen-jni-impl` and bundles the library into the jar under `natives/<os>-<arch>/`, and the jar loads it directly. It only contains the library for the machine that built it. The `release` GitHub workflow builds every platform and bundles them all into one jar. Release jars can't use `/reload`.
+A release jar runs `cargo build --release -p rgen-jni-impl` (no `dev` feature), and bundles only that
+library under `natives/<os>-<arch>/`. It has no shim and no `dev.properties`, and it can't use
+`/reload`. It only contains the library for the machine that built it. The `release` GitHub workflow
+builds every platform and bundles them all into one jar, and checks that it is really a release jar.
 
 ### Developing Assets
 
@@ -99,23 +113,16 @@ If you want to develop textures and/or items, you can run a vanilla client with 
 
 ### Developing Terrain Generation
 
-This requires building the rust library. This is a bit of a manual process at the moment. Go ahead and build the library:
-```
-cd rgen
-cargo build
-```
+Build the dev jar (`./gradlew build`, see above). That builds the rust libraries too, and the jar
+loads them from `rgen/target/release`. There is nothing to put on a library path. Copy the jar into
+your MultiMC instance's `mods` folder (or use `./gradlew runClient`) and start the game.
 
-Then, you'll need to add the built binaries into your library path (dev jars load `rgen_jni` from there). Both `librgen_jni.so` and `librgen_jni_impl.so` must be in that directory, and hot reloading expects the `release` profile. Add something like this to your JVM options:
-```
--Djava.library.path=/path/to/repo/rgen/target/debug
-```
+After changing rust code, either rebuild the jar, or run `/reload` in game to rebuild and swap in the
+generator without restarting.
 
-Once you've added that, run the client with
-```
-./gradlew runClient
-```
-
-Note that this will not work with MultiMC, because MultiMC overwrites the `java.library.path`. I don't know how to get it to work with MultiMC.
+The old `multimc.sh` script also deleted `saves/1/region` so that chunks were regenerated with the
+new build. That is no longer automatic: delete the region folder of your test world by hand when you
+want it regenerated.
 
 ### Fixing the null pointer thing
 
