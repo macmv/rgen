@@ -21,7 +21,7 @@ pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 /// Overrides the climate type of the world.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
 
-/// Test the four completed climates in broad temperature and humidity regions. A single-climate
+/// Test the seven implemented climates in broad temperature and humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
 pub const WORKING_CLIMATE_MIX: bool = true;
 
