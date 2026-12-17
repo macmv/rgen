@@ -8,6 +8,7 @@ use std::{
   os::unix::ffi::OsStrExt,
   path::Path,
   process::Command,
+  sync::atomic::{AtomicUsize, Ordering},
 };
 
 use jni::{
@@ -15,9 +16,7 @@ use jni::{
   objects::{JByteArray, JCharArray, JClass, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
-use libc::{
-  Dl_info, LM_ID_NEWLM, RTLD_LOCAL, RTLD_NOW, c_void, dladdr, dlclose, dlerror, dlmopen, dlsym,
-};
+use libc::{Dl_info, RTLD_LOCAL, RTLD_NOW, c_void, dladdr, dlerror, dlopen, dlsym};
 use parking_lot::RwLock;
 
 const PROJECT_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
@@ -196,18 +195,14 @@ fn symbols<R>(f: impl FnOnce(&Symbols) -> R) -> R {
   f(s.as_ref().expect("Library not initialized"))
 }
 
-fn unload(s: &Symbols) {
-  unsafe {
-    let res = dlclose(s.handle);
-
-    if res < 0 {
-      let err = dlerror();
-      let err = CStr::from_ptr(err).to_str().unwrap();
-
-      panic!("Failed to load library: {err}");
-    }
-  }
-}
+/// "Unloads" the implementation.
+///
+/// This intentionally does not `dlclose` anything. The old implementation's
+/// worker threads are still running, and its thread-local destructors are
+/// still registered, so unmapping its code would crash when those threads
+/// exit. The old copy is leaked instead; `load` always opens a fresh copy
+/// under a unique name, so the new one never aliases it.
+fn unload(_s: &Symbols) {}
 
 /// Returns the path of `librgen_jni_impl.so`, which lives next to this
 /// library. This works both when extracted from the jar, and when loaded from
@@ -225,14 +220,35 @@ fn impl_path() -> CString {
   }
 }
 
+/// Loads the implementation into the main namespace.
+///
+/// Do not use `dlmopen` with a new namespace here: that gives the
+/// implementation its own copy of libc, which shares each thread's TLS with
+/// the real libc but has its own pthread key table. Keys created by the
+/// implementation then collide with keys owned by other libraries (like
+/// libglvnd), and when a thread exits, their destructors get called with the
+/// wrong values and segfault.
+///
+/// `dlopen` returns the already loaded library when given the same path, so
+/// each load copies the library to a unique file first.
 fn load() -> Symbols {
-  let path = impl_path();
+  static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+  let src = impl_path();
+  let src = Path::new(OsStr::from_bytes(src.to_bytes()));
+  let dst = std::env::temp_dir().join(format!(
+    "librgen_jni_impl.{}.{}.so",
+    std::process::id(),
+    COUNTER.fetch_add(1, Ordering::Relaxed),
+  ));
+  std::fs::copy(src, &dst).unwrap_or_else(|e| panic!("Failed to copy {src:?}: {e}"));
+  let path = CString::new(dst.as_os_str().as_bytes()).unwrap();
+
   unsafe {
-    let ptr = dlmopen(
-      LM_ID_NEWLM, // make sure to give it a new namespace
-      path.as_ptr(),
-      RTLD_NOW | RTLD_LOCAL,
-    );
+    let ptr = dlopen(path.as_ptr(), RTLD_NOW | RTLD_LOCAL);
+
+    // The mapping stays valid after unlinking.
+    let _ = std::fs::remove_file(&dst);
 
     if ptr.is_null() {
       let err = dlerror();
