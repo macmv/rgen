@@ -207,8 +207,7 @@ fn symbols<R>(f: impl FnOnce(&Symbols) -> R) -> R {
 fn unload(_s: &Symbols) {}
 
 /// Returns the path of `librgen_jni_impl.so`, which lives next to this
-/// library. This works both when extracted from the jar, and when loaded from
-/// `java.library.path` during development.
+/// library. Dev jars load this library straight from the build directory.
 fn impl_path() -> CString {
   unsafe {
     let mut info: Dl_info = std::mem::zeroed();

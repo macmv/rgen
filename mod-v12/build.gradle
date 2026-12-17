@@ -108,9 +108,10 @@ apply from: 'assets.gradle'
 
 sourceSets.main.resources {
   srcDir '../common/src/main/resources'
-  srcDir "$buildDir/generated/natives"
   exclude 'assets/**'
 }
+
+// The native library directories are added below, depending on the build kind.
 
 processResources {
   v12Assets(delegate, file('../common/src/main/resources/assets'))
@@ -118,12 +119,16 @@ processResources {
 
 // --- Rust native library ---------------------------------------------------------------------
 //
-// Dev build (default): nothing is bundled. Put `rgen/target/release` on `java.library.path` and
-// the hot-reloading shim is used. See docs/advanced_setup.md.
+// `-Prelease` is the one switch between the two kinds of jar. Everything else follows from it.
 //
-// Release build (`-Prelease`): builds `rgen-jni-impl` for this machine and bundles it into the jar
-// under `/natives/<os>-<arch>/`. The release workflow builds every platform on its own runner,
-// drops the libraries into `build/generated/natives`, and adds `-PprebuiltNatives` to skip cargo.
+// Dev build (default): builds `rgen-jni` (the hot-reloading shim) and `rgen-jni-impl` with
+// `--features dev`, and embeds the absolute path of the shim in the jar as `/natives/dev.properties`.
+// No library is bundled. This jar only works on the machine that built it. See docs/advanced_setup.md.
+//
+// Release build (`-Prelease`): builds `rgen-jni-impl` (without `dev`) for this machine and bundles
+// it into the jar under `/natives/<os>-<arch>/`. There is no shim and no `dev.properties`. The
+// release workflow builds every platform on its own runner, drops the libraries into
+// `build/generated/natives`, and adds `-PprebuiltNatives` to skip cargo.
 
 def osName = System.getProperty('os.name').toLowerCase()
 def archName = System.getProperty('os.arch').toLowerCase()
@@ -147,8 +152,41 @@ def stageNatives = tasks.register('stageNatives', Copy) {
   into "$buildDir/generated/natives/natives/$nativeOs-$nativeArch"
 }
 
-if (releaseBuild && !prebuiltNatives) {
-  processResources.dependsOn stageNatives
+// The dev libraries are always built with the release profile, because that is what the shim's
+// `/reload` rebuilds.
+def cargoBuildDev = tasks.register('cargoBuildDev', Exec) {
+  workingDir file('../rgen')
+  commandLine 'cargo', 'build', '--release', '-p', 'rgen-jni', '-p', 'rgen-jni-impl', '--features', 'dev'
+}
+
+// Dev only: tells the jar where the shim is. This is generated into its own directory (not into
+// `build/generated/natives`, where release builds stage libraries), and the directory is only a
+// resource directory in dev builds, so it can never end up in a release jar.
+def devNativesDir = "$buildDir/generated/dev-natives"
+def shimFile = nativeOs == 'windows' ? 'rgen_jni.dll'
+    : nativeOs == 'macos' ? 'librgen_jni.dylib' : 'librgen_jni.so'
+
+def writeDevProperties = tasks.register('writeDevProperties') {
+  dependsOn cargoBuildDev
+  def shimPath = file("../rgen/target/release/$shimFile").canonicalPath
+  def out = file("$devNativesDir/natives/dev.properties")
+  inputs.property('shimPath', shimPath)
+  outputs.file(out)
+  doLast {
+    out.parentFile.mkdirs()
+    // Properties files treat `\` as an escape, so use forward slashes.
+    out.text = "shim=${shimPath.replace('\\', '/')}\n"
+  }
+}
+
+if (releaseBuild) {
+  sourceSets.main.resources.srcDir "$buildDir/generated/natives"
+  if (!prebuiltNatives) {
+    processResources.dependsOn stageNatives
+  }
+} else {
+  sourceSets.main.resources.srcDir devNativesDir
+  processResources.dependsOn writeDevProperties
 }
 
 // Example configuration to allow publishing using the maven-publish task
