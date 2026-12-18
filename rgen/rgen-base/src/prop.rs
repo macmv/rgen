@@ -2,9 +2,7 @@ use std::{fmt, ops::RangeInclusive};
 
 #[derive(Clone, Copy, Eq)]
 pub struct PropMap {
-  // Garuntee: There cannot be more than 8 properties on a block.
-  //
-  // Also, this will always be sorted by key.
+  // Compact, sorted properties for block states authored by RGen.
   entries: [(Option<PropName>, PropValueCompact); 8],
 }
 
@@ -30,10 +28,8 @@ pub enum PropValue<'a> {
 
 #[derive(Clone, Eq)]
 pub struct PropMapOwned {
-  // Garuntee: There cannot be more than 8 properties on a block.
-  //
-  // Also, this will always be sorted by key.
-  pub entries: [(String, PropValueOwned); 8],
+  // Forge blocks can expose any number of named properties. Keep these sorted by key.
+  entries: Vec<(String, PropValueOwned)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -237,13 +233,11 @@ impl PropMap {
 
 impl PropMapOwned {
   pub const fn empty() -> Self {
-    PropMapOwned { entries: [const { (String::new(), PropValueOwned::Bool(false)) }; 8] }
+    PropMapOwned { entries: Vec::new() }
   }
 
   pub fn entries(&self) -> impl Iterator<Item = (&str, PropValue<'_>)> + '_ {
-    self.entries.iter().filter_map(|(key, value)| {
-      if key.is_empty() { None } else { Some((&**key, value.as_value())) }
-    })
+    self.entries.iter().map(|(key, value)| (key.as_str(), value.as_value()))
   }
 
   #[track_caller]
@@ -259,24 +253,9 @@ impl PropMapOwned {
   }
 
   pub fn insert_if_unset(&mut self, key: String, value: PropValueOwned) {
-    for entry in self.entries() {
-      if entry.0 == key {
-        return;
-      }
+    if let Err(index) = self.entries.binary_search_by(|(name, _)| name.cmp(&key)) {
+      self.entries.insert(index, (key, value));
     }
-
-    for entry in self.entries.iter_mut() {
-      if entry.0.is_empty() {
-        *entry = (key, value);
-        // FIXME: Insert this key in the right spot, instead of just sorting.
-        // This is a somewhat hot path, so probably with optimizing at
-        // some point.
-        self.entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
-        return;
-      }
-    }
-
-    panic!("no more space for key '{key}'");
   }
 }
 

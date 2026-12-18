@@ -294,3 +294,24 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_get_1biome_1name_1
 // This is for re-loading the generator.
 #[unsafe(no_mangle)]
 pub extern "system" fn rgen_get_seed() -> u64 { Context::run(|ctx| ctx.context.seed) }
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_villagePlan(
+  env: JNIEnv, _: JClass, x: jint, z: jint,
+) -> jni::sys::jintArray {
+  let boxes = Context::run(|ctx| rgen_biome::village_prototype::plan(&ctx.generator, x, z));
+  let array = env.new_int_array(boxes.len() as i32).unwrap();
+  env.set_int_array_region(&array, 0, &boxes).unwrap();
+  array.into_raw()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_villagePiece(
+  env: JNIEnv, _: JClass, data: JCharArray, kind: jint, bounds: jni::objects::JIntArray,
+  x: jint, z: jint, door: jint, floor: jint,
+) {
+  let mut b = [0; 6];
+  env.get_int_array_region(bounds, 0, &mut b).unwrap();
+  Context::run(|ctx| rgen_biome::village_prototype::render(&ctx.context.blocks, kind, &b, x, z,
+    door as u16, u16::try_from(floor).ok(), |offset, run| env.set_char_array_region(&data, offset, run).unwrap()));
+}

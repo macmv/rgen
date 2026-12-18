@@ -13,7 +13,7 @@ use std::{
 
 use jni::{
   JNIEnv,
-  objects::{JByteArray, JCharArray, JClass, JString, JValue},
+  objects::{JByteArray, JIntArray, JCharArray, JClass, JString, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
 use libc::{Dl_info, RTLD_LOCAL, RTLD_NOW, c_void, dladdr, dlerror, dlopen, dlsym};
@@ -78,6 +78,8 @@ unsafe impl Send for Symbols {}
 unsafe impl Sync for Symbols {}
 
 functions! {
+  fn Java_net_macmv_rgen_rust_RustGenerator_villagePlan(env: JNIEnv, class: JClass, x: jint, z: jint) -> jni::sys::jintArray;
+  fn Java_net_macmv_rgen_rust_RustGenerator_villagePiece(env: JNIEnv, class: JClass, data: JCharArray, kind: jint, bounds: JIntArray, x: jint, z: jint, door: jint, floor: jint) -> ();
   fn Java_net_macmv_rgen_rust_RustGenerator_init_1world(
     env: JNIEnv,
     class: JClass,

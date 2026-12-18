@@ -30,6 +30,8 @@ import java.io.File;
 public class RustGenerator {
   private static native void init_world(long seed, String world_dir);
   private static native void init();
+  public static native int[] villagePlan(int x, int z);
+  public static native void villagePiece(char[] primer, int kind, int[] bounds, int chunkX, int chunkZ, int door, int floor);
   private static native int reload_generator(String world_dir);
   private static native void build_chunk(char[] data, int x, int z);
   private static native void build_biomes(byte[] data, int x, int z);

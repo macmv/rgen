@@ -48,6 +48,7 @@ mod lookup;
 mod organic_voronoi;
 mod splines;
 mod structure;
+pub mod village_prototype;
 mod table;
 mod terrain;
 #[cfg(feature = "inspector")]

@@ -246,11 +246,8 @@ fn call_lookup_prop_values(env: &mut JNIEnv, id: i32) -> [PropMapOwned; 16] {
         }
       };
 
-      out[i as usize].entries[j as usize] = (name, value);
+      out[i as usize].insert_if_unset(name, value);
     }
-
-    // Keep the entries sorted.
-    out[i as usize].entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
   }
 
   out

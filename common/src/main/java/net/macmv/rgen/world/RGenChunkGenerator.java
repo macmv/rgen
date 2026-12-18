@@ -14,6 +14,8 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
 import net.minecraft.world.gen.feature.WorldGenDungeons;
+import net.minecraft.world.gen.structure.MapGenStructure;
+import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.TerrainGen;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Random;
 
 public class RGenChunkGenerator extends ChunkGeneratorOverworld {
+  private final MapGenStructure villages;
   private final World world;
   private final Random rand;
   private final VanillaDecorator vanillaDecorator = new VanillaDecorator();
@@ -32,6 +35,10 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
     super(world, world.getSeed(), false, "");
     this.world = world;
     this.rand = new Random(world.getSeed());
+    villages = world.getWorldInfo().isMapFeaturesEnabled()
+        ? (MapGenStructure) TerrainGen.getModdedMapGen(
+            new RGenVillageGenerator(), InitMapGenEvent.EventType.VILLAGE)
+        : null;
 
     RustGenerator.init(world.getSeed(), world.getSaveHandler().getWorldDirectory());
   }
@@ -40,9 +47,14 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
   public Chunk generateChunk(int x, int z) {
     ChunkPrimer primer = new ChunkPrimer();
 
-    build_rust_chunk(primer, x, z);
+    char[] data = build_rust_chunk(primer, x, z);
 
     this.vanillaDecorator.generate(world, x, z, primer);
+
+    if (villages != null) {
+      villages.generate(world, x, z, primer);
+      if (villages instanceof RGenVillageGenerator) ((RGenVillageGenerator)villages).render(data, x, z);
+    }
 
     Chunk chunk = new Chunk(this.world, primer, x, z);
 
@@ -52,7 +64,7 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
     return chunk;
   }
 
-  private void build_rust_chunk(ChunkPrimer primer, int x, int z) {
+  private char[] build_rust_chunk(ChunkPrimer primer, int x, int z) {
     try {
       // FIXME: Use an access transformer instead.
       Field dataField;
@@ -65,9 +77,28 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
 
       char[] data = (char[]) dataField.get(primer);
       RustGenerator.make_chunk(data, x, z);
+      return data;
     } catch (NoSuchFieldException | IllegalAccessException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  @Override
+  public BlockPos getNearestStructurePos(World world, String name, BlockPos pos, boolean unexplored) {
+    if ("Village".equals(name)) return villages == null ? null : villages.getNearestStructurePos(world, pos, unexplored);
+    return super.getNearestStructurePos(world, name, pos, unexplored);
+  }
+
+  @Override
+  public boolean isInsideStructure(World world, String name, BlockPos pos) {
+    if ("Village".equals(name)) return villages != null && villages.isInsideStructure(pos);
+    return super.isInsideStructure(world, name, pos);
+  }
+
+  @Override
+  public void recreateStructures(Chunk chunk, int x, int z) {
+    super.recreateStructures(chunk, x, z);
+    if (villages != null) villages.generate(world, x, z, null);
   }
 
   @Override
@@ -93,6 +124,7 @@ public class RGenChunkGenerator extends ChunkGeneratorOverworld {
 
     ForgeEventFactory.onChunkPopulate(true, this, this.world, this.rand, x, z, flag);
 
+    if (villages != null) flag = villages.generateStructure(world, rand, chunkpos);
     this.vanillaDecorator.decorate(this.world, this.rand, chunkpos);
 
     if (TerrainGen.populate(this, this.world, this.rand, x, z, flag, PopulateChunkEvent.Populate.EventType.DUNGEON)) {

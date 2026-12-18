@@ -51,6 +51,7 @@ public class RGen {
   public void preInit(FMLPreInitializationEvent e) {
     MinecraftForge.EVENT_BUS.register(this);
 
+    net.macmv.rgen.world.RGenVillageGenerator.register();
     RGEN_WORLD_TYPE = new RGenWorldType();
 
     proxy.preInit();
