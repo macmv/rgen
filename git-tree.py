@@ -2,6 +2,7 @@
 """Generate git-tree-colored.pdf. Requires Git, Graphviz, and pdftotext."""
 import os
 from pathlib import Path
+output = Path.home() / 'Downloads' / 'git-tree-colored.pdf'
 os.chdir(Path(__file__).resolve().parent)
 import subprocess,json,colorsys,heapq
 from html import escape
@@ -104,8 +105,8 @@ for sha,(parents,short,msg,dec) in records.items():
   else:
    lines.append(f'{q(parent)} -> {q(sha)} [color="{border}"];')
 lines.append('}')
-subprocess.run(['dot','-Tpdf','-o','git-tree-colored.pdf'],input='\n'.join(lines),text=True,check=True)
-text=subprocess.check_output(['pdftotext','-layout','git-tree-colored.pdf','-'],text=True)
+subprocess.run(['dot','-Tpdf','-o',output],input='\n'.join(lines),text=True,check=True)
+text=subprocess.check_output(['pdftotext','-layout',output,'-'],text=True)
 assert '[unreachable]' not in text
 assert all(name in text for names in refs.values() for name in names)
-print(f'Overwrote git-tree-colored.pdf: {len(records)} commits; {len(seeds)} distinct non-main branch/history tips. All branch labels verified; unreachable labels removed.')
+print(f'Wrote {output}: {len(records)} commits; {len(seeds)} distinct non-main branch/history tips. All branch labels verified; unreachable labels removed.')
