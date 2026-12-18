@@ -450,6 +450,48 @@ pub enum ClimateType {
   GeoTest,
 }
 
+impl GeographicType {
+  /// Parses a snake_case name.
+  pub fn from_name(name: &str) -> Option<Self> {
+    match name {
+      "mushroom_island" => Some(Self::MushroomIsland),
+      "ocean" => Some(Self::Ocean),
+      "beach" => Some(Self::Beach),
+      "delta" => Some(Self::Delta),
+      "canyon" => Some(Self::Canyon),
+      "river" => Some(Self::River),
+      "standard" => Some(Self::Standard),
+      "hills" => Some(Self::Hills),
+      "mountains" => Some(Self::Mountains),
+      _ => None,
+    }
+  }
+}
+
+impl ClimateType {
+  /// Parses a snake_case name.
+  pub fn from_name(name: &str) -> Option<Self> {
+    match name {
+      "ice_cap" => Some(Self::IceCap),
+      "tundra" => Some(Self::Tundra),
+      "sub_arctic" => Some(Self::SubArctic),
+      "cool_temperate" => Some(Self::CoolTemperate),
+      "dry_temperate" => Some(Self::DryTemperate),
+      "warm_temperate" => Some(Self::WarmTemperate),
+      "wet_temperate" => Some(Self::WetTemperate),
+      "mediterranean" => Some(Self::Mediterranean),
+      "monsoon" => Some(Self::Monsoon),
+      "savanna" => Some(Self::Savanna),
+      "hot_desert" => Some(Self::HotDesert),
+      "bad_lands" => Some(Self::BadLands),
+      "tropical" => Some(Self::Tropical),
+      "debug_climate" => Some(Self::DebugClimate),
+      "geo_test" => Some(Self::GeoTest),
+      _ => None,
+    }
+  }
+}
+
 use ClimateType::*;
 #[rustfmt::skip]
 pub const CLIMATE_TABLE: ClimateTable = &[

@@ -3,7 +3,7 @@
 //!
 //! These are mostly for testing, or for new features that are in progress.
 
-use crate::table::{ClimateType, GeographicType};
+use crate::table::ClimateType;
 
 /// Removes all chunks from 0-8 on the X axis, which gives a side view of all
 /// the ores in a chunk.
@@ -15,12 +15,7 @@ pub const VILLAGES: bool = false;
 /// Use a grass-covered Acacia log on the exposed base trunk block.
 pub const ACACIA_GRASS_PANTS: bool = true;
 
-/// Overrides the geographic type of the world.
-pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
-//pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> =
-// Some(GeographicType::Standard);
-
-/// Overrides the climate type of the world.
+/// Default climate for this branch when no world override is set.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::SubArctic);
 
 /// Test the two completed climates in broad humidity regions. A single-climate
