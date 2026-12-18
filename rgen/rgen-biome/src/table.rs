@@ -91,6 +91,16 @@ impl CompositionLookup {
 // Climate compositions plus the GeoTest geography visualizer.
 biome_categories!(
   fn build() {
+    let (GeographicType::Standard, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::River, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Canyon, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Hills, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Mountains, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Beach, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Delta, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Ocean, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::MushroomIsland, ClimateType::IceCap) = &[b!(1, glacier_error)];
+
     // Badlands groups: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
     let (GeographicType::Standard, ClimateType::BadLands) = &[
       b!(50, painted_mesa),

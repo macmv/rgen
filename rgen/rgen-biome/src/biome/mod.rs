@@ -4,6 +4,9 @@ mod blank;
 #[allow(unused_imports)]
 pub use blank::*;
 
+mod ice_cap;
+pub use ice_cap::*;
+
 mod geo_test;
 pub use geo_test::*;
 
