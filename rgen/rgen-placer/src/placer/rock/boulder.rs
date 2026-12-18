@@ -17,6 +17,8 @@ pub struct MossBoulder {
   pub medium_weight: u8,
   pub medium_plus_weight: u8,
   pub avg_per_chunk: f64,
+  /// Reject sites with sand beneath the boulder's possible footprint.
+  pub avoid_sand_under_footprint: bool,
 }
 
 impl Default for MossBoulder {
@@ -37,6 +39,7 @@ impl Default for MossBoulder {
       medium_weight: 35,
       medium_plus_weight: 15,
       avg_per_chunk: 2.0,
+      avoid_sand_under_footprint: false,
     }
   }
 }
@@ -59,6 +62,28 @@ impl Placer for MossBoulder {
       || world.get(pos + Pos::new(0, -1, 0)) == block![water]
     {
       return Err(UndoError);
+    }
+
+    if self.avoid_sand_under_footprint {
+      for dx in -3..=3 {
+        for dz in -3..=3 {
+          if world.get(pos + Pos::new(dx, -1, dz)) == block![sand] {
+            return Err(UndoError);
+          }
+        }
+      }
+    }
+
+    // Leave room around existing tree trunks, including trunks whose base is
+    // beside the rock but whose lower branches cross its footprint.
+    for dx in -3..=3 {
+      for dz in -3..=3 {
+        for dy in -2..=2 {
+          if is_log(world.get(pos + Pos::new(dx, dy, dz))) {
+            return Err(UndoError);
+          }
+        }
+      }
     }
 
     let total = self.small_weight as i32 + self.medium_weight as i32 + self.medium_plus_weight as i32;
@@ -258,6 +283,14 @@ fn is_ground(state: BlockInfo<'_>) -> bool {
     || kind == block![stone].block
     || kind == block![cobblestone].block
     || kind == block![mossy_cobblestone].block
+}
+
+fn is_log(state: BlockInfo<'_>) -> bool {
+  let kind = state.block_kind();
+  kind == block![log].block
+    || kind == block![log2].block
+    || kind == block![rgen:log].block
+    || kind == block![rgen:log2].block
 }
 
 fn is_plant(state: BlockInfo<'_>) -> bool {

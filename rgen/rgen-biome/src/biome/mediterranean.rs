@@ -80,7 +80,7 @@ pub fn lebanon_cedar_woodland_river(g: &mut BiomeBuilder) {
 
   // Cedar river reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 5.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 5.0, attempts: 64, must_be_one_block_deep: true },
   );
 }
 
@@ -149,7 +149,7 @@ pub fn lebanon_cedar_woodland_beach(g: &mut BiomeBuilder) {
   g.place_chunk(
     chunk_placer::ShorelineSplotch {
       replace: [block![gravel], block![grass], block![dirt[variant = "coarse_dirt"]]].into(),
-      place: block![clay],
+      place: vec![block![clay]],
       radius: 2..=3,
       attempts: 40,
       avg_per_chunk: 1.2,
@@ -388,7 +388,7 @@ pub fn riparian_woodland(g: &mut BiomeBuilder) {
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![log[variant = "birch"]],
-      moss_log: block![rgen:covered_birch_log[axis = "none"]],
+      moss_log: block![rgen:covered_birch_log[axis = "y"]],
       ground: block![gravel],
       plants: [block![tallgrass], block![double_plant], block![rgen:plant]].into(),
       avg_per_chunk: 0.6,
@@ -443,7 +443,7 @@ pub fn riparian_woodland(g: &mut BiomeBuilder) {
   );
   // Riparian reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 4.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 4.0, attempts: 64, must_be_one_block_deep: true },
   );
 }
 
@@ -461,7 +461,7 @@ pub fn chaparral_flats_river(g: &mut BiomeBuilder) {
   g.place_chunk(
     chunk_placer::ShorelineSplotch {
       replace: [block![grass], block![dirt]].into(),
-      place: block![gravel],
+      place: vec![block![gravel]],
       radius: 2..=4,
       attempts: 24,
       avg_per_chunk: 0.7,
@@ -471,7 +471,7 @@ pub fn chaparral_flats_river(g: &mut BiomeBuilder) {
   g.place_chunk(
     chunk_placer::ShorelineSplotch {
       replace: [block![grass], block![dirt]].into(),
-      place: block![stone],
+      place: vec![block![stone]],
       radius: 1..=3,
       attempts: 20,
       avg_per_chunk: 0.4,
@@ -479,7 +479,7 @@ pub fn chaparral_flats_river(g: &mut BiomeBuilder) {
   );
   // Chaparral river reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 9.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 9.0, attempts: 64, must_be_one_block_deep: true },
   );
   g.place(
     "Chaparral river basic oak trees",
@@ -826,6 +826,7 @@ pub fn salt_marsh(g: &mut BiomeBuilder) {
   // Reeds
   g.place_icing(
     icing_placer::Reeds {
+      radius: 2..=6,
       avg_per_chunk: 6.0,
       attempts: 64,
       must_be_one_block_deep: true,
@@ -1083,7 +1084,7 @@ fn build_open_plains(g: &mut BiomeBuilder, profile: OpenPlainsProfile) {
   }
 }
 
-fn add_cedar_boulders(g: &mut BiomeBuilder, avg_per_chunk: f64) {
+pub(super) fn add_cedar_boulders(g: &mut BiomeBuilder, avg_per_chunk: f64) {
   g.place(
     "Cedar woodland boulders",
     PlacerStage::Tree,
@@ -1160,7 +1161,7 @@ fn add_cedar_woodland_standard(g: &mut BiomeBuilder, boulder_rate: f64, trees: b
     PlacerStage::Tree,
     placer::LogAndStump {
       log: block![rgen:log[variant = "cedar"]],
-      moss_log: block![rgen:covered_cedar_log[axis = "none"]],
+      moss_log: block![rgen:covered_cedar_log[axis = "y"]],
       ground: block![grass],
       plants: [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
       avg_per_chunk: 0.45,
@@ -1218,6 +1219,8 @@ fn add_cedar_trees(g: &mut BiomeBuilder, tree_mix: (u8, u8, u8), avg_per_chunk: 
       .into(),
       trunk: block![rgen:log[variant = "cedar"]],
       leaves: block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
+      roots: true,
+      root_podzol: true,
       large_chance: tree_mix.0,
       medium_chance: tree_mix.1,
       small_chance: tree_mix.2,

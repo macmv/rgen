@@ -2,6 +2,7 @@ use rgen_base::{BlockFilter, BlockInfo, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
+use crate::placer::wood_clearance::any_wood_adjacent;
 
 pub struct AcaciaTree {
   pub place_above:   BlockFilter,
@@ -15,9 +16,11 @@ pub struct FloodedAcaciaTree {
   pub avg_per_chunk: f64,
 }
 
-/// A two-block Acacia stump with a covered top log.
-pub struct AcaciaStump {
+/// A two-block stump with a covered top log.
+pub struct TallStump {
   pub place_above:   BlockFilter,
+  pub log:           BlockState,
+  pub covered_log:   BlockState,
   pub avg_per_chunk: f64,
 }
 
@@ -33,9 +36,14 @@ impl Default for FloodedAcaciaTree {
   }
 }
 
-impl Default for AcaciaStump {
+impl Default for TallStump {
   fn default() -> Self {
-    AcaciaStump { place_above: block![grass].into(), avg_per_chunk: 0.9 }
+    TallStump {
+      place_above: block![grass].into(),
+      log: block![log2[variant = "acacia", axis = "y"]],
+      covered_log: block![rgen:covered_acacia_log[axis = "y"]],
+      avg_per_chunk: 0.9,
+    }
   }
 }
 
@@ -58,7 +66,7 @@ impl Placer for FloodedAcaciaTree {
   }
 }
 
-impl Placer for AcaciaStump {
+impl Placer for TallStump {
   fn radius(&self) -> u8 { 1 }
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
@@ -70,12 +78,14 @@ impl Placer for AcaciaStump {
       || !self.place_above.contains(world.get(below))
       || world.get(pos) != block![air]
       || world.get(above) != block![air]
+      || any_wood_adjacent(world, pos)
+      || any_wood_adjacent(world, above)
     {
       return Err(UndoError);
     }
 
-    world.set(pos, block![log2[variant = "acacia", axis = "y"]]);
-    world.set(above, block![rgen:covered_acacia_log[axis = "y"]]);
+    world.set(pos, self.log);
+    world.set(above, self.covered_log);
     Ok(())
   }
 }
@@ -241,6 +251,7 @@ fn place_acacia_tree(
     // tree may replace existing leaves or trunk blocks, but nothing else.
     if pieces.iter().any(|(piece_pos, _)| {
       !is_replaceable_tree_block(world.get(*piece_pos))
+        || any_wood_adjacent(world, *piece_pos)
     }) {
       return Err(UndoError);
     }

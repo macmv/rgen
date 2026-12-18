@@ -2,6 +2,7 @@ use rgen_base::{BlockFilter, BlockState, Pos, block};
 use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
+use crate::placer::wood_clearance::{WoodSpecies, any_wood_adjacent, different_wood_adjacent};
 
 /// Hardcoded Lebanon cedar forms, based on the supplied glass study.
 pub struct CedarTree {
@@ -10,6 +11,8 @@ pub struct CedarTree {
   pub plant_mix:     BlockFilter,
   pub trunk:         BlockState,
   pub leaves:        BlockState,
+  pub roots:         bool,
+  pub root_podzol:   bool,
   pub large_chance:  u8,
   pub medium_chance: u8,
   pub small_chance:  u8,
@@ -24,6 +27,8 @@ impl Default for CedarTree {
       plant_mix:     [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
       trunk:         block![rgen:log[variant = "cedar"]],
       leaves:        block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
+      roots:         true,
+      root_podzol:   true,
       large_chance:  50,
       medium_chance: 50,
       small_chance:  0,
@@ -74,7 +79,8 @@ impl Placer for CedarTree {
     for y in 0..trunk_height {
       let trunk_pos = pos + Pos::new(0, y, 0);
       let current = world.get(trunk_pos);
-      if current != block![air] && !self.plant_mix.contains(current) {
+      if (current != block![air] && !self.plant_mix.contains(current))
+        || any_wood_adjacent(world, trunk_pos) {
         return Err(UndoError);
       }
     }
@@ -93,7 +99,9 @@ impl Placer for CedarTree {
     for y in 0..trunk_height {
       world.set(pos + Pos::new(0, y, 0), self.trunk);
     }
-    place_cedar_roots(self, world, rng, pos);
+    if self.roots {
+      place_cedar_roots(self, world, rng, pos);
+    }
     if small {
       place_small_cedar(self, world, rng, pos + Pos::new(0, -1, 0), height);
       return Ok(());
@@ -624,6 +632,7 @@ fn place_cedar_roots(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, 
     if !tree.ground_mix.contains(soil)
       || below == block![air]
       || below == block![water]
+      || different_wood_adjacent(world, root_pos, WoodSpecies::Cedar)
       || (!buried && world.get(root_pos) != block![air] && !tree.plant_mix.contains(world.get(root_pos))) {
       continue;
     }
@@ -650,6 +659,7 @@ fn place_cedar_roots(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, 
         if !tree.ground_mix.contains(outer_soil)
           || below_outer == block![air]
           || below_outer == block![water]
+          || different_wood_adjacent(world, outer, WoodSpecies::Cedar)
         {
           break;
         }
@@ -662,6 +672,10 @@ fn place_cedar_roots(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, 
         world.set(outer, tip);
       }
     }
+  }
+
+  if !tree.root_podzol {
+    return;
   }
 
   // Patch a few exposed soil blocks close to the roots with podzol.

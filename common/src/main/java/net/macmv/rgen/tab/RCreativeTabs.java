@@ -20,7 +20,7 @@ public class RCreativeTabs {
     @SideOnly(Side.CLIENT)
     @Override
     public ItemStack getTabIconItem() {
-      return new ItemStack(RItems.MOSSY_STUMP);
+      return new ItemStack(RItems.COVERED_OAK_LOG);
     }
 
     @Override
@@ -56,8 +56,6 @@ public class RCreativeTabs {
       }
 
       // Other wood-related blocks that do not belong to one of the three tree groups.
-      addItem(items, organizedWoodItems, RItems.MOSSY_STUMP, 0);
-      addItem(items, organizedWoodItems, RItems.MOSSY_STUMP, 1);
       addItem(items, organizedWoodItems, RItems.COVERED_OAK_LOG, 0);
       addItem(items, organizedWoodItems, RItems.COVERED_SPRUCE_LOG, 0);
       addItem(items, organizedWoodItems, RItems.COVERED_BIRCH_LOG, 0);

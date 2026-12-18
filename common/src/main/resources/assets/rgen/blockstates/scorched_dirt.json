@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=coarse_dirt": {
+      "model": "rgen:block/scorched_dirt"
+    }
+  }
+}

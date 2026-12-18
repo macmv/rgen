@@ -4,6 +4,22 @@ itemGroup.rgen_building_blocks=RGen Building Blocks
 itemGroup.rgen_decorations=RGen Decorations
 
 tile.derp_dog.name=Derp Dog
+tile.orange_pumpkin.name=Orange Pumpkin
+tile.green_pumpkin.name=Green Pumpkin
+tile.green_pumpkin.carved.name=Carved Green Pumpkin
+tile.oak_leaf_litter.name=Oak Leaf Litter
+tile.red_seasonal_leaf_litter.name=Red Seasonal Leaf Litter
+tile.orange_seasonal_leaf_litter.name=Orange Seasonal Leaf Litter
+tile.yellow_seasonal_leaf_litter.name=Yellow Seasonal Leaf Litter
+tile.fir_leaf_litter.name=Fir Needles
+tile.spruce_leaf_litter.name=Spruce Needles
+tile.sweet_berry_bush.name=Sweet Berry Bush
+tile.bilberry_bush.name=Bilberry Bush
+tile.elderberry_bush.name=Elderberry Bush
+item.sweet_berries.name=Sweet Berries
+item.bilberries.name=Bilberries
+item.elderberries.name=Elderberries
+item.green_pumpkin_seeds.name=Green Pumpkin Seeds
 tile.thatch_roof.name=Thatch Roof
 
 tile.log.fir.name=Fir Log
@@ -77,6 +93,9 @@ tile.yellow_cactus.name=Yellow Cactus
 tile.red_cactus.name=Red Cactus
 tile.juvenile_green_cactus.name=Green Cactus
 
+tile.cotton_grass.name=Cotton Grass
+tile.heather.name=Heather
+tile.fireweed.name=Fireweed
 tile.pink_orchid.name=Pink Orchid
 tile.passion_flower.name=Passion Flower
 tile.heliconia.name=Heliconia
@@ -198,3 +217,11 @@ death.attack.rgen_cold=%1$s froze in powder snow
 death.attack.rgen_cold.player=%1$s froze in powder snow while escaping %2$s
 
 tile.brittle_ice.name=Brittle Ice
+
+tile.peat_sod.name=Peat Sod
+tile.peat.name=Peat
+tile.moss_covered_peat.name=Moss-Covered Peat
+tile.grass_covered_peat.name=Grass-Covered Peat
+item.dried_peat.name=Dried Peat
+
+tile.scorched_dirt.name=Scorched Dirt

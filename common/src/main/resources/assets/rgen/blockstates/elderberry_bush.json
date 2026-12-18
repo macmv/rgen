@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "age=0,upper=false": {
+      "model": "rgen:block/berry/elderberry_stage0"
+    },
+    "age=0,upper=true": {
+      "model": "rgen:block/berry/elderberry_upper0"
+    },
+    "age=1,upper=false": {
+      "model": "rgen:block/berry/elderberry_stage1"
+    },
+    "age=1,upper=true": {
+      "model": "rgen:block/berry/elderberry_upper1"
+    },
+    "age=2,upper=false": {
+      "model": "rgen:block/berry/elderberry_stage2"
+    },
+    "age=2,upper=true": {
+      "model": "rgen:block/berry/elderberry_upper2"
+    },
+    "age=3,upper=false": {
+      "model": "rgen:block/berry/elderberry_stage3"
+    },
+    "age=3,upper=true": {
+      "model": "rgen:block/berry/elderberry_upper3"
+    }
+  }
+}

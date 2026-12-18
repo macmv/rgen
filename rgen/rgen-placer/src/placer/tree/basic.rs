@@ -4,6 +4,7 @@ use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
+use crate::placer::wood_clearance::any_wood_adjacent;
 
 pub struct BasicTree {
   pub place_above:   BlockFilter,
@@ -32,6 +33,36 @@ impl Placer for BasicTree {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    self.place_tree(world, rng, pos, |_| {})
+  }
+}
+
+pub struct OakTreeWithLitter(pub BasicTree);
+
+impl Placer for OakTreeWithLitter {
+  fn radius(&self) -> u8 { self.0.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let mut lowest = [[None::<Pos>; 5]; 5];
+    self.0.place_tree(world, rng, pos, |leaf| {
+      if leaf.x != pos.x || leaf.z != pos.z {
+        let column = &mut lowest[(leaf.x - pos.x + 2) as usize][(leaf.z - pos.z + 2) as usize];
+        // BasicTree visits leaves from bottom to top.
+        column.get_or_insert(leaf);
+      }
+    })?;
+    for leaf in lowest.into_iter().flatten().flatten() {
+      super::seasonal::scatter_leaf_litter(world, rng, leaf, &self.0.place_above, None);
+    }
+    Ok(())
+  }
+}
+
+impl BasicTree {
+  fn place_tree(
+    &self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos, mut on_leaf: impl FnMut(Pos),
+  ) -> Result {
     if self.trunk_height.is_empty() || *self.trunk_height.start() < 3 {
       return Err(UndoError);
     }
@@ -43,6 +74,13 @@ impl Placer for BasicTree {
 
     let below_pos = pos + Pos::new(0, -1, 0);
     if !self.place_above.contains(world.get(below_pos)) || world.get(pos) != block![air] {
+      return Err(UndoError);
+    }
+    if self.trunk == block![log[variant = "oak", axis = "y"]]
+      && (trunk_in_3x3(world, pos, self.trunk) || boulder_in_3x3(world, pos)) {
+      return Err(UndoError);
+    }
+    if (0..=height).any(|y| any_wood_adjacent(world, pos + Pos::new(0, y, 0))) {
       return Err(UndoError);
     }
 
@@ -58,6 +96,7 @@ impl Placer for BasicTree {
           let pos = pos + Pos::new(x, y + height, z);
           if world.get(pos) == BlockState::AIR {
             world.set(pos, self.leaves);
+            on_leaf(pos);
           }
         }
       }
@@ -75,6 +114,7 @@ impl Placer for BasicTree {
           let pos = pos + Pos::new(x, y + height, z);
           if world.get(pos) == BlockState::AIR {
             world.set(pos, self.leaves);
+            on_leaf(pos);
           }
         }
       }
@@ -87,4 +127,90 @@ impl Placer for BasicTree {
 
     Ok(())
   }
+}
+
+/// Two or three basic oaks placed together on nearby terrain columns.
+pub struct OakGrove(pub BasicTree);
+
+impl Placer for OakGrove {
+  fn radius(&self) -> u8 { 8 }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let count = rng.range(2..=3);
+    let mut directions = [(5, 0), (-5, 0), (0, 5), (0, -5)];
+    rng.shuffle(&mut directions);
+    self.0.place(world, rng, pos)?;
+    let mut placed = 1;
+    for (x, z) in directions {
+      let column = pos + Pos::new(x, 0, z);
+      let Some(y) = world.surfaces(column).iter().map(|&y| i32::from(y) + 1)
+        .filter(|&y| (y - pos.y).abs() <= 3).min_by_key(|&y| (y - pos.y).abs())
+      else { continue };
+      if self.0.place(world, rng, column.with_y(y)).is_ok() {
+        placed += 1;
+        if placed == count {
+          return Ok(());
+        }
+      }
+    }
+    Err(UndoError)
+  }
+}
+
+/// A basic tree with a bracket fungus on an exposed trunk face.
+pub struct TreeWithPolypore(pub BasicTree);
+
+impl Placer for TreeWithPolypore {
+  fn radius(&self) -> u8 { self.0.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    self.0.place(world, rng, pos)?;
+    let mut sides = [(1, 0, "east"), (-1, 0, "west"), (0, 1, "south"), (0, -1, "north")];
+    rng.shuffle(&mut sides);
+    for y in [1, 0, 2] {
+      for (x, z, facing) in sides {
+        let at = pos + Pos::new(x, y, z);
+        if world.get(at) == block![air] {
+          let mut polypore = block![rgen:polypore[type = "one"]];
+          polypore.set_prop("facing", facing);
+          world.set(at, polypore);
+          return Ok(());
+        }
+      }
+    }
+    Ok(())
+  }
+}
+
+pub(super) fn trunk_in_3x3(world: &PartialWorld, pos: Pos, trunk: BlockState) -> bool {
+  for x in -1..=1 {
+    for z in -1..=1 {
+      for y in -2..=8 {
+        if world.get(pos + Pos::new(x, y, z)) == trunk {
+          return true;
+        }
+      }
+    }
+  }
+  false
+}
+
+pub(super) fn boulder_in_3x3(world: &PartialWorld, pos: Pos) -> bool {
+  for x in -1..=1 {
+    for z in -1..=1 {
+      for y in -1..=2 {
+        let block = world.get(pos + Pos::new(x, y, z)).block_kind();
+        if block == block![mossy_cobblestone].block
+          || block == block![rgen:mossy_cobblestone_rgen].block
+          || block == block![rgen:mossy_stone].block
+          || block == block![stone_slab].block
+          || block == block![stone_stairs].block {
+          return true;
+        }
+      }
+    }
+  }
+  false
 }

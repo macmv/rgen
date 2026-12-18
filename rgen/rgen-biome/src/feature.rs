@@ -15,12 +15,7 @@ pub const VILLAGES: bool = false;
 /// Use a grass-covered Acacia log on the exposed base trunk block.
 pub const ACACIA_GRASS_PANTS: bool = true;
 
-/// Overrides the geographic type of the world.
-pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
-//pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> =
-// Some(GeographicType::Standard);
-
-/// Overrides the climate type of the world.
+/// Default climate for this branch when no world override is set.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::Tropical);
 
 /// Test the two completed climates in broad humidity regions. A single-climate
@@ -45,6 +40,11 @@ pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;
 /// Geography-specific variants of a named test override.
 /// Entries apply only when their parent biome name matches NAMED_BIOME_OVERRIDE.
 pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::BiomeFn)] = &[
+  ("conifer_woodland", GeographicType::Mountains, "conifer_woodland_mountains", crate::biome::conifer_woodland_mountains),
+  ("conifer_woodland", GeographicType::Hills, "conifer_woodland_hills", crate::biome::conifer_woodland_hills),
+  ("conifer_woodland", GeographicType::River, "conifer_woodland_river", crate::biome::conifer_woodland_river),
+  ("cherry_blossom_grove", GeographicType::River, "cherry_blossom_grove_river", crate::biome::cherry_blossom_grove_river),
+  ("cherry_blossom_grove", GeographicType::Mountains, "cherry_blossom_grove_mountains", crate::biome::cherry_blossom_grove_mountains),
   ("lush_desert", GeographicType::River, "lush_desert_river", crate::biome::lush_desert_river),
   ("lush_desert", GeographicType::Canyon, "lush_desert_canyon", crate::biome::lush_desert_canyon),
   ("lush_desert", GeographicType::Hills, "desert_mountain_hills", crate::biome::desert_mountain_hills),

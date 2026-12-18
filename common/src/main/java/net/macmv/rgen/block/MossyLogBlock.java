@@ -37,12 +37,7 @@ public class MossyLogBlock extends BlockLog {
 
   @Override
   public void getSubBlocks(CreativeTabs itemIn, NonNullList<ItemStack> items) {
-    // TODO: Add these back
-    // items.add(new ItemStack(this, 1, LogType.CEDAR.meta));
-    // items.add(new ItemStack(this, 1, LogType.FIR.meta));
-    items.add(new ItemStack(this, 1, LogType.OAK.meta));
-    items.add(new ItemStack(this, 1, LogType.BIRCH.meta));
-
+    // Legacy block. New stumps use the species-specific covered logs.
   }
 
   @Override

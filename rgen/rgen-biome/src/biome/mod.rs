@@ -4,6 +4,9 @@ mod blank;
 #[allow(unused_imports)]
 pub use blank::*;
 
+mod ice_cap;
+pub use ice_cap::*;
+
 mod geo_test;
 pub use geo_test::*;
 
@@ -22,6 +25,16 @@ pub use savanna::*;
 
 mod jungle;
 pub use jungle::*;
+mod dry_temperate;
+pub use dry_temperate::*;
+
+mod temperate;
+pub use temperate::*;
+mod sub_arctic;
+pub use sub_arctic::*;
+
+mod warm_temperate;
+pub use warm_temperate::*;
 
 use crate::builder::BiomeBuilder;
 
