@@ -3,7 +3,7 @@
 //!
 //! These are mostly for testing, or for new features that are in progress.
 
-use crate::table::ClimateType;
+use crate::table::{ClimateType, GeographicType};
 
 /// Removes all chunks from 0-8 on the X axis, which gives a side view of all
 /// the ores in a chunk.
@@ -32,7 +32,7 @@ pub const SUPERFLAT: bool = false;
 
 /// Select a group in a climate mix while retaining geography-specific variants.
 /// Use a biome group name such as `wooded_savanna`; set to None to use the mix.
-pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = Some((ClimateType::SubArctic, "boreal_forest"));
+pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = None;
 
 /// Optional single-biome override for testing, independent of climate mixes.
 pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;

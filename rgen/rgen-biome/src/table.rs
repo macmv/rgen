@@ -337,7 +337,7 @@ biome_categories!(
     ];
     let (GeographicType::River, ClimateType::SubArctic) = &[
       b!(55, boreal_forest),
-      b!(25, northern_birch_woodland),
+      b!(25, northern_birch_woodland_river),
       b!(5, muskeg),
       b!(15, boreal_forest),
     ];

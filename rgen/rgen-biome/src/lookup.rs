@@ -90,7 +90,10 @@ impl WorldBiomes {
 
   pub fn climate_type(&self, pos: Pos) -> ClimateType {
     #[cfg(feature = "dev")]
-    if let Some(ty) = self.dev_settings.climate_type_override.or(feature::CLIMATE_TYPE_OVERRIDE) {
+    if let Some(ty) = self.dev_settings.climate_type_override {
+      return ty;
+    }
+    if let Some(ty) = feature::CLIMATE_TYPE_OVERRIDE {
       return ty;
     }
 

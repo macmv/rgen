@@ -363,6 +363,7 @@ pub fn flooded_savanna(g: &mut BiomeBuilder) {
   }
 
   g.place_icing(rgen_placer::icing_placer::Reeds {
+    radius: 2..=6,
     avg_per_chunk: 2.0,
     attempts: 64,
     must_be_one_block_deep: true,

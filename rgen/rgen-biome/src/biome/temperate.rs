@@ -247,7 +247,7 @@ fn build_bogland(g: &mut BiomeBuilder, is_bog: bool) {
     radius: 2..=4,
     depth: 1..=1,
   });
-  g.place_chunk(chunk_placer::BogPools { ground: surface.clone(), avg_per_chunk: if is_bog { 2.0 } else { 5.0 } });
+  g.place_chunk(chunk_placer::BogPools { lining: None, ground: surface.clone(), avg_per_chunk: if is_bog { 2.0 } else { 5.0 } });
   for place in [clay, dirt, gravel, peat] {
     g.place_chunk(chunk_placer::ShorelineSplotch {
       replace: surface.clone(),
