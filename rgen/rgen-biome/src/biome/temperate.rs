@@ -55,7 +55,7 @@ fn build_conifer_woodland(g: &mut BiomeBuilder, tree_density: f64, mountains: bo
   g.place(
     "Fir trees",
     PlacerStage::Tree,
-    placer::FirTree { place_above: soils.clone(), avg_per_chunk: 6.5 * tree_density },
+    placer::FirTree { place_above: soils.clone(), avg_per_chunk: 6.5 * tree_density, scatter_needles: false },
   );
   g.place(
     "Spruce trees",
@@ -247,7 +247,7 @@ fn build_bogland(g: &mut BiomeBuilder, is_bog: bool) {
     radius: 2..=4,
     depth: 1..=1,
   });
-  g.place_chunk(chunk_placer::BogPools { ground: surface.clone(), avg_per_chunk: if is_bog { 2.0 } else { 5.0 } });
+  g.place_chunk(chunk_placer::BogPools { lining: None, ground: surface.clone(), avg_per_chunk: if is_bog { 2.0 } else { 5.0 } });
   for place in [clay, dirt, gravel, peat] {
     g.place_chunk(chunk_placer::ShorelineSplotch {
       replace: surface.clone(),
@@ -274,6 +274,7 @@ fn build_bogland(g: &mut BiomeBuilder, is_bog: bool) {
     g.place("Bogland fir", PlacerStage::Tree, placer::FirTree {
       place_above: soils.clone(),
       avg_per_chunk: 0.225,
+      scatter_needles: false,
     });
   }
   g.place("Bogland dead trees", PlacerStage::Tree, placer::DeadSnag {
@@ -406,7 +407,9 @@ pub fn rocky_shore(g: &mut BiomeBuilder) {
     materials: rocks.to_vec(),
     avg_per_chunk: 5.0,
   });
-  g.place_chunk(chunk_placer::ShorePools { ground: ground.clone(), avg_per_chunk: 4.0 });
+  g.place_chunk(chunk_placer::ShorePools {
+    ground: ground.clone(), fill: block![water], avg_per_chunk: 4.0,
+  });
 
   for (name, species) in [
     ("Rocky Shore fir driftwood", placer::DriftwoodSpecies::Fir),
@@ -416,6 +419,7 @@ pub fn rocky_shore(g: &mut BiomeBuilder) {
       species,
       allow_polypores: true,
       allow_cover: true,
+      allow_stump: false,
       ground: ground.clone(),
       avg_per_chunk: 0.5,
     });
@@ -428,6 +432,7 @@ pub fn rocky_shore(g: &mut BiomeBuilder) {
   g.place("Rocky Shore fir trees", PlacerStage::Tree, placer::FirTree {
     place_above: ground.clone(),
     avg_per_chunk: 0.2,
+    scatter_needles: false,
   });
   g.place("Rocky Shore tall fir bushes", PlacerStage::Tree, placer::TallBush {
     ground: ground.clone(),
@@ -487,6 +492,7 @@ pub fn craglands(g: &mut BiomeBuilder) {
   g.place("Craglands fir", PlacerStage::Tree, placer::FirTree {
     place_above: soil.clone(),
     avg_per_chunk: 0.3,
+    scatter_needles: false,
   });
   g.place("Craglands spruce", PlacerStage::Tree, placer::SpruceTree {
     place_above: soil.clone(),
@@ -620,6 +626,7 @@ pub fn rocky_highlands(g: &mut BiomeBuilder) {
   g.place("Highlands fir", PlacerStage::Tree, placer::FirTree {
     place_above: stone.into(),
     avg_per_chunk: 0.07,
+    scatter_needles: false,
   });
   g.place("Highlands creeping fir leaves", PlacerStage::Tree, placer::CreepingLeaves {
     arm_length: 3,
@@ -676,6 +683,7 @@ pub fn seasonal_woodland(g: &mut BiomeBuilder) {
     species: placer::DriftwoodSpecies::Oak,
     allow_polypores: true,
     allow_cover: true,
+    allow_stump: false,
     ground: soils.clone(),
     avg_per_chunk: 0.4,
   });
@@ -757,6 +765,7 @@ pub fn wind_swept_beach(g: &mut BiomeBuilder) {
     g.place(name, PlacerStage::Tree, placer::BetterDriftwood {
       species,
       allow_cover: false,
+      allow_stump: false,
       allow_polypores: false,
       ground: ground.clone(),
       avg_per_chunk: 0.2,

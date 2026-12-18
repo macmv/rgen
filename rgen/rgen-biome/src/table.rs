@@ -328,6 +328,50 @@ biome_categories!(
       b!(5, bog),
     ];
 
+    // Sub-Arctic groups in design-table order.
+    let (GeographicType::Standard, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::River, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland_river),
+      b!(5, muskeg),
+      b!(15, boreal_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest_hills),
+      b!(25, northern_birch_woodland),
+      b!(5, boreal_forest),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::SubArctic) = &[
+      b!(55, subalpine_forest),
+      b!(25, subalpine_forest),
+      b!(5, northern_highlands),
+      b!(15, northern_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::SubArctic) = &[
+      b!(55, northern_shore),
+      b!(25, northern_shore),
+      b!(5, northern_shore),
+      b!(15, northern_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::SubArctic) = &[
+      b!(55, muskeg),
+      b!(25, muskeg),
+      b!(5, muskeg),
+      b!(15, muskeg),
+    ];
+
     // DryTemperate groups, in the order of the design table.
     let (GeographicType::Standard, ClimateType::DryTemperate) = &[
       b!(5, charred_woodland),

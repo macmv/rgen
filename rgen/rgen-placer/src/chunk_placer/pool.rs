@@ -148,6 +148,7 @@ impl Pool {
 
 /// One-block-deep pools containing one to three water blocks.
 pub struct BogPools {
+  pub lining: Option<BlockState>,
   pub ground: BlockFilter,
   pub avg_per_chunk: f64,
 }
@@ -189,6 +190,17 @@ impl ChunkPlacer for BogPools {
       }
 
       for (i, &(dx, dz)) in footprint[..size].iter().enumerate() {
+        if let Some(lining) = self.lining {
+          chunk.set(at(dx, dz, -1), lining);
+          for (sx, sz) in directions {
+            let bank = at(dx + sx, dz + sz, 0);
+            if !footprint[..size].contains(&(dx + sx, dz + sz)) && chunk.is_active(bank) {
+              chunk.set(bank, lining);
+            }
+          }
+          chunk.set(at(dx, dz, 0), block![water]);
+          continue;
+        }
         // Multi-block pools always show both bed materials.
         let clay = if size == 1 { rng.range(0..2) == 0 } else { i == 0 };
         chunk.set(at(dx, dz, -1), if clay { block![clay] } else { block![gravel] });

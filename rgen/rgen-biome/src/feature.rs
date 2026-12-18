@@ -15,6 +15,9 @@ pub const VILLAGES: bool = false;
 /// Use a grass-covered Acacia log on the exposed base trunk block.
 pub const ACACIA_GRASS_PANTS: bool = true;
 
+/// Default climate for this branch when no world override is set.
+pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::SubArctic);
+
 /// Test the two completed climates in broad humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
 pub const MEDITERRANEAN_BADLANDS_MIX: bool = true;

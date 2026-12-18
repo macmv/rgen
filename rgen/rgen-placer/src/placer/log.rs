@@ -271,6 +271,7 @@ pub struct BetterDriftwood {
   pub species: DriftwoodSpecies,
   pub allow_polypores: bool,
   pub allow_cover: bool,
+  pub allow_stump: bool,
   pub ground: BlockFilter,
   pub avg_per_chunk: f64,
 }
@@ -313,6 +314,16 @@ impl Placer for BetterDriftwood {
         continue;
       }
 
+      if self.allow_stump && rng.range(0..2) == 0 {
+        let stump_pos = at(-2);
+        if clear(world, stump_pos)
+          && self.ground.contains(world.get(stump_pos + Pos::new(0, -1, 0)))
+        {
+          let mut stump = log;
+          stump.set_prop("axis", "y");
+          world.set(stump_pos, stump);
+        }
+      }
       let axis = if dx == 0 { "z" } else { "x" };
       log.set_prop("axis", axis);
       covered.set_prop("axis", axis);

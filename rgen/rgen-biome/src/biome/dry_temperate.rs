@@ -170,6 +170,7 @@ pub fn open_conifer_woodland(g: &mut BiomeBuilder) {
   });
   g.place("Open woodland fir", PlacerStage::Tree, placer::FirTree {
     place_above: soil(), avg_per_chunk: 0.225,
+    scatter_needles: false,
   });
   g.place("Burned seasonal trunks", PlacerStage::Tree, placer::BurnedSeasonalTree {
     place_above: soil(), avg_per_chunk: 0.04,
@@ -283,7 +284,8 @@ pub fn gravel_strand(g: &mut BiomeBuilder) {
     ("Strand oak driftwood", placer::DriftwoodSpecies::Oak),
   ] {
     g.place(name, PlacerStage::Tree, placer::BetterDriftwood {
-      species, ground: ground.clone(), allow_cover: false, allow_polypores: false, avg_per_chunk: 0.2 / 3.0,
+      species, ground: ground.clone(), allow_cover: false, allow_polypores: false,
+      allow_stump: false, avg_per_chunk: 0.2 / 3.0,
     });
   }
   boulders(g, ground, 0.03);

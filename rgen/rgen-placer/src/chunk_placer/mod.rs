@@ -10,7 +10,7 @@ mod rock_surface;
 mod large_boulder;
 pub use large_boulder::LargeBoulder;
 mod rocky_shore;
-pub use rocky_shore::{RockFormation, ShoreGrass, ShorePools};
+pub use rocky_shore::{GravelShoreSubsurface, RockFormation, ShoreGrass, ShorePools};
 pub use rock_surface::RockSurface;
 mod boulder;
 mod checkerboard;

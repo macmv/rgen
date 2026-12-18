@@ -217,6 +217,7 @@ fn birch_forest_base(g: &mut BiomeBuilder, tree_rate: f64, log_rate: f64) {
   g.id = biome![birch_forest];
   g.color = "#768A6A";
   g.place("Birch forest trees", PlacerStage::Tree, placer::BasicBirch {
+    polypores: true,
     place_above: [block![grass], block![dirt]].into(), avg_per_chunk: tree_rate,
   });
   g.place("Birch forest fallen logs and stumps", PlacerStage::Tree, placer::LogAndStump {

@@ -6,6 +6,7 @@ use crate::{Placer, Random, Result, Rng};
 pub struct FirTree {
   pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
+  pub scatter_needles: bool,
 }
 
 const CARDINALS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
@@ -40,6 +41,7 @@ impl Placer for FirTree {
       }
     }
 
+    let mut canopy = [[None; 7]; 7];
     for (y, layer) in layers.into_iter().enumerate() {
       let center = pos + Pos::new(0, y as i32, 0);
       world.set(center, if layer.log_core { log } else { leaves });
@@ -47,8 +49,16 @@ impl Placer for FirTree {
         let at = center + Pos::new(x, 0, z);
         if world.get(at) == block![air] {
           world.set(at, leaves);
+          if self.scatter_needles {
+            canopy[(x + 3) as usize][(z + 3) as usize].get_or_insert(y as i32);
+          }
         }
       }
+    }
+    if self.scatter_needles {
+      super::seasonal::scatter_needles(
+        world, rng, pos, &self.place_above, canopy, block![rgen:fir_leaf_litter],
+      );
     }
     Ok(())
   }
