@@ -371,6 +371,9 @@ impl Placer for CreepingLeaves {
 
       for _ in 1..self.arm_length {
         let down_forward = tip + direction + Pos::new(0, -1, 0);
+        if world.get(down_forward).block_kind() == block![water].block {
+          break;
+        }
         if world.get(down_forward) == block![air] {
           if creeping_leaf_place(world, down_forward, self.leaves) {
             break;
@@ -410,16 +413,20 @@ impl Placer for CreepingLeaves {
   }
 }
 
-/// Place a leaf and return true when it also had to grow a hanging leaf,
-/// which ends the current arm immediately.
+/// End the arm at water or after placing its hanging leaf.
 fn creeping_leaf_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState) -> bool {
   if world.get(pos) != block![air] {
     return false;
   }
-  world.set(pos, leaves);
   let below = pos + Pos::new(0, -1, 0);
+  if world.get(below).block_kind() == block![water].block {
+    return true;
+  }
+  world.set(pos, leaves);
   if world.get(below) == block![air] {
-    world.set(below, leaves);
+    if world.get(below + Pos::new(0, -1, 0)).block_kind() != block![water].block {
+      world.set(below, leaves);
+    }
     return true;
   }
   false

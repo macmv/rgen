@@ -48,6 +48,7 @@ public class RCoveredLog extends BlockLog {
     switch (meta & 3) {
       case 1: return this.getDefaultState().withProperty(LOG_AXIS, BlockLog.EnumAxis.X);
       case 2: return this.getDefaultState().withProperty(LOG_AXIS, BlockLog.EnumAxis.Z);
+      case 3: return this.getDefaultState().withProperty(LOG_AXIS, BlockLog.EnumAxis.NONE);
       default: return this.getDefaultState().withProperty(LOG_AXIS, BlockLog.EnumAxis.Y);
     }
   }
@@ -57,6 +58,7 @@ public class RCoveredLog extends BlockLog {
     switch (state.getValue(LOG_AXIS)) {
       case X: return 1;
       case Z: return 2;
+      case NONE: return 3;
       default: return 0;
     }
   }

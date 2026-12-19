@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use rgen_base::{BlockFilter, BlockState, ChunkPos};
+use rgen_base::{BlockFilter, BlockState, ChunkPos, ChunkRelPos};
 
 use crate::{BiomeCachedChunk, IcingPlacer, Random, Rng, chunk_placer::util::for_each_clump_point};
 
@@ -76,17 +76,42 @@ impl GrassClumps {
   }
 }
 
+fn for_each_plant_surface(
+  chunk: &mut BiomeCachedChunk, column: ChunkRelPos, filter: &BlockFilter,
+  mut place: impl FnMut(&mut BiomeCachedChunk, ChunkRelPos),
+) {
+  for i in 0..chunk.chunk.surfaces(column).len() {
+    let below = column.with_y(i32::from(chunk.chunk.surfaces(column)[i]));
+    place(chunk, below);
+  }
+
+  // Tree and root logs are placed after the terrain surface cache is built.
+  let covered = block![rgen:covered_jungle_log].block;
+  if filter.contains(covered) {
+    for y in 0..255 {
+      let below = column.with_y(y);
+      if chunk.get(below).block_kind() == covered
+        && !chunk.chunk.surfaces(column).contains(&(y as u8))
+      {
+        place(chunk, below);
+      }
+    }
+  }
+}
+
 impl IcingPlacer for Clumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
-    self.place_with(chunk, rng, chunk_pos, |_| self.place);
+    self.place_with(chunk, rng, chunk_pos, false, |_| self.place);
   }
 }
 
 impl Clumps {
+  pub fn near_water(self) -> impl IcingPlacer { ShorelineClumps(self) }
+
   pub fn with_random_metadata(self) -> impl IcingPlacer { RandomMetadataClumps(self) }
 
   fn place_with(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
-                state: impl Fn(u64) -> BlockState) {
+                near_water: bool, state: impl Fn(u64) -> BlockState) {
     for_each_clump_point(
       rng.next(),
       chunk_pos,
@@ -94,20 +119,28 @@ impl Clumps {
       &self.radius,
       self.attempts,
       |column, seed| {
-        for i in 0..chunk.chunk.surfaces(column).len() {
-          let below = column.with_y(chunk.chunk.surfaces(column)[i] as i32);
+        for_each_plant_surface(chunk, column, &self.place_above, |chunk, below| {
           let pos = below.with_y(below.y() + 1);
 
           if pos.y() <= 255
             && chunk.is_active(below)
             && self.place_above.contains(chunk.get(below))
             && chunk.get(pos) == block![air]
+            && (!near_water || super::glasswort::water_within_three_blocks(chunk, pos))
           {
             chunk.set(pos, state(seed));
           }
-        }
+        });
       },
     );
+  }
+}
+
+struct ShorelineClumps(Clumps);
+
+impl IcingPlacer for ShorelineClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    self.0.place_with(chunk, rng, chunk_pos, true, |_| self.0.place);
   }
 }
 
@@ -126,7 +159,7 @@ struct RandomMetadataClumps(Clumps);
 
 impl IcingPlacer for RandomMetadataClumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
-    self.0.place_with(chunk, rng, chunk_pos, |seed| {
+    self.0.place_with(chunk, rng, chunk_pos, false, |seed| {
       self.0.place.with_data(Rng::new(seed).range(0..16) as u8)
     });
   }
@@ -152,8 +185,7 @@ impl GrassClumps {
       |column, seed| {
         let mut rng = Rng::new(seed);
 
-        for i in 0..chunk.chunk.surfaces(column).len() {
-          let below = column.with_y(chunk.chunk.surfaces(column)[i] as i32);
+        for_each_plant_surface(chunk, column, &self.place_above, |chunk, below| {
           let pos = below.with_y(below.y() + 1);
           let above = below.with_y(below.y() + 2);
 
@@ -172,7 +204,7 @@ impl GrassClumps {
               chunk.set(above, self.place_tall_upper);
             }
           }
-        }
+        });
       },
     );
   }
