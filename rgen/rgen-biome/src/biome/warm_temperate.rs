@@ -327,6 +327,7 @@ fn cherry_river_ground(g: &mut BiomeBuilder) {
 pub fn cherry_blossom_grove_mountains(g: &mut BiomeBuilder) {
   cherry_blossom_grove(g);
   g.place("Mountain grove creeping oak leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    over_water: false,
     arm_length: 2,
     place_above: block![grass].into(),
     leaves: block![leaves[variant = "oak", check_decay = false, decayable = false]],
@@ -380,6 +381,7 @@ pub fn mountain_oak(g: &mut BiomeBuilder) {
     });
   }
   g.place("Mountain creeping oak leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    over_water: false,
     arm_length: 3, place_above: block![grass].into(), leaves, avg_per_chunk: 1.0,
   });
 }

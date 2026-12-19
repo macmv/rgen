@@ -20,12 +20,12 @@ fn build_jungle_base(
   g.set_underwater_block(block![grass]);
   g.add_underwater_layer(block![dirt], 3, 5);
   if tree_rate > 0.0 {
-    add_jungle_trees(g, tree_rate, epiphytes, false, false);
+    add_jungle_trees(g, tree_rate, epiphytes, false, false, false);
   }
 }
 
 fn add_jungle_trees(
-  g: &mut BiomeBuilder, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>, lean_toward_water: bool, thicket: bool,
+  g: &mut BiomeBuilder, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>, lean_toward_water: bool, thicket: bool, extra_vines: bool,
 ) {
   g.place(if thicket { "Thicket jungle tree" } else { "Jungle Tree V3" }, PlacerStage::Tree, placer::JungleTreeV3 {
     ground: [
@@ -36,6 +36,7 @@ fn add_jungle_trees(
     epiphytes,
     lean_toward_water,
     thicket,
+    extra_vines,
   });
 }
 
@@ -58,6 +59,7 @@ fn plant_patches(g: &mut BiomeBuilder, plants: &[(BlockState, f64)], riverbank: 
 
 fn creeping_jungle_bushes(g: &mut BiomeBuilder, avg_per_chunk: f64) {
   g.place("Creeping jungle leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    over_water: false,
     arm_length: 3,
     place_above: [block![grass], block![dirt], block![gravel], block![rgen:mud]].into(),
     leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
@@ -74,6 +76,8 @@ pub fn rainforest(g: &mut BiomeBuilder) {
   let trunk = block![log[variant = "jungle", axis = "y"]];
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
   g.place("Rainforest basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    water_only: false,
+    extra_vines: false,
     place_above: block![grass].into(),
     avg_per_chunk: 1.0,
   });
@@ -106,11 +110,13 @@ pub fn rainforest(g: &mut BiomeBuilder) {
 
 pub fn jungle_thicket(g: &mut BiomeBuilder) {
   build_jungle_base(g, biome![jungle], 0.0, vec![]);
-  add_jungle_trees(g, 3.0, vec![], false, true);
+  add_jungle_trees(g, 3.0, vec![], false, true, false);
   let log = block![log[variant = "jungle", axis = "y"]];
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
   let ground = rgen_base::BlockFilter::from([block![grass], block![dirt]]);
   g.place("Jungle Thicket basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    water_only: false,
+    extra_vines: false,
     place_above: ground.clone(),
     avg_per_chunk: 2.0,
   });
@@ -130,6 +136,10 @@ pub fn jungle_thicket(g: &mut BiomeBuilder) {
     leaves,
     allow_water_under_leaves: false,
     avg_per_chunk: 3.0,
+  });
+  g.place("Jungle Thicket squat jungle bushes", PlacerStage::Tree, placer::SquatJungleBush {
+    place_above: [block![grass], block![dirt]].into(),
+    avg_per_chunk: 1.5,
   });
   creeping_jungle_bushes(g, 3.0);
   plant_patches(g, &[
@@ -156,12 +166,44 @@ pub fn jungle_thicket(g: &mut BiomeBuilder) {
 
 pub fn bamboo_forest(g: &mut BiomeBuilder) {
   build_jungle_base(g, biome![jungle_edge], 0.8, vec![]);
+  let grass = block![grass];
+  let dirt = block![dirt];
+  let podzol = block![dirt[variant = "podzol"]];
+  for (radius, avg_per_chunk) in [(0..=0, 5.0), (3..=6, 0.8)] {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: grass.into(),
+      below_replace: dirt.into(),
+      place: podzol,
+      radius,
+      depth: 1..=1,
+      avg_per_chunk,
+    });
+  }
+  let bush_ground = rgen_base::BlockFilter::from([grass, dirt, podzol]);
+  g.place("Bamboo Forest basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
+    place_above: bush_ground.clone(),
+    ground: bush_ground.clone(),
+    trunk: block![log[variant = "jungle", axis = "y"]],
+    leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+    avg_per_chunk: 0.8,
+    ..Default::default()
+  });
+  g.place("Bamboo Forest squat jungle bushes", PlacerStage::Tree, placer::SquatJungleBush {
+    place_above: bush_ground,
+    avg_per_chunk: 0.8,
+  });
   g.place_icing(icing_placer::BambooClump {
     bamboo: icing_placer::Bamboo { pint_size: false, ..Default::default() },
-    place_above: [block![grass], block![dirt]].into(),
+    place_above: [grass, dirt, podzol].into(),
     radius: 4..=8,
-    attempts: 38,
-    avg_per_chunk: 5.0,
+    attempts: 21,
+    avg_per_chunk: 4.5,
+  });
+  g.place_icing(icing_placer::Scatter {
+    place_above: [grass, dirt, podzol].into(),
+    place: block![tallgrass[type = "tall_grass"]],
+    avg_per_chunk: 2.0,
+    ..Default::default()
   });
   plant_patches(g, &[
     (block![rgen:jungle_bush], UNCOMMON),
@@ -174,7 +216,7 @@ pub fn bamboo_forest(g: &mut BiomeBuilder) {
 
 pub fn river_jungle(g: &mut BiomeBuilder) {
   build_jungle_base(g, biome![jungle], 0.0, vec![]);
-  add_jungle_trees(g, 3.0, vec![], true, false);
+  add_jungle_trees(g, 3.0, vec![], true, false, false);
   let gravel = block![gravel];
   let dirt = block![dirt];
   let mud = block![rgen:mud];
@@ -299,6 +341,8 @@ pub fn cloud_forest(g: &mut BiomeBuilder) {
     ..Default::default()
   });
   g.place("Cloud Forest basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    water_only: false,
+    extra_vines: false,
     place_above: [grass, dirt].into(),
     avg_per_chunk: 0.08,
   });
@@ -319,11 +363,100 @@ pub fn cloud_forest(g: &mut BiomeBuilder) {
 }
 
 pub fn flooded_rainforest(g: &mut BiomeBuilder) {
-  build_jungle_base(g, biome![jungle], 1.0, vec![
+  build_jungle_base(g, biome![jungle], 0.0, vec![]);
+  add_jungle_trees(g, 4.0, vec![
     (block![rgen:bromeliads], 12),
     (block![rgen:orchidaceae], 12),
     (block![rgen:pink_orchid], 2),
-  ]);
+  ], false, false, true);
+  add_jungle_trees(g, 0.6, vec![], false, true, true);
+
+  let grass = block![grass];
+  let dirt = block![dirt];
+  let mud = block![rgen:mud];
+  let gravel = block![gravel];
+  let sand = block![sand];
+  let ground = rgen_base::BlockFilter::from([grass, dirt, mud, gravel, sand]);
+  g.set_underwater_block(mud);
+  for place in [gravel, sand] {
+    g.place_chunk(chunk_placer::WaterbedPatches {
+      replace: [mud, gravel, sand, dirt].into(),
+      place,
+      radius: 4..=7,
+      depth: 1..=2,
+      attempts: 2,
+      avg_per_chunk: 0.9,
+    });
+  }
+  for (place, radius, avg_per_chunk) in [(sand, 3..=6, 0.65), (mud, 5..=9, 1.15)] {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: [grass, dirt].into(),
+      below_replace: ground.clone(),
+      place,
+      radius,
+      depth: 1..=2,
+      avg_per_chunk,
+    });
+  }
+  g.place("Flooded Rainforest shallow-water jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    place_above: ground.clone(),
+    avg_per_chunk: 3.0,
+    water_only: true,
+    extra_vines: true,
+  });
+  g.place("Flooded Rainforest palms", PlacerStage::Tree, placer::PalmTree {
+    avg_per_chunk: 0.3,
+    extra_vines: true,
+    ..Default::default()
+  });
+  g.place("Flooded Rainforest tall jungle bushes", PlacerStage::Tree, placer::TallBush {
+    plantable: ground.clone(),
+    ground: ground.clone(),
+    plants: [block![tallgrass], block![double_plant]].into(),
+    log: block![log[variant = "jungle", axis = "y"]],
+    leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+    allow_water_under_leaves: true,
+    avg_per_chunk: 1.0,
+  });
+  g.place("Flooded Rainforest basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
+    place_above: ground.clone(),
+    ground: ground.clone(),
+    trunk: block![log[variant = "jungle", axis = "y"]],
+    leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+    avg_per_chunk: 2.0,
+    ..Default::default()
+  });
+  g.place("Flooded Rainforest creeping jungle leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    over_water: true,
+    arm_length: 3,
+    place_above: ground.clone(),
+    leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+    avg_per_chunk: 3.0,
+  });
+  g.place("Flooded Rainforest squat jungle bushes", PlacerStage::Tree, placer::SquatJungleBush {
+    place_above: ground,
+    avg_per_chunk: 2.0,
+  });
+  g.place_icing(icing_placer::Clumps {
+    place_above: block![water[level = 0]].into(),
+    place: block![waterlily],
+    radius: 0..=0,
+    attempts: 1,
+    avg_per_chunk: 3.5,
+  });
+  g.place_icing(icing_placer::BambooClump {
+    place_above: [grass, dirt].into(),
+    radius: 1..=3,
+    attempts: 8,
+    avg_per_chunk: 0.18,
+    ..Default::default()
+  });
+  g.place_icing(icing_placer::Scatter {
+    place_above: [grass, dirt].into(),
+    place: block![tallgrass[type = "tall_grass"]],
+    attempts: 27,
+    avg_per_chunk: 3.0,
+  });
   plant_patches(g, &[
     (block![rgen:jungle_bush], COMMON),
     (block![rgen:heliconia], UNCOMMON),
@@ -331,6 +464,8 @@ pub fn flooded_rainforest(g: &mut BiomeBuilder) {
     (block![rgen:pink_orchid], RARE),
     (block![rgen:torch_ginger], RARE),
     (block![rgen:ficus_elastica], RARE),
+    (block![tallgrass[type = "tall_grass"]], 1.6),
+    (block![tallgrass[type = "fern"]], 1.4),
   ], false);
 }
 

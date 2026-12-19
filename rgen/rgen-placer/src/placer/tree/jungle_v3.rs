@@ -14,6 +14,7 @@ pub struct JungleTreeV3 {
   pub epiphytes: Vec<(BlockState, i32)>,
   pub lean_toward_water: bool,
   pub thicket: bool,
+  pub extra_vines: bool,
 }
 
 impl Placer for JungleTreeV3 {
@@ -259,9 +260,10 @@ impl Placer for JungleTreeV3 {
     }
 
     // Double the old upper-only vine budget and spread it across both crowns.
+    let vine_frequency = if self.extra_vines { 2 } else { 4 };
     let anchor_count = vine_anchors.len() as i32;
     for anchor in vine_anchors {
-      if rng.range(0..anchor_count * 4) >= upper_count {
+      if rng.range(0..anchor_count * vine_frequency) >= upper_count {
         continue;
       }
       let mut vine = block![rgen:hanging_vines[type = "bottom", flower = "none"]];
@@ -284,7 +286,7 @@ impl Placer for JungleTreeV3 {
       (Pos::new(0, 0, 1), Pos::new(1, 0, 0), Pos::new(0, 0, 1), "north"),
     ] {
       let patch_bottom = rng.range(2..=8);
-      let patch_top = patch_bottom + rng.range(4..=6);
+      let patch_top = patch_bottom + if self.extra_vines { rng.range(6..=9) } else { rng.range(4..=6) };
       let edge_lane = rng.range(0..=1);
       let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
       vine.set_prop(attachment, true);

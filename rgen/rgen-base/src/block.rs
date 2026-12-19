@@ -408,6 +408,7 @@ blocks! {
     variant: WOOD_2,
   ],
   Water => minecraft:water[level: 0..=15],
+  LilyPad => minecraft:waterlily,
   Concrete => minecraft:concrete[color: COLOR],
   Cobblestone => minecraft:cobblestone,
   MossyCobblestone => minecraft:mossy_cobblestone,
@@ -553,7 +554,7 @@ blocks! {
   RgenDeepSnow => rgen:deep_snow[layers: 1..=4],
   RgenMossyCarpet => rgen:mossy_carpet,
   RgenFlower => rgen:flower[type: ["forgetmenot"]],
-  RgenBamboo => rgen:bamboo[has_leaves: PropType::Bool, placement: ["standard", "x", "z", "xz"]],
+  RgenBamboo => rgen:bamboo[has_leaves: PropType::Bool, large_leaves: PropType::Bool],
   RgenHangingVines => rgen:hanging_vines[
     type: ["bottom", "standard"],
     flower: ["none", "white", "pink", "red", "orange"],

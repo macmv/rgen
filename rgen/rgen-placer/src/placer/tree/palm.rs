@@ -69,12 +69,14 @@ pub struct PalmTree {
   pub trunk:         BlockState,
   pub leaves:        BlockState,
   pub avg_per_chunk: f64,
+  pub extra_vines: bool,
 }
 
 impl Default for PalmTree {
   fn default() -> Self {
     PalmTree {
       avg_per_chunk: 2.0,
+      extra_vines: false,
       place_above:   block![sand].into(),
       trunk:         block![rgen:log[variant = "palm", axis = "y"]],
       leaves:        block![rgen:leaves[variant = "palm", check_decay = false, decayable = false]],
@@ -185,13 +187,31 @@ impl Placer for PalmTree {
     if trunk.iter().chain(&crown).any(|&p| world.get(p) != block![air]) {
       return Err(UndoError);
     }
-    for p in crown {
+    for &p in &crown {
       world.set(p, self.leaves);
     }
-    for p in trunk {
+    for &p in &trunk {
       world.set(p, self.trunk);
     }
 
+    if self.extra_vines {
+      super::basic::hang_jungle_vines(world, rng, &crown, self.leaves);
+      for (offset, attachment) in [
+        (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
+        (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+      ] {
+        let start = origin.y + rng.range(1..=3);
+        let end = start + rng.range(3..=7);
+        let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+        vine.set_prop(attachment, true);
+        for &support in &trunk {
+          let target = support + offset;
+          if (start..=end).contains(&support.y) && world.get(target) == block![air] {
+            world.set(target, vine);
+          }
+        }
+      }
+    }
     Ok(())
   }
 }

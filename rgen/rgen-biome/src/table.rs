@@ -323,7 +323,7 @@ biome_categories!(
       b!(30, cloud_forest),
       b!(30, cloud_forest),
       b!(25, cloud_forest),
-      b!(15, cloud_forest),
+      b!(15, bamboo_forest),
     ];
     let (GeographicType::Beach, ClimateType::Tropical) = &[
       b!(30, tropical_beach),

@@ -85,6 +85,16 @@ fn for_each_plant_surface(
     place(chunk, below);
   }
 
+  if !matches!(filter, BlockFilter::All) && filter.contains(block![water].block) {
+    // The cached terrain surface is the bed, so find the open water above it.
+    let water = block![water[level = 0]];
+    if let Some(y) = (0..255).rev().find(|&y| {
+      chunk.get(column.with_y(y)) == water && chunk.get(column.with_y(y + 1)) == block![air]
+    }) {
+      place(chunk, column.with_y(y));
+    }
+  }
+
   // Tree and root logs are placed after the terrain surface cache is built.
   let covered = block![rgen:covered_jungle_log].block;
   if filter.contains(covered) {

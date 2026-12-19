@@ -1,7 +1,7 @@
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Result, Rng};
+use crate::{Placer, Random, Result, Rng};
 use crate::placer::wood_clearance::any_wood_adjacent;
 
 pub struct BasicDryBush {
@@ -82,6 +82,46 @@ impl Placer for BasicDryBush {
       }
     }
 
+    Ok(())
+  }
+}
+
+/// A short jungle bush with a broad base and three leaf layers.
+pub struct SquatJungleBush {
+  pub place_above: BlockFilter,
+  pub avg_per_chunk: f64,
+}
+
+impl Placer for SquatJungleBush {
+  fn radius(&self) -> u8 { 2 }
+  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    if pos.y <= 1 || pos.y + 2 > 255
+      || !self.place_above.contains(world.get(pos + Pos::new(0, -1, 0)))
+      || world.get(pos) != block![air]
+      || (1..=2).any(|y| world.get(pos + Pos::new(0, y, 0)) != block![air])
+      || any_wood_adjacent(world, pos)
+    {
+      return Err(UndoError);
+    }
+
+    world.set(pos, block![log[variant = "jungle", axis = "y"]]);
+    let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
+    for (y, radius) in [(0, 2_i32), (1, 1)] {
+      for x in -radius..=radius {
+        for z in -radius..=radius {
+          if x.abs() == radius && z.abs() == radius && (y == 0 || rng.range(0..6) == 0) {
+            continue;
+          }
+          let leaf = pos + Pos::new(x, y, z);
+          if world.get(leaf) == block![air] {
+            world.set(leaf, leaves);
+          }
+        }
+      }
+    }
+    world.set(pos + Pos::new(0, 2, 0), leaves);
     Ok(())
   }
 }
