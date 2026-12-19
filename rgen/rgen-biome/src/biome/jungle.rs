@@ -20,14 +20,14 @@ fn build_jungle_base(
   g.set_underwater_block(block![grass]);
   g.add_underwater_layer(block![dirt], 3, 5);
   if tree_rate > 0.0 {
-    add_jungle_trees(g, tree_rate, epiphytes, false);
+    add_jungle_trees(g, tree_rate, epiphytes, false, false);
   }
 }
 
 fn add_jungle_trees(
-  g: &mut BiomeBuilder, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>, lean_toward_water: bool,
+  g: &mut BiomeBuilder, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>, lean_toward_water: bool, thicket: bool,
 ) {
-  g.place("Jungle Tree V3", PlacerStage::Tree, placer::JungleTreeV3 {
+  g.place(if thicket { "Thicket jungle tree" } else { "Jungle Tree V3" }, PlacerStage::Tree, placer::JungleTreeV3 {
     ground: [
       block![grass], block![dirt], block![stone], block![sand],
       block![sandstone], block![gravel], block![clay], block![rgen:mud],
@@ -35,6 +35,7 @@ fn add_jungle_trees(
     avg_per_chunk,
     epiphytes,
     lean_toward_water,
+    thicket,
   });
 }
 
@@ -72,12 +73,9 @@ pub fn rainforest(g: &mut BiomeBuilder) {
   ]);
   let trunk = block![log[variant = "jungle", axis = "y"]];
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
-  g.place("Rainforest basic jungle trees", PlacerStage::Tree, placer::BasicTree {
-    trunk,
-    leaves,
+  g.place("Rainforest basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    place_above: block![grass].into(),
     avg_per_chunk: 1.0,
-    trunk_height: 4..=7,
-    ..Default::default()
   });
   g.place("Rainforest basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
     trunk,
@@ -107,16 +105,14 @@ pub fn rainforest(g: &mut BiomeBuilder) {
 }
 
 pub fn jungle_thicket(g: &mut BiomeBuilder) {
-  build_jungle_base(g, biome![jungle], 0.8, vec![]);
+  build_jungle_base(g, biome![jungle], 0.0, vec![]);
+  add_jungle_trees(g, 3.0, vec![], false, true);
   let log = block![log[variant = "jungle", axis = "y"]];
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
   let ground = rgen_base::BlockFilter::from([block![grass], block![dirt]]);
-  g.place("Jungle Thicket basic jungle trees", PlacerStage::Tree, placer::BasicTree {
+  g.place("Jungle Thicket basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
     place_above: ground.clone(),
-    trunk: log,
-    leaves,
     avg_per_chunk: 2.0,
-    trunk_height: 4..=7,
   });
   g.place("Jungle Thicket basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
     place_above: ground.clone(),
@@ -178,7 +174,7 @@ pub fn bamboo_forest(g: &mut BiomeBuilder) {
 
 pub fn river_jungle(g: &mut BiomeBuilder) {
   build_jungle_base(g, biome![jungle], 0.0, vec![]);
-  add_jungle_trees(g, 3.0, vec![], true);
+  add_jungle_trees(g, 3.0, vec![], true, false);
   let gravel = block![gravel];
   let dirt = block![dirt];
   let mud = block![rgen:mud];
@@ -302,12 +298,9 @@ pub fn cloud_forest(g: &mut BiomeBuilder) {
     avg_per_chunk: 2.0,
     ..Default::default()
   });
-  g.place("Cloud Forest basic jungle trees", PlacerStage::Tree, placer::BasicTree {
+  g.place("Cloud Forest basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
     place_above: [grass, dirt].into(),
-    trunk: block![log[variant = "jungle", axis = "y"]],
-    leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
     avg_per_chunk: 0.08,
-    trunk_height: 4..=7,
   });
   plant_patches(g, &[
     (block![rgen:orchidaceae], COMMON / 3.0),

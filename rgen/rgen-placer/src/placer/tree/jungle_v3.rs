@@ -13,6 +13,7 @@ pub struct JungleTreeV3 {
   pub avg_per_chunk: f64,
   pub epiphytes: Vec<(BlockState, i32)>,
   pub lean_toward_water: bool,
+  pub thicket: bool,
 }
 
 impl Placer for JungleTreeV3 {
@@ -20,8 +21,10 @@ impl Placer for JungleTreeV3 {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
-    let highest_tip = UPPER_STEM_HEIGHT.max(UPPER_BRANCH_LENGTH);
-    if pos.y < 2 || pos.y + UPPER_SPLIT_Y + highest_tip + 2 > 255 {
+    let trunk_top = if self.thicket { rng.range(10..=13) } else { UPPER_SPLIT_Y };
+    let branch_y = if self.thicket { trunk_top - 4 } else { LOWER_BRANCH_Y };
+    let crown_clearance = if self.thicket { 1 } else { UPPER_STEM_HEIGHT.max(UPPER_BRANCH_LENGTH) + 2 };
+    if pos.y < 2 || pos.y + trunk_top + crown_clearance > 255 {
       return Err(UndoError);
     }
 
@@ -29,13 +32,13 @@ impl Placer for JungleTreeV3 {
       .then(|| *rng.choose(&["white", "pink", "red", "orange"]));
     let up = Pos::new(0, 1, 0);
     let log = block![log[variant = "jungle", axis = "y"]];
-    let trunk_height = UPPER_SPLIT_Y + 1;
+    let trunk_height = trunk_top + 1;
     let margin = (trunk_height + 4) / 5;
     let mut candidates = Vec::new();
     for start in margin..trunk_height - margin {
       for length in 2..=3 {
         let end = start + length - 1;
-        if end < trunk_height - margin && (end < LOWER_BRANCH_Y - 1 || start > LOWER_BRANCH_Y) {
+        if end < trunk_height - margin && (end < branch_y - 1 || start > branch_y) {
           candidates.push((start, end));
         }
       }
@@ -85,7 +88,7 @@ impl Placer for JungleTreeV3 {
         } else if !self.ground.contains(support) {
           return Err(UndoError);
         }
-        for y in 0..=UPPER_SPLIT_Y {
+        for y in 0..=trunk_top {
           if !notches.iter().any(|&(nx, nz, (start, end))| nx == x && nz == z && (start..=end).contains(&y)) {
             logs.push((base + up * y + lean_at(y), log));
           }
@@ -105,72 +108,85 @@ impl Placer for JungleTreeV3 {
       arms.swap(i, rng.range(0..=i as i32) as usize);
     }
 
-    let lower_count = match rng.range(0..8) {
-      0 => 1,
-      1 => 3,
-      _ => 2,
-    };
     let mut crowns = Vec::new();
-    for &(edge, forward) in &arms[..lower_count] {
-      let first = pos + edge + up * LOWER_BRANCH_Y + forward;
-      let tip = first + forward + up;
-      logs.extend([(lean_pos(first), log), (lean_pos(tip), log)]);
-      crowns.push((tip, forward));
-    }
-
-    // Add a second, lower arm on each side of the trunk. Starting from the
-    // other trunk column keeps these diagonal arms separate from the normal
-    // lower arms when they happen to point in the same direction.
-    for &(edge, forward) in &arms {
-      let alternate_edge = if forward.x != 0 {
-        Pos::new(edge.x, 0, 1 - edge.z)
-      } else {
-        Pos::new(1 - edge.x, 0, edge.z)
-      };
-      let start = pos + alternate_edge + up * (LOWER_BRANCH_Y - 1);
-      let first = start + forward + up;
-      let tip = first + forward + up;
-      logs.extend([(lean_pos(first), log), (lean_pos(tip), log)]);
-      crowns.push((tip, forward));
-    }
-
     let mut upper_tips = Vec::with_capacity(5);
-    for (edge, forward) in arms {
-      let column = rng.range(0..2);
-      let edge = if forward.x != 0 {
-        Pos::new(edge.x, 0, column)
-      } else {
-        Pos::new(column, 0, edge.z)
+    if self.thicket {
+      let branch_count = rng.range(0..=2) as usize;
+      for &(edge, forward) in &arms[..branch_count] {
+        let branch = pos + edge + up * branch_y;
+        let length = rng.range(1..=2);
+        for distance in 1..=length {
+          logs.push((lean_pos(branch + forward * distance), log));
+        }
+        crowns.push((branch + forward * length, forward));
+      }
+    } else {
+      let lower_count = match rng.range(0..8) {
+        0 => 1,
+        1 => 3,
+        _ => 2,
       };
-      let start = pos + edge + up * UPPER_SPLIT_Y;
-      for step in 1..=UPPER_BRANCH_LENGTH {
-        let corner = start + forward * step + up * (step - 1);
-        let lower = lean_pos(corner);
-        let higher = lean_pos(corner + up);
-        logs.extend([(lower, log), (higher, log)]);
-        if lower.x != higher.x || lower.z != higher.z {
-          logs.push((lower + up, log));
-          if lower.x != higher.x && lower.z != higher.z {
-            logs.push((Pos::new(higher.x, higher.y, lower.z), log));
+      for &(edge, forward) in &arms[..lower_count] {
+        let first = pos + edge + up * LOWER_BRANCH_Y + forward;
+        let tip = first + forward + up;
+        logs.extend([(lean_pos(first), log), (lean_pos(tip), log)]);
+        crowns.push((tip, forward));
+      }
+
+      // Add a second, lower arm on each side of the trunk. Starting from the
+      // other trunk column keeps these diagonal arms separate from the normal
+      // lower arms when they happen to point in the same direction.
+      for &(edge, forward) in &arms {
+        let alternate_edge = if forward.x != 0 {
+          Pos::new(edge.x, 0, 1 - edge.z)
+        } else {
+          Pos::new(1 - edge.x, 0, edge.z)
+        };
+        let start = pos + alternate_edge + up * (LOWER_BRANCH_Y - 1);
+        let first = start + forward + up;
+        let tip = first + forward + up;
+        logs.extend([(lean_pos(first), log), (lean_pos(tip), log)]);
+        crowns.push((tip, forward));
+      }
+
+      for (edge, forward) in arms {
+        let column = rng.range(0..2);
+        let edge = if forward.x != 0 {
+          Pos::new(edge.x, 0, column)
+        } else {
+          Pos::new(column, 0, edge.z)
+        };
+        let start = pos + edge + up * UPPER_SPLIT_Y;
+        for step in 1..=UPPER_BRANCH_LENGTH {
+          let corner = start + forward * step + up * (step - 1);
+          let lower = lean_pos(corner);
+          let higher = lean_pos(corner + up);
+          logs.extend([(lower, log), (higher, log)]);
+          if lower.x != higher.x || lower.z != higher.z {
+            logs.push((lower + up, log));
+            if lower.x != higher.x && lower.z != higher.z {
+              logs.push((Pos::new(higher.x, higher.y, lower.z), log));
+            }
           }
         }
+        upper_tips.push(start + (forward + up) * UPPER_BRANCH_LENGTH);
       }
-      upper_tips.push(start + (forward + up) * UPPER_BRANCH_LENGTH);
-    }
-    for y in 1..=UPPER_STEM_HEIGHT {
-      let height = UPPER_SPLIT_Y + y;
-      let previous = lean_at(height - 1);
-      let current = lean_at(height);
-      if previous != current {
-        logs.push((pos + previous + up * height, log));
-        if previous.x != current.x && previous.z != current.z {
-          logs.push((pos + Pos::new(current.x, height, previous.z), log));
+      for y in 1..=UPPER_STEM_HEIGHT {
+        let height = UPPER_SPLIT_Y + y;
+        let previous = lean_at(height - 1);
+        let current = lean_at(height);
+        if previous != current {
+          logs.push((pos + previous + up * height, log));
+          if previous.x != current.x && previous.z != current.z {
+            logs.push((pos + Pos::new(current.x, height, previous.z), log));
+          }
         }
+        logs.push((pos + current + up * height, log));
       }
-      logs.push((pos + current + up * height, log));
+      let top = UPPER_SPLIT_Y + UPPER_STEM_HEIGHT;
+      upper_tips.push(pos + up * top);
+
     }
-    let top = UPPER_SPLIT_Y + UPPER_STEM_HEIGHT;
-    upper_tips.push(pos + up * top);
 
     if logs.iter().any(|&(p, _)| world.get(p) != BlockState::AIR) {
       return Err(UndoError);
@@ -180,7 +196,7 @@ impl Placer for JungleTreeV3 {
     }
     let mut lower_logs: Vec<_> = logs.into_iter().map(|(p, _)| p).collect();
     place_roots(world, rng, pos, log, &self.ground, &mut lower_logs);
-    for step in 1..=UPPER_SPLIT_Y {
+    for step in 1..=trunk_top {
       let lower = lean_at(step - 1);
       let upper = lean_at(step);
       if lower == upper {
@@ -208,7 +224,7 @@ impl Placer for JungleTreeV3 {
           let y = height + direction * length;
           let relative = column - lean_at(y);
           let extension = pos + up * y + column;
-          if !(0..=UPPER_SPLIT_Y).contains(&y)
+          if !(0..=trunk_top).contains(&y)
             || ((0..=1).contains(&relative.x) && (0..=1).contains(&relative.z))
             || world.get(extension) != BlockState::AIR
           {
@@ -223,7 +239,11 @@ impl Placer for JungleTreeV3 {
     for (tip, forward) in crowns {
       place_lower_crown(world, rng, tip, forward, &mut lower_rims, lean_pos);
     }
-    let mut vine_anchors = place_upper_crowns(world, rng, &upper_tips, lean_pos);
+    let mut vine_anchors = if self.thicket {
+      place_thicket_canopy(world, pos, trunk_top, lean_pos)
+    } else {
+      place_upper_crowns(world, rng, &upper_tips, lean_pos)
+    };
     let upper_count = vine_anchors.len() as i32;
     let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
     for mut anchor in lower_rims {
@@ -268,14 +288,14 @@ impl Placer for JungleTreeV3 {
       let edge_lane = rng.range(0..=1);
       let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
       vine.set_prop(attachment, true);
-      for y in 2..=UPPER_SPLIT_Y {
+      for y in 2..=trunk_top {
         for lane in 0..=1 {
           let support = lean_pos(pos + edge + along * lane + up * y);
           let target = support + outward;
           if world.get(support) != log || world.get(target) != BlockState::AIR {
             continue;
           }
-          if y >= LOWER_BRANCH_Y && !crate::placer::wood_clearance::is_wood_log(world.get(target - up))
+          if y >= branch_y && !crate::placer::wood_clearance::is_wood_log(world.get(target - up))
             && rng.range(0..28) == 0
           {
             let mut cocoa = block![cocoa[age = 0, facing = "north"]];
@@ -632,6 +652,34 @@ fn place_tendril_log(world: &mut PartialWorld, rng: &mut Rng, pos: Pos, covered_
     }
   }
   world.set(pos, log);
+}
+
+fn place_thicket_canopy(
+  world: &mut PartialWorld, pos: Pos, trunk_top: i32, lean_pos: impl Fn(Pos) -> Pos,
+) -> Vec<Pos> {
+  let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
+  let mut rims = Vec::new();
+  for (y, reach) in [(trunk_top - 1, 4), (trunk_top, 3), (trunk_top + 1, 2)] {
+    for x in -reach..=reach + 1 {
+      for z in -reach..=reach + 1 {
+        // Bevel the corners around the central 2×2, leaving two blocks
+        // along the middle of each outer edge.
+        let distance = |coordinate: i32| (-coordinate).max(coordinate - 1);
+        let from_center = distance(x) + distance(z);
+        if from_center > reach {
+          continue;
+        }
+        let leaf = lean_pos(pos + Pos::new(x, y, z));
+        if world.get(leaf) == BlockState::AIR {
+          world.set(leaf, leaves);
+          if y == trunk_top - 1 && from_center == reach {
+            rims.push(leaf);
+          }
+        }
+      }
+    }
+  }
+  rims
 }
 
 fn place_upper_crowns(world: &mut PartialWorld, rng: &mut Rng, tips: &[Pos], lean_pos: impl Fn(Pos) -> Pos) -> Vec<Pos> {

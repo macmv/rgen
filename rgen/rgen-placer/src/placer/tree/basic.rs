@@ -37,6 +37,69 @@ impl Placer for BasicTree {
   }
 }
 
+pub struct BasicJungleTree {
+  pub place_above: BlockFilter,
+  pub avg_per_chunk: f64,
+}
+
+impl Placer for BasicJungleTree {
+  fn radius(&self) -> u8 { 2 }
+  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let height = rng.range(7..=11);
+    if pos.y <= 1 || pos.y + height + 1 >= 255
+      || (0..height).any(|y| world.get(pos + Pos::new(0, y, 0)) != block![air])
+    {
+      return Err(UndoError);
+    }
+    let top = pos + Pos::new(0, height - 1, 0);
+    let mut top_leaves = Vec::new();
+    BasicTree {
+      place_above: self.place_above.clone(),
+      trunk: block![log[variant = "jungle", axis = "y"]],
+      leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+      avg_per_chunk: self.avg_per_chunk,
+      trunk_height: height..=height,
+    }.place_tree(world, rng, pos, |leaf| {
+      if leaf.y == top.y {
+        top_leaves.push(leaf);
+      }
+    })?;
+
+    let mut sides = [
+      (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
+      (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+    ];
+    rng.shuffle(&mut sides);
+    if rng.range(0..10) == 0 {
+      for &(offset, facing) in &sides {
+        let target = top + offset;
+        if world.get(target) == block![air] || top_leaves.contains(&target) {
+          let mut cocoa = block![cocoa[age = 0, facing = "north"]];
+          cocoa.set_prop("age", rng.range(0..=2));
+          cocoa.set_prop("facing", facing);
+          world.set(target, cocoa);
+          break;
+        }
+      }
+    }
+    for &(offset, attachment) in sides.iter().take(rng.range(1..=3) as usize) {
+      let length = rng.range(3..=5).min(height - 3);
+      let start = rng.range(1..=height - 2 - length);
+      let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+      vine.set_prop(attachment, true);
+      for y in start..start + length {
+        let target = pos + offset + Pos::new(0, y, 0);
+        if world.get(target) == block![air] {
+          world.set(target, vine);
+        }
+      }
+    }
+    Ok(())
+  }
+}
+
 pub struct OakTreeWithLitter(pub BasicTree);
 
 impl Placer for OakTreeWithLitter {

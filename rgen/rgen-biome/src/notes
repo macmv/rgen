@@ -836,5 +836,61 @@ ok so layer 2 center should now look like this
  l
 l l
  l
-in the center add a leaf now onto layer 3
+in the center add a leaf 
 
+now onto layer 3
+
+Legend: W = White, B = Black, P = Pink, C = Cyan, O = Orange, G = Lime Green, R = Red
+Rows run top to bottom; columns left to right. Purple borders excluded.
+
+pink,cyan,orange, and lime should be leaves while red on layer 2 and 3 is leaves, these 3 combine tables shoul dbe roated by random using the red as the center point
+
+Layer 2 (14 columns x 8 rows)
+B W B W B W B R B W B W B W
+W B W B W B W B W B W B W B
+B W B W B W B W B W B W B W
+W B O B W B W B W B W B W B
+O O O W B W B W B W B W B W
+W O W B W B W B W B W B W B
+B W B W B W B W B W B W G W
+W B W B W B W B W B W B G G
+
+Layer 3 (13 columns x 14 rows)
+W P P B W B W B W B W B W
+P P B W B W B W B W B W C
+W P W B W B W B W B W C C
+B W B W B W B W B W B C B
+W B W B W B W B W B W B W
+B W B W B W C C B W B W B
+W B W B P P C B W B W B W
+B W B W B R B W B W B W B
+W B W B O G G B W B W B W
+O W B W B W G G B W B W B
+O O O B W B W B W B W B W
+B W B W B W B W B G B W B
+W B W B W B W B G G G G W
+B W B W B W B W G W G W B
+
+Layer 4 (12 columns x 11 rows)
+W P P B W B W B W B C B
+P P P W P W B W C W C C
+W B P P W B W B C C C C
+B P B P P W B C C W C W
+W B W B P P W B C B W B
+B W O O B R B W B W B W
+W B W O O B W B W B W B
+B W O O B W B G B G B W
+W B O O O B G G G B W B
+B W B O B W B W G G G W
+W B W B W B W B G B W B
+
+
+thicket tree:
+are nearly same as v3 trees in many ways the only difference is their trunk and leaves, the trunk is still 2x2 but it only goes up abou 11-14 blocks 
+the canopy is a 10x10 around the second to top layer of the 2x2 trunk with no corners and a 2 long side in the middle on every edge
+above that around the top layer of the 2x2 trunk is an 8x8 box with no corners and a 2 long side in the middle on every edge
+then a 6x6 box with a 2 long side in the middle on every edge
+
+the sides of the trunks there should be splotches of vanilla vines on the sides 
+
+the sides of the tree can have small branches to small canopys in the middle of the trunk near the top
