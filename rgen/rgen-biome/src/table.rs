@@ -294,6 +294,94 @@ biome_categories!(
       b!(45, flooded_savanna),
     ];
 
+    // Row order: Dark Oak, Cedar Woodland, Mossy Woodland, Fungal Woodland.
+    let (GeographicType::Standard, ClimateType::WetTemperate) = &[
+      b!(45, dark_oak_forest),
+      b!(20, wet_cedar_woodland),
+      b!(33, mossy_woodland),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::River, ClimateType::WetTemperate) = &[
+      b!(45, dark_oak_forest),
+      b!(20, wet_cedar_woodland),
+      b!(33, mossy_woodland),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::Canyon, ClimateType::WetTemperate) = &[
+      b!(45, dark_oak_forest),
+      b!(20, wet_cedar_woodland),
+      b!(33, mossy_woodland),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::Hills, ClimateType::WetTemperate) = &[
+      b!(45, dark_oak_forest),
+      b!(20, wet_cedar_woodland),
+      b!(33, mossy_woodland),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::Mountains, ClimateType::WetTemperate) = &[
+      b!(45, montane_mountain),
+      b!(20, wet_cedar_mountain),
+      b!(33, montane_mountain),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::Beach, ClimateType::WetTemperate) = &[
+      b!(45, driftwood_coast),
+      b!(20, driftwood_coast),
+      b!(33, driftwood_coast),
+      b!(2, fungal_growth),
+    ];
+    let (GeographicType::Delta, ClimateType::WetTemperate) = &[
+      b!(45, swamp),
+      b!(20, cedar_swamp),
+      b!(33, swamp),
+      b!(2, fungal_growth),
+    ];
+
+    // Row order: Monsoon Forest, Monsoon Parkland, Bamboo Woodland, Grassland.
+    let (GeographicType::Standard, ClimateType::Monsoon) = &[
+      b!(45, monsoon_forest),
+      b!(30, monsoon_parkland),
+      b!(15, mixed_bamboo_woodland),
+      b!(10, elephant_grassland),
+    ];
+    let (GeographicType::River, ClimateType::Monsoon) = &[
+      b!(45, monsoon_forest),
+      b!(30, monsoon_forest),
+      b!(15, mixed_bamboo_woodland),
+      b!(10, monsoon_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::Monsoon) = &[
+      b!(45, monsoon_forest),
+      b!(30, monsoon_parkland),
+      b!(15, mixed_bamboo_woodland),
+      b!(10, elephant_grassland),
+    ];
+    let (GeographicType::Hills, ClimateType::Monsoon) = &[
+      b!(45, monsoon_forest),
+      b!(30, monsoon_parkland),
+      b!(15, mixed_bamboo_woodland),
+      b!(10, elephant_grassland),
+    ];
+    let (GeographicType::Mountains, ClimateType::Monsoon) = &[
+      b!(45, grassy_highlands),
+      b!(30, grassy_highlands),
+      b!(15, montane_forest),
+      b!(10, grassy_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::Monsoon) = &[
+      b!(45, monsoon_coast),
+      b!(30, monsoon_coast),
+      b!(15, monsoon_coast),
+      b!(10, monsoon_coast),
+    ];
+    let (GeographicType::Delta, ClimateType::Monsoon) = &[
+      b!(45, mangrove_swamp),
+      b!(30, floodplain),
+      b!(15, mangrove_swamp),
+      b!(10, floodplain),
+    ];
+
     // Row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest.
     let (GeographicType::Standard, ClimateType::Tropical) = &[
       b!(30, rainforest),

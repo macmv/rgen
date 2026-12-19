@@ -28,6 +28,11 @@ pub use jungle::*;
 mod dry_temperate;
 pub use dry_temperate::*;
 
+mod monsoon;
+pub use monsoon::*;
+mod wet_temperate;
+pub use wet_temperate::*;
+
 mod temperate;
 pub use temperate::*;
 mod sub_arctic;
