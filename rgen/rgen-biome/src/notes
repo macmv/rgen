@@ -706,3 +706,135 @@ rare bilberry and sweet berry plants
 very very rare splotches of forget me nots
 
 river banks have lots of mixes of  gravel, stone, andestite and cobble, as does the river bed bottoms
+
+
+
+ok lets add some rules
+
+the base of the tree is 0 this is where the tree first starts
+
+lets call the sides a,b,c,d
+
+ aa
+b  c
+b  c
+ dd
+
+see thsi sorunds the trunk these cna also be called a1 a2 b1 and b2 etc.
+
+these are the direct sides
+
+at 0 we check if the direct side is against the trunk, it might not be if there is day a didrt block beachse the tree is on a hill
+
+if the direct side is not surface:
+  look below if there is not a surface for more than 3 blocks down go down 3 logs and stop (set the start score to -1 else set it to 0), then build up between 2-3 if its brother has the same height do a different up height ie, a1 is 3 a2 must be 2
+else:
+  start an imaginary siding count, chose a value between 2 and 3 and go up and if there is any not surface along this place a log, the first time there is a not a spot to place a log set that to the start point if its never found set the start score to -99
+
+ok now the corneres aka the x below
+xaax
+b  c
+b  c
+xddx
+
+they should start at the start point avg of there neighboring corners do a piece bewteen d and c would use the avg of d1 start and c2 start if either is -99 just use the one with a real value and if both have -99 just dont place a corner
+then look below 1 if its air place a log and if repeate 1 more time, going up place just 1 more log
+
+now the root tendrals
+
+starting from each start point and the avearges of the conrers along each side choose 2 points to start the tenderals, for now have them just be blue concrete 
+
+
+tendrals have forwar growth which they have 3 points for and downward growth which can only happen at a max of 5 per forward forwared can incude diagonal
+so starting at s the tendral checks down if its air down for 6 the tendarl grows down 5 and just ends there, if its stopped along the way by a surface it then grows out forward in either sthrihght (80) left diagnal (10) or right diagnal (10) then repates this cycle over
+
+were going to redo the leaf top
+
+atop the trunk add a 3x3 of leaves, them a sigle center leaf above that
+
+
+palm leaf top here is the plan i want to redo its
+
+ok the trunk is top needs to be 2 tall at least
+think of the tail be the back of the tree in the form of the trunk
+on the first layer of the trunk 0 be leaf left and right
+lxl x= trunk l = leaf
+layer 1
+a 3x3 of leaves around the trunk
+ok now layer 2 we will have 4 different variant leaf styles we will rotate wich type starts on which side so think of them as fan blades going 1-4 just roated around as needed
+
+ s
+s s
+ s
+the s are the starting points 
+
+Type 1: 
+hanging off a start point have a plus
+top down view with s as the other start points and the p as the first layer 2 plus
+ s
+s s
+ p
+ppp 
+ p
+
+then go down 1 and go out with another over lapping plus
+see a side view
+
+lll
+  lll
+then below this down 1 and to the right is a 4 long arm with some small side pieces
+see this as a top down view
+ 2 1
+22*110
+ 2 10000
+    0 0
+2 is layer 2
+1= is layer 1
+0 is layer 0
+and * is on layer 2 and 1
+
+Type 2:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+   2
+   22
+  22
+  1*2
+ 11
+0&1
+ 00
+00
+
+type 3:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+  22
+   22
+  22
+   *2
+  11
+  011
+ 00
+  00
+
+type 4:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+   2
+  22
+   22
+   *
+  11
+   11 
+  00
+   0
+
+ok so layer 2 center should now look like this
+ l
+l l
+ l
+in the center add a leaf now onto layer 3
+

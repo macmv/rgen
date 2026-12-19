@@ -3,6 +3,67 @@ use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
 
+// Each frond faces positive Z before rotation. Spaces and start markers are empty.
+const FRONDS: &[&[&str]] = &[
+  &[" 2 1", "22*110", " 2 10000", "    0 0"],
+  &["   s", "  s s", "   2", "   22", "  22", "  1*2", " 11", "0&1", " 00", "00"],
+  &["   s", "  s s", "  22", "   22", "  22", "   *2", "  11", "  011", " 00", "  00"],
+  &["   s", "  s s", "   2", "  22", "   22", "   *", "  11", "   11", "  00", "   0"],
+];
+
+// The red marker aligns the independently sized tables on the trunk center.
+const UPPER_CROWN: &[&[&str]] = &[
+  &[
+    "BWBWBWBRBWBWBW",
+    "WBWBWBWBWBWBWB",
+    "BWBWBWBWBWBWBW",
+    "WBOBWBWBWBWBWB",
+    "OOOWBWBWBWBWBW",
+    "WOWBWBWBWBWBWB",
+    "BWBWBWBWBWBWGW",
+    "WBWBWBWBWBWBGG",
+  ],
+  &[
+    "WPPBWBWBWBWBW",
+    "PPBWBWBWBWBWC",
+    "WPWBWBWBWBWCC",
+    "BWBWBWBWBWBCB",
+    "WBWBWBWBWBWBW",
+    "BWBWBWCCBWBWB",
+    "WBWBPPCBWBWBW",
+    "BWBWBRBWBWBWB",
+    "WBWBOGGBWBWBW",
+    "OWBWBWGGBWBWB",
+    "OOOBWBWBWBWBW",
+    "BWBWBWBWBGBWB",
+    "WBWBWBWBGGGGW",
+    "BWBWBWBWGWGWB",
+  ],
+  &[
+    "WPPBWBWBWBCB",
+    "PPPWPWBWCWCC",
+    "WBPPWBWBCCCC",
+    "BPBPPWBCCWCW",
+    "WBWBPPWBCBWB",
+    "BWOOBRBWBWBW",
+    "WBWOOBWBWBWB",
+    "BWOOBWBGBGBW",
+    "WBOOOBGGGBWB",
+    "BWBOBWBWGGGW",
+    "WBWBWBWBGBWB",
+  ],
+];
+
+fn rotate_leaf(origin: Pos, x: i32, y: i32, z: i32, rotation: i32) -> Pos {
+  let (x, z) = match rotation.rem_euclid(4) {
+    0 => (x, z),
+    1 => (-z, x),
+    2 => (-x, -z),
+    _ => (z, -x),
+  };
+  origin + Pos::new(x, y, z)
+}
+
 pub struct PalmTree {
   pub place_above:   BlockFilter,
   pub trunk:         BlockState,
@@ -22,7 +83,7 @@ impl Default for PalmTree {
 }
 
 impl Placer for PalmTree {
-  fn radius(&self) -> u8 { 12 }
+  fn radius(&self) -> u8 { 14 }
 
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
@@ -41,13 +102,15 @@ impl Placer for PalmTree {
     let origin = pos;
     let mut trunk = Vec::new();
     let mut crown = Vec::new();
-    let sway_x = rng.range(-1.0..=1.0);
-    let sway_z = rng.range(-1.0..=1.0);
+    let sway_x: f64 = rng.range(-1.0..=1.0);
+    let sway_z: f64 = rng.range(-1.0..=1.0);
     let mut x = 0.0_f64;
     let mut z = 0.0_f64;
     for y in 0..height {
-      x += sway_x * (1.0 - y as f64 / height as f64);
-      z += sway_z * (1.0 - y as f64 / height as f64);
+      if y < height - 2 {
+        x += sway_x * (1.0 - y as f64 / height as f64);
+        z += sway_z * (1.0 - y as f64 / height as f64);
+      }
 
       trunk.push(pos);
       let next_x = origin.x + x.round() as i32;
@@ -63,35 +126,59 @@ impl Placer for PalmTree {
       pos.y += 1;
     }
 
-    // Leaves.
-    for i in 0..5_i32 {
-      let y_offset = if i <= 2 { i } else { 4 - i };
+    // Layer 0 is the lower of the two straight trunk blocks at the crown.
+    let crown_base = pos - Pos::new(0, 2, 0);
+    let across = if sway_x.abs() > sway_z.abs() { Pos::new(0, 0, 1) } else { Pos::new(1, 0, 0) };
+    crown.extend([crown_base + across, crown_base - across]);
+    for x in -1..=1 {
+      for z in -1..=1 {
+        if x != 0 || z != 0 {
+          crown.push(crown_base + Pos::new(x, 1, z));
+        }
+        crown.push(crown_base + Pos::new(x, 2, z));
+      }
+    }
+    crown.push(crown_base + Pos::new(0, 3, 0));
 
-      let chance = match i {
-        0 => 10,
-        1 => 9,
-        2 => 7,
-        3 => 5,
-        4 => 1,
-        _ => unreachable!(),
-      };
-
-      let radius = i + 1;
-      for x in -radius..=radius {
-        for z in -radius..=radius {
-          let dist = x.pow(2) + z.pow(2);
-
-          if dist > radius.pow(2) - 4 && dist <= radius.pow(2) + 3 && rng.range(0..=10) < chance {
-            crown.push(pos + Pos::new(x, y_offset, z));
+    let fan_rotation = rng.range(0..4);
+    for (kind, rows) in FRONDS.iter().enumerate() {
+      let rotation = fan_rotation + kind as i32;
+      let (center_x, center_z) = if kind == 0 { (2, -1) } else { (3, 1) };
+      if kind == 0 {
+        for (layer, center) in [(2, 2), (1, 4)] {
+          for (x, z) in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] {
+            crown.push(rotate_leaf(crown_base, x, layer, center + z, rotation));
+          }
+        }
+      }
+      for (row, cells) in rows.iter().enumerate() {
+        for (col, cell) in cells.bytes().enumerate() {
+          let layers: &[i32] = match cell {
+            b'0' => &[0],
+            b'1' => &[1],
+            b'2' => &[2],
+            b'*' => &[1, 2],
+            b'&' => &[0, 1],
+            _ => continue,
+          };
+          for &y in layers {
+            crown.push(rotate_leaf(crown_base, col as i32 - center_x, y, row as i32 - center_z, rotation));
           }
         }
       }
     }
 
-    // Add a couple more leaves down the trunk.
-    for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-      for i in 1..rng.range(1..=3) {
-        crown.push(pos + Pos::new(dx, -i, dz));
+    let upper_rotation = rng.range(0..4);
+    for (layer, rows) in UPPER_CROWN.iter().enumerate() {
+      let (center_x, center_z) = [(7, 0), (5, 7), (5, 5)][layer];
+      for (row, cells) in rows.iter().enumerate() {
+        for (col, cell) in cells.bytes().enumerate() {
+          if matches!(cell, b'P' | b'C' | b'O' | b'G' | b'R') {
+            crown.push(rotate_leaf(
+              crown_base, col as i32 - center_x, layer as i32 + 2, row as i32 - center_z, upper_rotation,
+            ));
+          }
+        }
       }
     }
 

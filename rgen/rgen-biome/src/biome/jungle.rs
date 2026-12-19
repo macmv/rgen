@@ -55,12 +55,12 @@ fn plant_patches(g: &mut BiomeBuilder, plants: &[(BlockState, f64)], riverbank: 
   }
 }
 
-fn creeping_jungle_bushes(g: &mut BiomeBuilder) {
+fn creeping_jungle_bushes(g: &mut BiomeBuilder, avg_per_chunk: f64) {
   g.place("Creeping jungle leaves", PlacerStage::Tree, placer::CreepingLeaves {
     arm_length: 3,
     place_above: [block![grass], block![dirt], block![gravel], block![rgen:mud]].into(),
     leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
-    avg_per_chunk: 2.0,
+    avg_per_chunk,
   });
 }
 
@@ -85,7 +85,7 @@ pub fn rainforest(g: &mut BiomeBuilder) {
     avg_per_chunk: 1.8,
     ..Default::default()
   });
-  creeping_jungle_bushes(g);
+  creeping_jungle_bushes(g, 2.0);
   plant_patches(g, &[
     (block![rgen:bromeliads], COMMON),
     (block![rgen:orchidaceae], COMMON),
@@ -108,16 +108,54 @@ pub fn rainforest(g: &mut BiomeBuilder) {
 
 pub fn jungle_thicket(g: &mut BiomeBuilder) {
   build_jungle_base(g, biome![jungle], 0.8, vec![]);
+  let log = block![log[variant = "jungle", axis = "y"]];
+  let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
+  let ground = rgen_base::BlockFilter::from([block![grass], block![dirt]]);
+  g.place("Jungle Thicket basic jungle trees", PlacerStage::Tree, placer::BasicTree {
+    place_above: ground.clone(),
+    trunk: log,
+    leaves,
+    avg_per_chunk: 2.0,
+    trunk_height: 4..=7,
+  });
+  g.place("Jungle Thicket basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
+    place_above: ground.clone(),
+    ground: ground.clone(),
+    trunk: log,
+    leaves,
+    avg_per_chunk: 3.0,
+    ..Default::default()
+  });
+  g.place("Jungle Thicket tall jungle bushes", PlacerStage::Tree, placer::TallBush {
+    plantable: ground.clone(),
+    ground,
+    plants: [block![tallgrass], block![double_plant]].into(),
+    log,
+    leaves,
+    allow_water_under_leaves: false,
+    avg_per_chunk: 3.0,
+  });
+  creeping_jungle_bushes(g, 3.0);
   plant_patches(g, &[
     (block![rgen:jungle_bush], SEMI_COMMON),
     (block![rgen:ficus_elastica], VERY_COMMON),
-    (block![rgen:heliconia], VERY_COMMON),
-    (block![rgen:pink_heart], VERY_COMMON),
-    (block![rgen:torch_ginger], SEMI_COMMON),
-    (block![rgen:bird_of_paradise], SEMI_COMMON),
-    (block![rgen:passion_flower], SEMI_COMMON),
-    (block![rgen:yellow_jungle_rose], RARE),
+    (block![rgen:heliconia], VERY_COMMON / 3.0),
+    (block![rgen:pink_heart], VERY_COMMON / 3.0),
+    (block![rgen:torch_ginger], SEMI_COMMON / 3.0),
+    (block![rgen:bird_of_paradise], SEMI_COMMON / 3.0),
+    (block![rgen:passion_flower], SEMI_COMMON / 3.0),
+    (block![rgen:yellow_jungle_rose], RARE / 3.0),
+    (block![tallgrass[type = "tall_grass"]], 3.0),
+    (block![tallgrass[type = "fern"]], 3.0),
   ], false);
+  g.place_icing(icing_placer::DoubleClumps {
+    place_above: [block![grass], block![dirt], block![rgen:covered_jungle_log]].into(),
+    lower: block![double_plant[variant = "double_fern", half = "lower"]],
+    upper: block![double_plant[half = "upper"]],
+    radius: 4..=7,
+    attempts: 28,
+    avg_per_chunk: 1.6,
+  });
 }
 
 pub fn bamboo_forest(g: &mut BiomeBuilder) {
@@ -222,7 +260,7 @@ pub fn river_jungle(g: &mut BiomeBuilder) {
       avg_per_chunk: 1.1,
     });
   }
-  creeping_jungle_bushes(g);
+  creeping_jungle_bushes(g, 2.0);
   plant_patches(g, &[
     (block![rgen:jungle_bush], COMMON),
     (block![rgen:heliconia], COMMON),
