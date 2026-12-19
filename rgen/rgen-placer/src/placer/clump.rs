@@ -43,6 +43,7 @@ pub struct LeafClumps {
 
 /// Four short, downward-growing leaf arms rooted around a center leaf.
 pub struct CreepingLeaves {
+  pub over_water: bool,
   /// Maximum outward steps per arm, including the first leaf.
   pub arm_length: u8,
   pub place_above: BlockFilter,
@@ -346,10 +347,10 @@ impl Placer for CreepingLeaves {
 
     // The center has no single arm to terminate, but it follows the same
     // dangling-leaf rule as every leaf placed by the arms.
-    creeping_leaf_place(world, pos, self.leaves);
+    creeping_leaf_place(world, pos, self.leaves, self.over_water);
     let above_heart = pos + Pos::new(0, 1, 0);
     if world.get(above_heart) == block![air] {
-      creeping_leaf_place(world, above_heart, self.leaves);
+      creeping_leaf_place(world, above_heart, self.leaves, self.over_water);
     }
     let directions = [
       Pos::new(0, 0, -1),
@@ -363,7 +364,7 @@ impl Placer for CreepingLeaves {
       if world.get(first) != block![air] {
         continue;
       }
-      if creeping_leaf_place(world, first, self.leaves) {
+      if creeping_leaf_place(world, first, self.leaves, self.over_water) {
         continue;
       }
       let side = Pos::new(-direction.z, 0, direction.x);
@@ -371,8 +372,14 @@ impl Placer for CreepingLeaves {
 
       for _ in 1..self.arm_length {
         let down_forward = tip + direction + Pos::new(0, -1, 0);
+        if world.get(down_forward).block_kind() == block![water].block {
+          if self.over_water {
+            creeping_leaf_place(world, tip + direction, self.leaves, true);
+          }
+          break;
+        }
         if world.get(down_forward) == block![air] {
-          if creeping_leaf_place(world, down_forward, self.leaves) {
+          if creeping_leaf_place(world, down_forward, self.leaves, self.over_water) {
             break;
           }
           tip = down_forward;
@@ -388,7 +395,7 @@ impl Placer for CreepingLeaves {
           .collect();
         if !available.is_empty() {
           tip = *rng.choose(&available);
-          if creeping_leaf_place(world, tip, self.leaves) {
+          if creeping_leaf_place(world, tip, self.leaves, self.over_water) {
             break;
           }
           continue;
@@ -400,7 +407,7 @@ impl Placer for CreepingLeaves {
           .collect();
         if !available.is_empty() {
           let end = *rng.choose(&available);
-          creeping_leaf_place(world, end, self.leaves);
+          creeping_leaf_place(world, end, self.leaves, self.over_water);
         }
         break;
       }
@@ -410,16 +417,23 @@ impl Placer for CreepingLeaves {
   }
 }
 
-/// Place a leaf and return true when it also had to grow a hanging leaf,
-/// which ends the current arm immediately.
-fn creeping_leaf_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState) -> bool {
+/// End the arm at water or after placing its hanging leaf.
+fn creeping_leaf_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState, over_water: bool) -> bool {
   if world.get(pos) != block![air] {
     return false;
   }
-  world.set(pos, leaves);
   let below = pos + Pos::new(0, -1, 0);
+  if world.get(below).block_kind() == block![water].block {
+    if over_water {
+      world.set(pos, leaves);
+    }
+    return true;
+  }
+  world.set(pos, leaves);
   if world.get(below) == block![air] {
-    world.set(below, leaves);
+    if world.get(below + Pos::new(0, -1, 0)).block_kind() != block![water].block {
+      world.set(below, leaves);
+    }
     return true;
   }
   false

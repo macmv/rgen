@@ -629,6 +629,7 @@ pub fn rocky_highlands(g: &mut BiomeBuilder) {
     scatter_needles: false,
   });
   g.place("Highlands creeping fir leaves", PlacerStage::Tree, placer::CreepingLeaves {
+    over_water: false,
     arm_length: 3,
     place_above: ground,
     leaves: block![rgen:leaves[variant = "fir", check_decay = false, decayable = false]],

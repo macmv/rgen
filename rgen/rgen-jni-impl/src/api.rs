@@ -108,17 +108,21 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_wait_1for_1log(
   mut env: JNIEnv,
   _class: JClass,
 ) -> jobject {
-  match crate::logger::poll() {
-    Some(log) => {
-      let jmessage = env.new_string(log.message).unwrap();
-      let obj = env.new_object("net/macmv/rgen/rust/OwnedLog", "()V", &[]).unwrap();
-
-      env.set_field(&obj, "level", "B", (log.level as i8).into()).unwrap();
-      env.set_field(&obj, "message", "Ljava/lang/String;", (&jmessage).into()).unwrap();
-
-      obj.into_raw()
+  let Some(log) = crate::logger::poll() else { return std::ptr::null_mut() };
+  let result = (|| -> jni::errors::Result<jobject> {
+    let jmessage = env.new_string(log.message)?;
+    let obj = env.new_object("net/macmv/rgen/rust/OwnedLog", "()V", &[])?;
+    env.set_field(&obj, "level", "B", (log.level as i8).into())?;
+    env.set_field(&obj, "message", "Ljava/lang/String;", (&jmessage).into())?;
+    Ok(obj.into_raw())
+  })();
+  match result {
+    Ok(obj) => obj,
+    Err(jni::errors::Error::JavaException) => std::ptr::null_mut(),
+    Err(error) => {
+      let _ = env.throw_new("java/lang/IllegalStateException", error.to_string());
+      std::ptr::null_mut()
     }
-    None => std::ptr::null_mut(),
   }
 }
 

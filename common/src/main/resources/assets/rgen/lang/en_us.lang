@@ -225,3 +225,9 @@ tile.grass_covered_peat.name=Grass-Covered Peat
 item.dried_peat.name=Dried Peat
 
 tile.scorched_dirt.name=Scorched Dirt
+tile.hanging_vines.name=Hanging Vines
+tile.hanging_vines.none.name=Hanging Vines
+tile.hanging_vines.white.name=White Flowering Hanging Vines
+tile.hanging_vines.pink.name=Pink Flowering Hanging Vines
+tile.hanging_vines.red.name=Red Flowering Hanging Vines
+tile.hanging_vines.orange.name=Orange Flowering Hanging Vines

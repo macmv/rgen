@@ -91,4 +91,6 @@ ids! { Biome, biome
   River => minecraft:river,
   Mesa => minecraft:mesa,
   Desert => minecraft:desert,
+  JungleEdge => minecraft:jungle_edge,
+  JungleHills => minecraft:jungle_hills,
 }

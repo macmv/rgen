@@ -1,6 +1,34 @@
 {
   "variants": {
-    "type=bottom": {"model": "rgen:block/plants/hanging_vines/hanging_vines_ends"},
-    "type=standard": {"model": "rgen:block/plants/hanging_vines/hanging_vines"}
+    "flower=none,type=bottom": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines_ends"
+    },
+    "flower=none,type=standard": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines"
+    },
+    "flower=white,type=bottom": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines_ends"
+    },
+    "flower=white,type=standard": {
+      "model": "rgen:block/plants/hanging_vines/white_hanging_vines"
+    },
+    "flower=pink,type=bottom": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines_ends"
+    },
+    "flower=pink,type=standard": {
+      "model": "rgen:block/plants/hanging_vines/pink_hanging_vines"
+    },
+    "flower=red,type=bottom": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines_ends"
+    },
+    "flower=red,type=standard": {
+      "model": "rgen:block/plants/hanging_vines/red_hanging_vines"
+    },
+    "flower=orange,type=bottom": {
+      "model": "rgen:block/plants/hanging_vines/hanging_vines_ends"
+    },
+    "flower=orange,type=standard": {
+      "model": "rgen:block/plants/hanging_vines/orange_hanging_vines"
+    }
   }
 }

@@ -1,12 +1,8 @@
 {
   "variants": {
-    "has_leaves=true,placement=standard": { "model": "rgen:block/plants/bamboo/bamboo_leaves" },
-    "has_leaves=true,placement=x": { "model": "rgen:block/plants/bamboo/bamboo_leaves_x"},
-    "has_leaves=true,placement=z": { "model": "rgen:block/plants/bamboo/bamboo_leaves_z"},
-    "has_leaves=true,placement=xz": { "model": "rgen:block/plants/bamboo/bamboo_leaves_xz"},
-    "has_leaves=false,placement=standard": { "model": "rgen:block/plants/bamboo/bamboo"},
-    "has_leaves=false,placement=x": { "model": "rgen:block/plants/bamboo/bamboo_x"},
-    "has_leaves=false,placement=z": { "model": "rgen:block/plants/bamboo/bamboo_z"},
-    "has_leaves=false,placement=xz": { "model": "rgen:block/plants/bamboo/bamboo_xz"}
+    "has_leaves=false,large_leaves=false": {"model": "rgen:block/plants/bamboo/bamboo"},
+    "has_leaves=true,large_leaves=false": {"model": "rgen:block/plants/bamboo/bamboo_leaves"},
+    "has_leaves=false,large_leaves=true": {"model": "rgen:block/plants/bamboo/bamboo_large_leaves"},
+    "has_leaves=true,large_leaves=true": {"model": "rgen:block/plants/bamboo/bamboo_large_leaves"}
   }
 }

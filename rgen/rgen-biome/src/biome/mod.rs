@@ -23,6 +23,8 @@ pub use mediterranean::*;
 mod savanna;
 pub use savanna::*;
 
+mod jungle;
+pub use jungle::*;
 mod dry_temperate;
 pub use dry_temperate::*;
 

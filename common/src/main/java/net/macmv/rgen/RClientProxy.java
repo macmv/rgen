@@ -79,6 +79,8 @@ public class RClientProxy extends RCommonProxy {
       }
     };
     ItemColors itemColors = Minecraft.getMinecraft().getItemColors();
+    itemColors.registerItemColorHandler((stack, tintIndex) ->
+        tintIndex == 0 ? ColorizerFoliage.getFoliageColor(0.5D, 1.0D) : 0xFFFFFF, RItems.HANGING_VINES);
     itemColors.registerItemColorHandler(mangroveLeavesItemColor, RItems.LEAVES2);
 
     IItemColor coveredJungleLogItemColor = new IItemColor() {

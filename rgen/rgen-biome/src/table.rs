@@ -294,6 +294,51 @@ biome_categories!(
       b!(45, flooded_savanna),
     ];
 
+    // Row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest.
+    let (GeographicType::Standard, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::River, ClimateType::Tropical) = &[
+      b!(30, river_jungle),
+      b!(30, river_jungle),
+      b!(25, river_jungle),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Hills, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Mountains, ClimateType::Tropical) = &[
+      b!(30, cloud_forest),
+      b!(30, cloud_forest),
+      b!(25, cloud_forest),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Beach, ClimateType::Tropical) = &[
+      b!(30, tropical_beach),
+      b!(30, tropical_beach),
+      b!(25, tropical_beach),
+      b!(15, tropical_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::Tropical) = &[
+      b!(30, flooded_rainforest),
+      b!(30, mangrove_swamp),
+      b!(25, flooded_rainforest),
+      b!(15, flooded_rainforest),
+    ];
+    let (GeographicType::Ocean, ClimateType::Tropical) = &[b!(100, deep_jungle_ocean)];
+    let (GeographicType::MushroomIsland, ClimateType::Tropical) = &[b!(100, deep_jungle_mushroom_island)];
     // CoolTemperate groups, in the order of the design table.
     let (GeographicType::Standard, ClimateType::CoolTemperate) = &[
       b!(45, seasonal_woodland),

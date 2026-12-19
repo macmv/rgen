@@ -361,6 +361,7 @@ intern! { PropName, prop_name
   CheckDecay  => check_decay,
   Upper       => upper,
   Color       => color,
+  Flower      => flower,
   Conditional => conditional,
   Contents    => contents,
   Count       => count,

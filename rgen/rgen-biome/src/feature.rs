@@ -16,11 +16,11 @@ pub const VILLAGES: bool = false;
 pub const ACACIA_GRASS_PANTS: bool = true;
 
 /// Default climate for this branch when no world override is set.
-pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::SubArctic);
+pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::Tropical);
 
 /// Test the two completed climates in broad humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
-pub const MEDITERRANEAN_BADLANDS_MIX: bool = true;
+pub const MEDITERRANEAN_BADLANDS_MIX: bool = false;
 
 /// Override the entire world to be a single biome (the blank biome).
 /// In table.rs To change the biome, modify the biome_categories macro, and
@@ -32,7 +32,7 @@ pub const SUPERFLAT: bool = false;
 
 /// Select a group in a climate mix while retaining geography-specific variants.
 /// Use a biome group name such as `wooded_savanna`; set to None to use the mix.
-pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = None;
+pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = Some((ClimateType::Tropical, "bamboo_forest"));
 
 /// Optional single-biome override for testing, independent of climate mixes.
 pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;
