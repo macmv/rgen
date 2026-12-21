@@ -7,6 +7,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.MinecraftException;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.chunk.storage.IChunkLoader;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraft.world.storage.IPlayerFileData;
@@ -42,7 +43,11 @@ public class NoSaveHandler implements ISaveHandler {
 
   @Override
   public IChunkLoader getChunkLoader(WorldProvider provider) {
-    return new NoChunkLoader();
+    // `WorldServer.getChunkSaveLocation` casts the loader to `AnvilChunkLoader`, so this has to be
+    // one. The location is only ever reported, never read or written.
+    File dir = inner.getWorldDirectory();
+    String folder = provider.getSaveFolder();
+    return new NoChunkLoader(folder == null ? dir : new File(dir, folder));
   }
 
   @Override
@@ -90,14 +95,18 @@ public class NoSaveHandler implements ISaveHandler {
   }
 
   /** A chunk loader that has no chunks, and drops everything it is asked to save. */
-  public static class NoChunkLoader implements IChunkLoader {
+  public static class NoChunkLoader extends AnvilChunkLoader {
+    public NoChunkLoader(File location) {
+      super(location, null);
+    }
+
     @Override
-    public Chunk loadChunk(net.minecraft.world.World world, int x, int z) {
+    public Chunk loadChunk(net.minecraft.world.World world, int x, int z) throws java.io.IOException {
       return null;
     }
 
     @Override
-    public void saveChunk(net.minecraft.world.World world, Chunk chunk) {}
+    public void saveChunk(net.minecraft.world.World world, Chunk chunk) throws MinecraftException, java.io.IOException {}
 
     @Override
     public void saveExtraChunkData(net.minecraft.world.World world, Chunk chunk) {}
