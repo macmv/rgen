@@ -31,21 +31,20 @@ On MacOS, it'll look like this (I have the MultiMC app on my desktop):
 /Users/macmv/Desktop/MultiMC.app/Data/instances/1.12.2-rgen
 ```
 
-Now, take that path (make sure it ends in the instance name, not in `.minecraft`), and go back to
-the command line with the compiled project (where `cargo build` was run). Run the following command:
+Now build the dev jar. From the root of the project, run:
 ```
-./multimc.sh ~/.local/share/multimc/instances/1.12.2-rgen
+./gradlew build
 ```
+This builds the rust library as well, and the jar remembers where it is, so there is nothing to link
+up by hand (and nothing for MultiMC to clear). Copy `build/libs/rgen-1.0.jar` into the `mods` folder
+of the instance. The jar only works on the machine that built it. See `advanced_setup.md` for more.
 
-And this, finally, will hook up the rust library to the multimc instance. The `multimc.sh` command
-may spit out some errors, but they can be ignored.
+Now start the multimc instance. Make a new creative world called "1", give it the seed "1", and set
+the world type to "RGen". Open up the world, and assuming everything worked, you should be looking at
+the RGen terrain.
 
-Now that you have the rust library linked up, start the multimc instance. Make a new creative world
-called "1", give it the seed "1", and set the world type to "RGen". Open up the world, and assuming
-everything worked, you should be looking at the RGen terrain.
-
-Note that multimc will clear the attached library every time you start the instance. So, before
-starting the instance, the `./multimc.sh` script must be run again.
+If you change the rust code, rebuild the jar, or run `/reload` in game. To regenerate chunks that
+already exist, delete the `region` folder in the world's save directory.
 
 ## Troubleshooting
 
@@ -63,6 +62,7 @@ You didn't `cd` into the `rgen` directory before running `cargo build`.
 
 **Game crashes**
 ```
-no rgen_jni found in java.library.path
+This is a dev jar, and the library it was built against is gone
 ```
-MultiMC deleted the rust library, run the `multimc.sh` script again.
+The jar was built on another machine, or `rgen/target` was cleaned. Rebuild the jar with
+`./gradlew build`.

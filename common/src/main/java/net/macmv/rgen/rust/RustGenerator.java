@@ -17,9 +17,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.storage.RegionFileCache;
 import net.minecraft.world.storage.ISaveHandler;
-import net.minecraft.world.storage.ThreadedFileIOBase;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.relauncher.Side;
@@ -27,6 +25,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.registries.GameData;
 
 import java.io.File;
+
 
 public class RustGenerator {
   private static native void init_world(long seed, String world_dir);
@@ -158,7 +157,7 @@ public class RustGenerator {
 
   @SideOnly(Side.CLIENT)
   public static void reload() {
-    if (NativeLoader.isBundled()) {
+    if (!NativeLoader.isDev()) {
       Minecraft.getMinecraft().player.sendMessage(new TextComponentString(TextFormatting.RED + "Hot reload is only available in dev builds."));
       return;
     }
@@ -181,35 +180,15 @@ public class RustGenerator {
 
       System.out.println("[1]: Unloading all chunks.");
 
-      // Step 1: Lookup the region files.
+      // Step 1: Lookup the world name.
       WorldServer prevworld = server.getWorld(dimension);
-      File save = prevworld.getChunkSaveLocation();
-      String saveName = save.getName();
-      File region = new File(save, "region");
+      String saveName = prevworld.getChunkSaveLocation().getName();
 
-      // Step 2: Kill the world.
+      // Step 2: Kill the world. Nothing is persisted in dev (see `DevNoPersist`), so there are no
+      // region files to remove, and the new world generates every chunk from scratch.
       DimensionManager.setWorld(dimension, null, server);
 
-      // Step 2.5: The old world saves chunks on a background IO thread. If any of those saves are
-      // still pending, they will land after we delete the region files below, and recreate region
-      // files full of old terrain, which the new world then happily loads instead of generating.
-      // So, flush everything and wait for the IO thread to go idle before deleting anything.
-      prevworld.getChunkProvider().flushToDisk();
-      try {
-        ThreadedFileIOBase.getThreadedIOInstance().waitForFinish();
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-      }
-
-      // Step 3: Remove the actual region files.
-      System.out.println("Removing region files in " + region);
-      RegionFileCache.clearRegionFileReferences();
-      for (File f : region.listFiles()) {
-        System.out.println("deleting " + f);
-        f.delete();
-      }
-
-      // Step 4: Load the server world again.
+      // Step 3: Load the server world again.
       ISaveHandler saveHandler = server.getActiveAnvilConverter().getSaveLoader(saveName, true);
       WorldInfo info = saveHandler.loadWorldInfo();
       server.loadAllWorlds(server.getFolderName(), server.getWorldName(), info.getSeed(), info.getTerrainType(), info.getGeneratorOptions());
@@ -239,6 +218,13 @@ public class RustGenerator {
         minecraft.player.sendMessage(new TextComponentString(TextFormatting.YELLOW + "Regenerated world."));
       });
     }
+  }
+
+  /**
+   * Returns true if this is a release build, with the generator bundled in.
+   */
+  public static boolean isDev() {
+    return NativeLoader.isDev();
   }
 
   public static boolean isActive() {

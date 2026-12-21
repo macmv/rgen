@@ -7,11 +7,11 @@ import net.macmv.rgen.rust.NativeLoader;
 import net.macmv.rgen.rust.RustGenerator;
 import net.macmv.rgen.world.RGenWorldType;
 import net.minecraft.block.Block;
-import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.item.Item;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -47,6 +47,7 @@ public class RGen {
   @Mod.EventHandler
   public void preInit(FMLPreInitializationEvent e) {
     MinecraftForge.EVENT_BUS.register(this);
+    MinecraftForge.EVENT_BUS.register(new net.macmv.rgen.world.DevNoPersist());
 
     RGEN_WORLD_TYPE = new RGenWorldType();
 
@@ -141,7 +142,7 @@ public class RGen {
   @SideOnly(Side.CLIENT)
   @SubscribeEvent
   public static void on_pause_menu_init(GuiScreenEvent.InitGuiEvent.Post event) {
-    if (!(event.getGui() instanceof GuiIngameMenu) || NativeLoader.isBundled() || !RustGenerator.isActive()) {
+    if (!(event.getGui() instanceof GuiIngameMenu) || !NativeLoader.isDev() || !RustGenerator.isActive()) {
       return;
     }
 
