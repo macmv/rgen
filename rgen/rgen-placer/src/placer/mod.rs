@@ -1,23 +1,14 @@
 mod clump;
-mod complexplants;
-mod ice;
 mod log;
 mod rock;
 mod scatter;
-mod splatter;
-mod splotch;
 mod spread;
 mod tree;
-mod water;
+pub(crate) mod wood_clearance;
 
-pub use clump::{BushClumps, Clumps, GrassClumps};
-pub use complexplants::*;
-pub use ice::*;
-pub use log::LogAndStump;
-pub use rock::*;
-pub use scatter::Scatter;
-pub use splatter::Splatter;
-pub use splotch::Splotch;
+pub use clump::{Clumps, CreepingLeaves, DriedGrassClumps, GrassClumps, LeafClumps};
+pub use log::{BetterDriftwood, DeadSnag, DriftwoodSpecies, FallenLog, LogAndStump};
+pub use rock::MossBoulder;
+pub use scatter::{DoubleScatter, Scatter};
 pub use spread::Spread;
 pub use tree::*;
-pub use water::*;

@@ -17,7 +17,6 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.relauncher.Side;
@@ -31,10 +30,10 @@ public class RustGenerator {
   private static native void init_world(long seed, String world_dir);
   private static native void init();
   private static native int reload_generator(String world_dir);
-  private static native void build_chunk(char[] data, int x, int z);
-  private static native void build_biomes(byte[] data, int x, int z);
+  private static native void build_chunk(char[] data, short[] surfaces, int x, int z);
+  private static native void build_biomes(byte[] data, byte[] mountainBiomes, int x, int z);
   private static native void build_biomes_region(byte[] data, int cellX, int cellZ, int width, int height);
-  private static native String[] debug_info(int x, int y, int z);
+  private static native String[] debug_info(int x, int y, int z, int overlay);
   private static native String get_biome_name_at(int x, int y, int z);
   private static native byte get_biome_at(int x, int z);
   private static native OwnedLog wait_for_log();
@@ -180,23 +179,29 @@ public class RustGenerator {
 
       System.out.println("[1]: Unloading all chunks.");
 
-      // Step 1: Lookup the world name.
       WorldServer prevworld = server.getWorld(dimension);
-      String saveName = prevworld.getChunkSaveLocation().getName();
+      if (prevworld.playerEntities.isEmpty()) {
+        print_errors("Cannot reload without a player in the overworld.");
+        return;
+      }
+      EntityPlayerMP player = (EntityPlayerMP) prevworld.playerEntities.iterator().next();
+      WorldInfo info = prevworld.getWorldInfo();
 
-      // Step 2: Kill the world. Nothing is persisted in dev (see `DevNoPersist`), so there are no
-      // region files to remove, and the new world generates every chunk from scratch.
+      // Development chunks are not persisted. Recreate the world without
+      // touching region files and restore the old world if recreation fails.
       DimensionManager.setWorld(dimension, null, server);
-
-      // Step 3: Load the server world again.
-      ISaveHandler saveHandler = server.getActiveAnvilConverter().getSaveLoader(saveName, true);
-      WorldInfo info = saveHandler.loadWorldInfo();
-      server.loadAllWorlds(server.getFolderName(), server.getWorldName(), info.getSeed(), info.getTerrainType(), info.getGeneratorOptions());
+      try {
+        server.loadAllWorlds(server.getFolderName(), server.getWorldName(), info.getSeed(), info.getTerrainType(), info.getGeneratorOptions());
+      } catch (RuntimeException e) {
+        DimensionManager.setWorld(dimension, prevworld, server);
+        RGen.LOG.error("Could not recreate the world during reload", e);
+        print_errors("Could not recreate the world; restart Minecraft before retrying.");
+        return;
+      }
       WorldServer overworld = server.getWorld(dimension);
 
       // This updates all the other things (players, the player list, the player chunk map, etc)
       // to use the new world.
-      EntityPlayerMP player = (EntityPlayerMP) prevworld.playerEntities.iterator().next();
       prevworld.removeEntityDangerously(player);
       player.isDead = false; // removeEntityDangerously sets `isDead` to true.
       player.setWorld(overworld);
@@ -232,17 +237,20 @@ public class RustGenerator {
   }
 
   public static String[] getDebugInfo(int x, int y, int z) {
-    return debug_info(x, y, z);
+    return debug_info(x, y, z, 0);
+  }
+  public static String[] getDebugOverlay(int x, int y, int z) {
+    return debug_info(x, y, z, 1);
   }
   public static String getBiomeAt(int x, int y, int z) {
     return get_biome_name_at(x, y, z);
   }
 
-  public static void make_chunk(char[] data, int x, int z) {
-    build_chunk(data, x, z);
+  public static void make_chunk(char[] data, short[] surfaces, int x, int z) {
+    build_chunk(data, surfaces, x, z);
   }
-  public static void make_biomes(byte[] biomes, int x, int z) {
-    build_biomes(biomes, x, z);
+  public static void make_biomes(byte[] biomes, byte[] mountainBiomes, int x, int z) {
+    build_biomes(biomes, mountainBiomes, x, z);
   }
   public static void make_biomes_region_4x4(byte[] biomes, int cellX, int cellZ, int width, int height) {
     build_biomes_region(biomes, cellX, cellZ, width, height);

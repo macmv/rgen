@@ -1,0 +1,925 @@
+USE PR 61 and 62 for placer alocation 
+
+Chunk pass — parallel, before trees
+Regular decoration — can access neighboring chunks
+Icing — after neighboring trees finish 
+
+open plains:
+grass surface
+dirt subsurface
+savanna biome
+
+standard:
+clumps of dry grass (single + double)
+clumps of tall grass (single + double)
+
+rare corse dirt
+rare drybush placer (oak leaves and log)
+rare fallen logs
+
+river:
+all of standard (increase drybush placer)
+scattered yellow wildflower shrub
+scattered dandiolinon
+rare scattered oxeye daisy
+
+river bottom is sand with patches of gravel and clay with the beds going down about 2 to 3 blocks
+
+hills:
+same as standard
+
+moutnains:
+same as standard (no drybushes)
+
+small splotecs course dirt that can go down a few blocks into the ground
+splotcehs of gravel taht go down a few blocks into the ground
+
+
+lebanon cedar woodland:
+grass surface
+dirt subsurface
+taigia biome
+
+standard
+large and very common corse dirt
+common splotches of gravel
+splotches of podzel
+bolders (placer still needs to be added i plan to make these still)
+scattered 1..2 clumps of dry grass
+scattered 2..4 of grass single and double
+scattered 1..3 of ferns
+scattered 2..3 of tall ferns
+
+fallen cedar logs with the podzel covered in some and polypores
+
+scattered brown mushrooms
+
+cedar trees (still need to be added for now use standard trees using cedar logs and leaves)
+
+rivers
+gravel,clay,adesite,stone, and cobble banks and beds
+more bolders
+reeds
+
+hills: more bolders 
+
+mountains:
+a uniqe palcer called rock_surface that still needs to be made
+
+beaches:
+more bolders
+no cedar trees
+use baby cedar trees
+sploteces of moss carpet covering
+
+gravel, clay, stone banks at random
+reeds
+scatterd mossy bush
+scattered mossy cobble stone
+
+pls list needed placers
+
+cedar trees should take in 
+log and leaf type
+ground
+growable surface
+
+
+ok lets make rock_surface
+
+this should bassicaly have on the x and y flat shape a weird wigly wobly organic shape that is about 12 long and 12 wide with weird bends and sahpes to into
+it turns the surface and between 1 to 2 blocks below that to gravel the 1 to 2 should be kinda random then below that 2 to 3 of stone
+mixed into that surface should be andesite, cobblestone, mossy cobblestone, and stone, if any of these occure in the gravel portion have the materail below untill the stone be a mix of those materials + the stone
+have there be about .8 per chunk
+
+inputs structure mix (for our biomes it will be stone, andestie, cobbleston, mossy cobblestone, rgen: mossy_stone, )
+slab mix (cobblestone slab)
+stair mix (cobble stone stairs)
+the center of the placemetn should be 1 above the surface well call it the core 
+around the core a plus on all axes this should be a mix of the structure
+then a 1 in 4 chance to extend on either the x or z axis +/- 1 more so there is now a block 1 more away from the core to make plus a t and add 1 more block on top to make the top a line
+then fill in the corner say 25% for each corner
+then give a 1 in 9 chance per top of the blocks above the first layer to have a slabmix
+then 25% of stairs pointing toward the core on the corners
+
+
+cedar trees
+input:
+% chance of large
+% chance of med 
+% chance of small
+
+large:
+10-12 tall log pole 
+
+med:
+9-7 tall log pole 
+
+small:
+6-5 tall log pole 
+
+on the 4th log up is layer 0
+layer 0 is a 3x3 with a 25% of points on the middles on each side
+layer -1 is a plus  where the arms are only placed when the above middle point exists and then on a 50% chance
+layer -2 is a plus with each side having a 20% chance
+
+layer 1 is a 3x3 with the cornesr having a 20% of being removed
+layer 2 is a plus
+
+on a 5 tall:
+layer 3 is a single block
+layer 4 has a 50% chance if it does happen then then layer 3 has a 50% of one of its sides also being placed as long as there is a leaf below (the leaf below should not effect total chances)
+
+on a 5 tall:
+
+layer 3 is a plus with a 20% for each side being removed
+layer 4 is a single arm
+layer 5 has a 50% chance if it does happen then then layer 4 has a 50% of one of its sides also being placed as long as there is a leaf below (the leaf below should not effect total chances)
+
+were going ot use concrete as wood for now
+
+the trunk goes up 3 wood as lime then dark green we will call this the tree core
+from here the branches will always be the same
+A,B,1
+C is the core
+
+ A
+BC
+  1
+
+this is awlays the layout A and B are on the side and the 1 is diagnol
+then rotate the sides for each trees
+
+each of these should be starting at the core the and a and B core can never be the same but starting at the top down starting locations lsited here 
+ A
+BC
+  1
+
+A,B variants:
+pink - 1 above the core up 3(up) over 1(up) 
+brown - 1 forward(side)from core, then 2 forward(side) that is 1 up and 1 away from the opoiste A,B variant
+red - 1 upward(up) from core, then 1 up and 1 away from the oposite(up)
+orange - 1 upward(up) from core, then 1 up and 1 away from the oposite(up), then 1 above that one (up)
+
+1 variants:
+white - diagnal from core(up) then diagnle from that 1 up (up)
+black - diagnal from core(up) then diagnle from that 1 up (up) and 1 up from that (up)
+blue,  - diagnal and 1 up from core(up) then diagnle from that 1 up (up)
+light blue - diagnal and 1 up from core(up) then diagnle from that 1 up (up) and 1 up from that (up)
+
+
+
+Chapraell
+Dried grass patches, 
+tall grass patches
+Scattering of yellow bushes
+fallen oak logs and stumps, cover ok
+
+gravel patches that are about 1..3 deep and then below them all dirt is turned to stone and a touhc a andesite and gravel
+redsand patches that are about 1..3 deep and then below them all dirt is turned to stone and a touhc a andesite and gravel
+dead bush on redsand 
+
+Standard
+make the redsand a bit streched sometimes
+
+River
+tall bushes
+reeds in the rivers (keep depth limited to 1)
+river bottom of gravel, sand, stone
+banks with rare splotechs of gravel, and stone
+
+Canyon
+
+
+Hills
+use the rock surface 8 wide gravel,stone,cobble, andesite
+
+
+
+Mountians
+use the rock surface 12 wide gravel,stone,cobble, andesite
+tall bushes rare
+
+
+ok leaf clumps
+
+first is the core
+a) square 2x2 then cut 1 or 2 top corneres each with 50/50
+b) 2x2 L with the middle 1 taller
+c) a plus with a toper 1 arm removed a 75 corner on one of the arms remvoed and 25 another corner filled
+d) a 3 line with a middle top leaf and 1 leaf on either edge side randomly along it
+e) plus with a 25% each corner is filled and another plus on top of that with a 50/50 for each arm being lopped off
+
+if the block below any part of the core is air or plant replace wtih leaf
+
+
+around the core a 30% of another core right next to it
+
+then leaves scatterd around and a chance of a:
+x
+ x
+
+
+this placer lacks a trunk so make sure the leaves dont despawn
+
+Ps
+p1 impl
+p2 impl
+p3 impl
+p4 impl
+p5 mod - lets just apply small damage that the player and entities slowly take (if its easy to make it a unique damage type do that but no MC major code changes)
+p6 impl
+p7 skip
+p8 skip
+p9 skip
+p10 - want to talk further about this i thought this required changing how buckets work
+p11 - want ot talk further
+p12 skip
+p13 impl
+p14 skip there are no strays in 1.12
+p15 impl
+p16 skip
+p17 skip thats for later
+
+Bs 
+b1 impl
+b2 impl
+b3 impl
+b4 use existing effects
+b5 impl
+b6 skip
+b7 skip
+b8 skip
+b9 talk me throuhg this
+b10 skip this is for later in rgen world green
+
+
+1. ok lets replace taht green fruit with a juvinile green cactus or whatever its called and add a TODO comment that says we will grow multi plock green cactus
+2. blue fruti should plant blue cacti
+3. Fix the drops to match the colors
+4. well have them advance excpet gree whihc cant cause its more like a sapling
+5. yeah no floating unattached cactus arms lets fix taht
+
+1. ok so for the cacti the fruit should palce the juviniles then they grow up and can be harvested so there should be coresponding fruit but maybe add uncraftable un seeable blocks so the things like whila can see them
+2. have the yellow matcure cactus use its mature moddle if there is no model let me know as another error i need to fix
+3. yeah fix thsi a cactus fruit only when we place a cactus
+
+
+Finally give me a list of the cactus weve added casue my note are a little unclear
+
+
+        ok here is how acacia trees will work
+
+  as the trunk and branches build it will keep two trackers
+  a_height and b_height if either ever goes above 9 stop building said section of branch or if its a trunk throw an error
+
+  the trunk should be between 7 and 0 tall
+
+  next branch A is built
+  it will place its start on top of the trunk then chose a direction and build upward diagnolay
+
+    a <- third blokc of branch a
+  a <- second block of branch a
+  a <- first block of branch a
+  t
+  t <-trunk
+
+  the trunk will build diagnolay an additoanla 1-3 blocks then on a 30% add an additonla two to 2 blocks up
+  this end point be it on either the diagnol or an afterward upshoot is saved as the end point
+  tember if the branch ever goes byond that cound of a_height of 9 just stop the branch there
+
+  next is branch b which has a 30% chance of not happening, if the trunk is 1 or less tall no b branch
+  branch b will start somwhere along the trunk and build in a direction other than branch A
+  except its diagnol build is between 1 to 2 out and its 25% chacne of building up is limited to 1 block up
+  also remuemebr the 9 limit
+
+  this will all be built of acacia logs but for now
+
+  build the trunk out of pink wool, branch a out of green, branch b out of blue and on top of both end points put a lime wool for a and a light blue wool for b
+
+if the dain
+
+ok now lets do the leaf crowns
+
+for branch a:
+above the end point is a 3x3 leaf square off each edge at the midde add another leaf
+on the end point have it be a 7x7 with the corners cut off
+for branch b:
+above the end point a 3x3 leaf square
+around the endpoint a 5x5 with the corners cut off
+
+leaves should only replace air
+
+ok finally i want to create placer similar to the leaf clump but called creeping leaves 
+
+1 place a heart whihc is the center leaf from this in 4 directions create arms each will behave the same is a direct below
+
+forward for this context is away from the heart place 1 leaft out from the heart if posible if not posible end said arm there
+once 1 block is placed look forward 1 and down 1 then if air place a leaf there, (then check below that if a leaf was placed and if its air place another leaft then kill said arm) otherwise
+look forward left and right 1 block down if anyside is air air place a leaf otherwise check forward left or right and see if that is air if one is place it there and kill it repeat this cycle 4 times starting from the 1 below leaves if tehy can be placed
+
+ok lets create a jungle tree this is technicaly the third attempt so it will be called jungel tree v3 placer
+
+the tree is a 2x2 so lets create that base first if x is the og block and b are the other 3
+xb
+bb
+
+then the block 2 down from them must be solid ground otherwise the tree fails
+then if there is air on the block below replace it with a log so now we have a solid operating base
+
+first lets build the body
+
+phase 1: the lower arms
+ok about 9 blocks up the arms start 
+there will be 1 to 3 arms with a 75% of them being 2 arms, these arms cannot be on the same direction
+the arm will be 1 block diagnoally off the trunk then a second block diagnoly up from that
+around that end point a 5x5 leaf square with the x's removed the front is the side pointing away from the tree the b is the endpoint and the l is the leaf
+
+front
+xxlxx
+xlllx
+llbll
+xlllx
+trunk
+
+above the end point create a plus and then fill in the corners on the side closest to the trunk (with 50% chance per corner) then add a leaf above that plus
+
+phase 2: 
+this will be another 5 blocks up the split into 4 branches in each direction about 3 blocks out and up that is 1 block wide but diagonals corners are filled and then another branch 1 block wide streight up
+
+Spruce Tree:
+spruce trees are weird but here is the design doc im making about their impl I would like you to comapre it you youre own research on spruce trees (hint hint do some research on mc vanilla tress)
+
+1) trunk | start height the trunk is bare for either 1 or 2 blocks 1 is 25% 75% for 2
+
+2) body 18% are holiday style
+a) ring style, 1 ring 15%, 35% 2 50% 3
+there is a 15% of under foliage on 2 or 3 rings or always for 1 ring
+the under foliage is a plus of leaves with a core of spruce this is layer 0, the trunk is -1 (and if needed -2)
+then come the rings 5x5 with a core of spruce and then the corners removed
+on top of each ring is a plus of leaves and a core of spruce
+b) holiday style
+7x7 no corners with core of spruce
+then a 5x5 with a core of spruce
+then a plus with a core
+then a 5x5 with a core of spruce
+then a plus with a core
+
+3) crown, I think each kind should have equal chance and below is each layer of the crowns
+rook: remove the core below and repace with leaves, a plus of leaves, a single leaf, another plus of leaves
+filled rook:  a single leaf, another plus of leaves
+
+top hat: a spruce log, a plus of leaves, a single leaf
+filled tophat: a spruce log, a plus of leaves with a core of leaves, a single leaf
+
+
+Fir trees
+
+1) trunk | start height the trunk is bare for either 1 or 2 blocks 1 is 25% 75% for 2
+
+2) body
+30% of trees will be wide base so a 5x5 with 3 block sides on all the sides and a core of first
+then the rings 2-5 rings with a weighting toward the 3-4 ring trees
+a ring should be 5x5 with no corners and a core of fir above each ring is another bare fir with a plus of fir leaves each leaf has a 15% of being placed (each tree has a 10% of being a bare variant and no leaves are placed in this second stage of the ring)
+
+3) the crown
+a) the square style: a 3x3 of leaves, then a plus of leaves with each side havinga 30% chacne of not being placed, then a singluar leaf, then a 15% of another isnglural leaf
+b) star style: a 3x3 of leavse with the middle sides having 1 leaf to make it a 3x3 with sides of 1 and core of spruce, then a plus of leaves, then another plus of leaves with each arm having a 20% of being placed, then a singular leaf, thena 10% of a singular leaf
+
+
+ok peat:
+
+I want peat to have the complex capacities that it does in real life so here is how it will work
+peat blocks will behave similarly to clay in some capacities, harvesting a peat block drops 4 peat sods, when crafted into 4 it makes a peat block which can be uncrafted back into 4
+if a peat sod is placed on the ground it places a peat sod, this will use the model, peat_sod_1, clicking on it again with another peat sod will move it to model peat_sod_2 then 3 and on 4 just use the peat block
+break this stack of peat sods should drop the number of peat sods in the stack, for the block states thre are 3(4 for a full block) lets take advantge of this to have block states for all the angles you can come at it with so the models that exist now are only the forward pls from this make left right and rear placement just like other directonal blocks like pink flower beds and fallen leaves
+so 3 stages + 3 sides will be 9 then another for the full peat block then moss covered peat, and grass coverd peat
+mineing these covered variatns drops peat sod unless with silk touch then drop the coverd variatns
+peat sod should take 200 ticks in a furnace producing dried peat whihc has a burn power the same as coal and charcoal
+
+
+ok were doing rocky shroes
+the surface should be stone
+
+- rock_formation:
+this placer takes in a mix of rock materials for rocky shores (stone, gravel, andesite, cobble, mossy cobble)
+a plus followed by second plus built on its arm
+eg,
+ xx
+xxxx
+ xx
+on top of the first plus place a block and a 10% of placing another on each other block on either plus
+then a 10% chance of filling each corner on both pluses and 10% chacn of remving each arm on the pluses
+lets do 5 formations per chunk
+
+- better_driftwood
+better difrit wood will have an interanl data set that will look like this
+fir: 7-9
+oak: 4-6
+
+this lists the allowed lenght
+the placer takes in selected tree type, allow polypores, allow cover, surface materials
+
+the drift wood strench can only happen under some unique rules
+
+first the start it cannot touch any wood block other than the blocks litterally placed as part of this exat placer (so if this is a fir log it cant touch other fir logs part of trees or other diftwood) except for under it
+the placer will make two attempts to get a good placement:
+it will choose an axis x,z,-z,-x and then check at the levels underits end point range eg,
+
+LxxxxEEE
+G    G G
+
+if L is the log start G is ground X is the body and E is the end only E 0 and E 2 would be added to the aproved list of end points the end MUST SIT OF GROUND materials
+now it will randomly choose from that range of allowed end points the lenght from before decides where the Es can go and the precens of ground allows them
+then check if the end point touches any wood blocks other thant he blocks litterally placed as part of this exact placer except for under it
+
+once the start and end are doen we would fill in the middle as long as it clear between those points of surface materials and logs ofc if any of this fails try on a differnet axis 1 more times
+
+then if covering is allowed on a 85% chance choose a point somewhere along the log to start the cover growth on logs between 3-5 it should be a growth of 3 and on 5+ between 4-6
+poly pores should be lenght/3 for the number of placments on the diftwood
+
+loose leaf bush: go with oak at a rate of 2 per chunk
+fir trees at a rate of .2 per chunk
+tall bush: fir at a rate of 1 per chunk
+
+splotches of grass with tall and double tall grass on it arx 1 per chunk about 2..4 avoid pefect squares make these strencehd and organic
+plotches of gravel,andeists,cobblle, and mossy cobble anywhere between 2..4 at a rate  of .7 per chunk for each
+
+pools of water in the following sahpes
+
+w
+
+ww
+
+w
+ ww
+
+and
+
+www
+
+
+in all rotations
+
+all sides must be surface material or water lets go with 4 per chunk
+
+
+Sasonal trees
+red yellow and orange, this is an input so the placer takes in a color and then uses the leaves and litter to match that way percies % of types of these seasonals can be generaetd
+
+these use oak logs
+
+trunk variatns:
+  x
+ x
+ x
+x
+x
+
+ x
+ x
+x
+x
+
+   x
+  x
+x x
+ x
+ x
+* This variatn uses a two crown variant see rules about special small crowns for the lower one
+
+x
+x
+x
+x
+
+crown a
+5x5 of leaves the core is the top of the trunk
+5x5 of leaves with no conrers
+3x3 with 1 point edges on all the sides
+a plus
+
+crown b
+5x5 with no corners and the core is the top of the trunk
+5x5 with no corners
+3x3 with each side having a 25% chacne of a 1 block edge
+a plus
+
+crown C
+5x5 with each corner haveing a 50% of not being placed the core is the top of the trunk
+5x5 with each corner haveing a 50% of not being placed
+3x3 with each side haveing a 1 block edge there is a 50% each side has a second block on said side on either the left or the right
+plus with the each corner having a 20% of filling in each corner
+
+
+ok below each crown a plus witha ceneted leaf
+and then also around the log below the crown have a plus around it
+
+for the little crown
+3x3 with a core of the top of the short end of the trunk
+3x3
+plus
+single leaf
+
+ok then i want a computaitonlay light way to add leaf litter below each block of these leaves
+say a 75% chance for each colmn with a leaf above
+litter has to be at most 12-15 blocks below the leaf
+the litter is a mix of 75% matching seasonal leaf litter 25% oak leaf litter
+choose at random form the 16 states
+
+
+Prairie: Plains (is this too green? lets find out the idea is this is a buildable surface for players)
+- Grass over dirt
+- Patches of tall grass
+- Patches of sunflowers .05 per chunk but the patches should be fairly large
+- mc yellow flowers whatever those are called in scatter about .3 per chunk
+- patches of 1 tall dried grass in green and brown variant
+- oaks that come in a patch of 2 or 3 but this patch has a rarity of .01 per chunk
+
+Shrub Steppe (this could be savanna but alteratively plains, if it is plains is this a worth while biome/group to develope?)
+- .1 of small cedar
+- .05 of oak
+- patches of 1 tall dried grass in green and brown variant
+- patche s of dried grass in yellow
+- patches of tall grasss
+- rare leaf bushes (oak)
+- rare tall bush (cedar)
+
+
+Open Conifer Woodland: (I think the extreme hills+ recomended makes a fair bit of sense but there could be downsides we should consider plains for now hills)
+- tree mix with a rate of 1.5 per chunk 60 cedar, 25 Spruce, 15 Fir no roots or podzel on the cedar pls
+- fallen stump and log of fir,oak, and cedar with covering for the fir and oak total of a .4 per chunk across the whole mix
+- mix of flowers
+- patches of tall grass, dried grass in brown and green
+- .5 rate of tall bushes mixed between 60 cedar, 25 Spruce, 15 Fir
+- rare burned tree (for the shape of the burned trees use the trunks of the seansal trees and then just no leaves)
+
+
+Ugh Gallary woodlands: (weve been here before, for now lets go with forest)
+- copy over bank and river bed rules from oak woodland add in patch of bank mud
+- reeds in patches
+- tall and double tall grass + ferns and double tall ferns
+- oak and birch log and stumps as well as oak and birch double tall stump all with covering when aplicable
+- 2 per chunk tree mix of 45 aspen, 40 oak, 15 birch (with poly pores)
+- .2 of boulders
+- rare patches of mud
+
+
+Rocky Steppe: (Extreme Hills)
+- .4 of cedar and spruce mixed 50/50
+- patches of stone, corase dirt, and gravel
+- tall grass and double tall
+- rare  boulders
+- rare large boulders
+- use .2 of the large rock ground formation placer from the  cedar Mountians
+- rare .07 of fallen cedar and spruce trees
+
+Gravel Strand: Stone beaches
+- gravel surface and sub surface
+- drift wood of spruce, fir, and oak rare at a .2 for the whole mix no covering or polypores
+- .03 of boulders
+- rare patches of sand with dune grass
+- scattering salt marsh grass
+
+Reed Marsh: Swampland
+rare oak and birch trees .1 across both
+.3 of willows
+.6 of tall oak bushes and .3 of tall fir bushes
+reeds very common, saltmarsh grass very common
+rare scattering of ferns
+grass and tall grass
+dried grass green in rare patches
+splotches of mud and clay
+use a bed of similar deltas
+
+
+More notes
+
+
+Cherry Blossom group:
+
+The grove:
+there is an old bamboo placer on an old branch find it and impl it the issue is its height means it messes with and get tangled in cherry trees to fix this instead have it place as a chunk placer that way trees then can avoid it
+Then dig up the old cherry tree palcer review it and have it meet modern standards about surfaces and clearance, if it builds into a bamboo shoot kill the tree, if more than 15% of it attempts to build into a surface kill the tree, this means that if a leaf tries to build into a surface or a bamboo count that as a failed placment and if bamboo kill the tree and if surface count toward that perceanage
+
+then all tall and double tall grass and then scattering of lavendar and double tall lavendar with a mix of variants, and make sure the block is properly added to rgen
+then patches of the pink flower bed amek sure all the variants are added to rgen and scatter and clump then around
+
+
+Fern gully:
+the fern gully should have clumps of ferns and ouble tall ferns about 1-2 and 3 per chunk,
+splotchs of gravel and stone at 1-3 and 1.2 per chunk
+rare dandiolinon
+
+Lavendar beach
+clumps and scattering of lavendar plants
+tall bushes made of lavendar leaves and trunks
+large splotchs of sand with short grass and dune grass
+rare .05 basic tree of lavendar leaves and trunk
+rare .02 of lavenar stumps and fallen logs
+some small 1-3 .04 of gravel
+
+Cyprus swamp skip for now
+
+
+
+Ok here is how cherry trees need to work clear were going ot call this cherry tree v2
+
+trunk which will be between 4 to 5 blocks
+
+now the tree can have between 1 to 3 arms all of which will share an axis so the tree will either have its arms on the x axis or z axis its 5050
+a: which is always placed and comes out of the side of the top of the trunk
+b: which is somtimes placed and comes out 1 eblow the top of the trunk oposite A
+c: which is goes staight up from the top of the trunk and goes up 3 blocks
+
+there is a mix of 20% 1 branch (must be a) 30% 2 branches (either a and c or a and b) and 30% 3 branches (a,b,and,c)
+
+a) goes out sideways 1-4 blocks then up 1-3 blocks then out 1-2 and a 50% of goin up 1
+b) goes out sideways 1-4 blocks then up 1-3 blocks then out 1-2 and a 50% of goin up 1
+
+at all of these is an endpoint for a leaf ball:
+the endpoint is layer 0 which is a 5x5 of leaves
+layer 1&2 is a 5x5 of leaves
+later -1 is a 5x5 of leaves
+each corner of layer 2 has a 30% chance for each corner being removed
+layer 3 is a 3x3 with each corner having a 30% of being removed
+each corner of layer -1 has a 40% chance for each corner being removed
+then ther are between 0-3 leaves hanging down from the rim of layer -1 if its not already had said rim block removed and none of these hangers can be cardinaly next to eachother
+
+now comes the curitne a 5 block rim around layer 1:
+
+ ccccc
+clllllc
+clllllc
+clllllc
+Clllllc
+clllllc
+ ccccc
+
+40% it stays as is
+40% a block hangs down 1
+10% a block hangs down 2 (neither of its cardinal neighbors can be hanging down only 2)
+10% a block hangs down 3 (neither of its cardinal neighbors can be hanging down only 3)
+
+on far edge there is also a 10% chance it hangs down 2 and also removed the curitne
+and a 20% it hangs down 1 and removes the curitne block
+
+
+woodland:
+basic trees of oak always have the space between the ground and the leaves being either 2 or greater
+tall grass and double tall patches and scatterings
+rare scatterings of ferns and tall ferns
+scatterings of dandiolinon and poppies
+0.2 of fallen logs/stump with some of the log covered and with polly pores on it
+1-2 .05 of podzol
+
+for the river variatn banks made of up stone, andestite, mossy cobble, gravel, sand, and grass
+greately increased scatterings of ferns and double tall ferns
+bed of splotche of cobble gravel, stone and andestie
+rare basic bush and tall bush
+
+the beach variatn should
+have basic and tall bushes, the stone banks used by rivers as well as large splotches of sand that have dune grass and short grass
+
+the oak mountain has a basic rate of .3 oak trees:
+the biome used should Extreme Hills
+the big rock placer that cedar uses
+and an oak tree called stressed oak:
+
+a trunk that is 2-3 tall then a plus with a core of oak, then 3 3x3 (the first 2 have cores of oak) with a 25% chacn each corener is removed then a plus of leaves with each corner have a 15% of being filled in
+if even 5% of the tree is blocked by surface kill it
+
+then an oak called starved oak:
+
+2 tall trunk then plus of leaves with a core of oak it has a 25% of each arm being removed
+a 3x3 with a core of oak and a 10% of each side have a stick out middle of leaves
+then 2 3x3 of leaves witha  25% eache corner is removed then a plus of leaves and then another leaf block above that
+
+also the crawling leaves bush creeping
+
+ok the norther birchwoodland biome: 
+is snowy taigi biome
+its main tree at a rate of 4 per chunk is the twisted birch
+placer[
+a trunk of 1-3 tall
+then 2 cardinal branches and 1 diagonal that does not touch either of the 2 cardinal:
+  1
+ax
+ b
+
+branch a & b: 1 up from the trunk end they go out 1-2 then a daignal of up brnahc of 1-2
+eg 2 out 2 up:
+  ^
+  ^
+>>
+branch 1: is wither 2 or 3 sthrught up off the 1 location but 1 up from the end of the trunk
+
+at the end of all these branches is a crown
+3x3 around the last branch block
+3x3 with a 10% chance each corner is not placed
+a plus with a 30% each corner is filled in and a 5% each arm is not placed
+1 block
+a 4% another block is placed
+]
+
+stunted brich 1-2 per chunk
+placer[
+  a 2-3 tall trunk and then the crown from the twisted birch
+]
+
+very common ferns and double tall ferns
+
+splotches of moss blocks at surface level rare splotches of gravel and course dirt
+rare bilberry and sweet berry plants
+
+very very rare splotches of forget me nots
+
+river banks have lots of mixes of  gravel, stone, andestite and cobble, as does the river bed bottoms
+
+
+
+ok lets add some rules
+
+the base of the tree is 0 this is where the tree first starts
+
+lets call the sides a,b,c,d
+
+ aa
+b  c
+b  c
+ dd
+
+see thsi sorunds the trunk these cna also be called a1 a2 b1 and b2 etc.
+
+these are the direct sides
+
+at 0 we check if the direct side is against the trunk, it might not be if there is day a didrt block beachse the tree is on a hill
+
+if the direct side is not surface:
+  look below if there is not a surface for more than 3 blocks down go down 3 logs and stop (set the start score to -1 else set it to 0), then build up between 2-3 if its brother has the same height do a different up height ie, a1 is 3 a2 must be 2
+else:
+  start an imaginary siding count, chose a value between 2 and 3 and go up and if there is any not surface along this place a log, the first time there is a not a spot to place a log set that to the start point if its never found set the start score to -99
+
+ok now the corneres aka the x below
+xaax
+b  c
+b  c
+xddx
+
+they should start at the start point avg of there neighboring corners do a piece bewteen d and c would use the avg of d1 start and c2 start if either is -99 just use the one with a real value and if both have -99 just dont place a corner
+then look below 1 if its air place a log and if repeate 1 more time, going up place just 1 more log
+
+now the root tendrals
+
+starting from each start point and the avearges of the conrers along each side choose 2 points to start the tenderals, for now have them just be blue concrete 
+
+
+tendrals have forwar growth which they have 3 points for and downward growth which can only happen at a max of 5 per forward forwared can incude diagonal
+so starting at s the tendral checks down if its air down for 6 the tendarl grows down 5 and just ends there, if its stopped along the way by a surface it then grows out forward in either sthrihght (80) left diagnal (10) or right diagnal (10) then repates this cycle over
+
+were going to redo the leaf top
+
+atop the trunk add a 3x3 of leaves, them a sigle center leaf above that
+
+
+palm leaf top here is the plan i want to redo its
+
+ok the trunk is top needs to be 2 tall at least
+think of the tail be the back of the tree in the form of the trunk
+on the first layer of the trunk 0 be leaf left and right
+lxl x= trunk l = leaf
+layer 1
+a 3x3 of leaves around the trunk
+ok now layer 2 we will have 4 different variant leaf styles we will rotate wich type starts on which side so think of them as fan blades going 1-4 just roated around as needed
+
+ s
+s s
+ s
+the s are the starting points 
+
+Type 1: 
+hanging off a start point have a plus
+top down view with s as the other start points and the p as the first layer 2 plus
+ s
+s s
+ p
+ppp 
+ p
+
+then go down 1 and go out with another over lapping plus
+see a side view
+
+lll
+  lll
+then below this down 1 and to the right is a 4 long arm with some small side pieces
+see this as a top down view
+ 2 1
+22*110
+ 2 10000
+    0 0
+2 is layer 2
+1= is layer 1
+0 is layer 0
+and * is on layer 2 and 1
+
+Type 2:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+   2
+   22
+  22
+  1*2
+ 11
+0&1
+ 00
+00
+
+type 3:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+  22
+   22
+  22
+   *2
+  11
+  011
+ 00
+  00
+
+type 4:
+s = the other start points 2 is layer 2, * is layer 2 and 1, 1 is layer 1, & is layer 0 and 1, 0 is layer 0
+   s 
+  s s 
+   2
+  22
+   22
+   *
+  11
+   11 
+  00
+   0
+
+ok so layer 2 center should now look like this
+ l
+l l
+ l
+in the center add a leaf 
+
+now onto layer 3
+
+Legend: W = White, B = Black, P = Pink, C = Cyan, O = Orange, G = Lime Green, R = Red
+Rows run top to bottom; columns left to right. Purple borders excluded.
+
+pink,cyan,orange, and lime should be leaves while red on layer 2 and 3 is leaves, these 3 combine tables shoul dbe roated by random using the red as the center point
+
+Layer 2 (14 columns x 8 rows)
+B W B W B W B R B W B W B W
+W B W B W B W B W B W B W B
+B W B W B W B W B W B W B W
+W B O B W B W B W B W B W B
+O O O W B W B W B W B W B W
+W O W B W B W B W B W B W B
+B W B W B W B W B W B W G W
+W B W B W B W B W B W B G G
+
+Layer 3 (13 columns x 14 rows)
+W P P B W B W B W B W B W
+P P B W B W B W B W B W C
+W P W B W B W B W B W C C
+B W B W B W B W B W B C B
+W B W B W B W B W B W B W
+B W B W B W C C B W B W B
+W B W B P P C B W B W B W
+B W B W B R B W B W B W B
+W B W B O G G B W B W B W
+O W B W B W G G B W B W B
+O O O B W B W B W B W B W
+B W B W B W B W B G B W B
+W B W B W B W B G G G G W
+B W B W B W B W G W G W B
+
+Layer 4 (12 columns x 11 rows)
+W P P B W B W B W B C B
+P P P W P W B W C W C C
+W B P P W B W B C C C C
+B P B P P W B C C W C W
+W B W B P P W B C B W B
+B W O O B R B W B W B W
+W B W O O B W B W B W B
+B W O O B W B G B G B W
+W B O O O B G G G B W B
+B W B O B W B W G G G W
+W B W B W B W B G B W B
+
+
+thicket tree:
+are nearly same as v3 trees in many ways the only difference is their trunk and leaves, the trunk is still 2x2 but it only goes up abou 11-14 blocks 
+the canopy is a 10x10 around the second to top layer of the 2x2 trunk with no corners and a 2 long side in the middle on every edge
+above that around the top layer of the 2x2 trunk is an 8x8 box with no corners and a 2 long side in the middle on every edge
+then a 6x6 box with a 2 long side in the middle on every edge
+
+the sides of the trunks there should be splotches of vanilla vines on the sides 
+
+the sides of the tree can have small branches to small canopys in the middle of the trunk near the top

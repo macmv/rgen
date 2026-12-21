@@ -12,6 +12,9 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.item.Item;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Blocks;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -57,6 +60,23 @@ public class RGen {
   @Mod.EventHandler
   public void init(FMLInitializationEvent e) {
     proxy.init();
+    PowderSnowContent.init();
+    GameRegistry.addSmelting(new ItemStack(Blocks.DIRT, 1, 0), new ItemStack(RItems.SCORCHED_DIRT, 1, 1), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(Blocks.LEAVES, 1, 0), new ItemStack(RItems.OAK_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 1), new ItemStack(RItems.RED_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 2), new ItemStack(RItems.ORANGE_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES3, 1, 3), new ItemStack(RItems.YELLOW_SEASONAL_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.LEAVES, 1, 0), new ItemStack(RItems.FIR_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(Blocks.LEAVES, 1, 1), new ItemStack(RItems.SPRUCE_LEAF_LITTER), 0.1F);
+    GameRegistry.addSmelting(new ItemStack(RItems.PEAT_SOD), new ItemStack(RItems.DRIED_PEAT), 0.1F);
+    GameRegistry.registerFuelHandler(stack -> {
+      Item item = stack.getItem();
+      if (item == RItems.DRIED_PEAT) return 1600;
+      return item == RItems.OAK_LEAF_LITTER || item == RItems.RED_SEASONAL_LEAF_LITTER
+          || item == RItems.ORANGE_SEASONAL_LEAF_LITTER || item == RItems.YELLOW_SEASONAL_LEAF_LITTER
+          || item == RItems.FIR_LEAF_LITTER || item == RItems.SPRUCE_LEAF_LITTER
+          ? 100 : 0;
+    });
   }
 
   @SubscribeEvent
@@ -67,6 +87,8 @@ public class RGen {
     MudContent.registerBlocks(reg);
     ReedsContent.registerBlocks(reg);
     GlasswortContent.registerBlocks(reg);
+    PowderSnowContent.registerBlocks(reg);
+    BrittleIceContent.registerBlocks(reg);
   }
 
   @SubscribeEvent
@@ -77,6 +99,8 @@ public class RGen {
     MudContent.registerItems(reg);
     ReedsContent.registerItems(reg);
     GlasswortContent.registerItems(reg);
+    PowderSnowContent.registerItems(reg);
+    BrittleIceContent.registerItems(reg);
   }
 
   @SideOnly(Side.CLIENT)
@@ -87,6 +111,8 @@ public class RGen {
     MudContent.registerModels();
     ReedsContent.registerModels();
     GlasswortContent.registerModels();
+    PowderSnowContent.registerModels();
+    BrittleIceContent.registerModels();
   }
 
   @SubscribeEvent

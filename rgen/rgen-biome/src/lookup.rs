@@ -1,13 +1,15 @@
 use std::{cell::RefCell, num::NonZero};
 
 use lru::LruCache;
-use rgen_base::Pos;
+use rgen_base::{Biome, Pos};
 use rgen_placer::noise::NoiseGenerator;
 
 use crate::{
   WorldBiomes,
   builder::BiomeBuilder,
+  feature,
   table::{CLIMATE_TABLE, ClimateType, GeographicType},
+  terrain::{is_delta, is_river, is_canyon, watershed_coast},
 };
 
 #[derive(Debug)]
@@ -62,65 +64,40 @@ impl WorldBiomes {
       return ty;
     }
 
-    let continentalness = self.continentalness_category(pos);
-    let peaks_valleys = self.peaks_valleys_category(pos);
-    let erosion = self.erosion_category(pos);
+    if let Some(geographic) = feature::GEOGRAPHIC_TYPE_OVERRIDE {
+      return geographic;
+    }
+
+    if feature::FLAT_TERRAIN {
+      return self.watershed_column(pos).1.unwrap_or_else(|| self.inland_hilliness(pos));
+    }
+
+    let noise = self.terrain.sample(pos.x as f64, pos.z as f64);
+    if is_delta(noise) {
+      return GeographicType::Delta;
+    }
+
+    if is_canyon(noise) {
+      return GeographicType::Canyon;
+    }
+
+    // Include the dry bank around the water channel in the river region.
+    if is_river(noise) {
+      return GeographicType::River;
+    }
+
+    if let Some(coast) = watershed_coast(noise) { return coast; }
 
     use ContinentalnessCategory::*;
-    use PeaksValleysCategory::*;
 
-    match (continentalness, peaks_valleys, erosion) {
-      (_, _, 7..) => unreachable!(), // Erosion is 0..=6
-
-      (MushroomIsland, _, _) => GeographicType::Ocean,
-      (Sea, _, _) => GeographicType::Ocean,
-      (Coast, _, _) => GeographicType::Beach,
-
-      (NearInland, Valley, 0) => GeographicType::Standard,
-      (NearInland, Valley, 1..=6) => GeographicType::River,
-      (NearInland, LowSlice, 0..=5) => GeographicType::Standard,
-      (NearInland, LowSlice, 6) => GeographicType::River,
-      (NearInland, MidSlice, 0) => GeographicType::Mountains,
-      (NearInland, MidSlice, 1..=3) => GeographicType::Hills,
-      (NearInland, MidSlice, 4..=5) => GeographicType::Standard,
-      (NearInland, MidSlice, 6) => GeographicType::River,
-      (NearInland, HighSlice, 0..=1) => GeographicType::Mountains,
-      (NearInland, HighSlice, 2..=3) => GeographicType::Hills,
-      (NearInland, HighSlice, 4..=6) => GeographicType::Standard,
-      (NearInland, Peak, 0..=1) => GeographicType::Mountains,
-      (NearInland, Peak, 2..=5) => GeographicType::Hills,
-      (NearInland, Peak, 6) => GeographicType::Standard,
-
-      (MidInland, Valley, 0..=3) => GeographicType::Standard,
-      (MidInland, Valley, 4..=6) => GeographicType::Canyon,
-      (MidInland, LowSlice, 0..=3) => GeographicType::Hills,
-      (MidInland, LowSlice, 4..=5) => GeographicType::Standard,
-      (MidInland, LowSlice, 6) => GeographicType::Canyon,
-      (MidInland, MidSlice, 0..=1) => GeographicType::Mountains,
-      (MidInland, MidSlice, 2..=3) => GeographicType::Hills,
-      (MidInland, MidSlice, 4..=5) => GeographicType::Standard,
-      (MidInland, MidSlice, 6) => GeographicType::Canyon,
-      (MidInland, HighSlice, 0..=1) => GeographicType::Mountains,
-      (MidInland, HighSlice, 2..=3) => GeographicType::Hills,
-      (MidInland, HighSlice, 4..=6) => GeographicType::Standard,
-      (MidInland, Peak, 0..=1) => GeographicType::Mountains,
-      (MidInland, Peak, 2..=3) => GeographicType::Hills,
-      (MidInland, Peak, 4..=6) => GeographicType::Standard,
-
-      (FarInland, Valley, 0..=3) => GeographicType::Standard,
-      (FarInland, Valley, 4..=6) => GeographicType::Canyon,
-      (FarInland, LowSlice, 0..=3) => GeographicType::Hills,
-      (FarInland, LowSlice, 4..=5) => GeographicType::Standard,
-      (FarInland, LowSlice, 6) => GeographicType::Canyon,
-      (FarInland, MidSlice, 0..=2) => GeographicType::Hills,
-      (FarInland, MidSlice, 3..=6) => GeographicType::Standard,
-      (FarInland, HighSlice, 0..=1) => GeographicType::Mountains,
-      (FarInland, HighSlice, 2..=3) => GeographicType::Hills,
-      (FarInland, HighSlice, 4..=6) => GeographicType::Standard,
-      (FarInland, Peak, 0..=2) => GeographicType::Mountains,
-      (FarInland, Peak, 3..=4) => GeographicType::Hills,
-      (FarInland, Peak, 5..=6) => GeographicType::Standard,
+    // Legacy coastal selection; ordinary inland terrain uses local hilliness.
+    match self.continentalness_category(pos) {
+      MushroomIsland | Sea => return GeographicType::Ocean,
+      Coast => return GeographicType::Beach,
+      _ => {}
     }
+
+    self.inland_hilliness(pos)
   }
 
   pub fn climate_type(&self, pos: Pos) -> ClimateType {
@@ -128,9 +105,27 @@ impl WorldBiomes {
     if let Some(ty) = self.dev_settings.climate_type_override {
       return ty;
     }
+    if let Some(ty) = feature::CLIMATE_TYPE_OVERRIDE {
+      return ty;
+    }
 
-    let temperature = self.temperature(pos);
     let humidity = self.humidity(pos);
+    let temperature = self.temperature(pos);
+    if feature::WORKING_CLIMATE_MIX {
+      return if temperature >= 0.5 {
+        if humidity < 0.47 { ClimateType::HotDesert } else { ClimateType::Savanna }
+      } else if humidity < 0.42 {
+        ClimateType::BadLands
+      } else if humidity < 0.47 {
+        ClimateType::DryTemperate
+      } else if temperature < 0.44 {
+        ClimateType::CoolTemperate
+      } else if (0.53..0.60).contains(&humidity) {
+        ClimateType::Mediterranean
+      } else {
+        ClimateType::WarmTemperate
+      };
+    }
 
     CLIMATE_TABLE[(temperature * CLIMATE_TABLE.len() as f64) as usize]
       [(humidity * CLIMATE_TABLE[0].len() as f64) as usize]
@@ -141,9 +136,45 @@ impl WorldBiomes {
     self.choose_surface_biome_from_key(key)
   }
 
+  /// Keep the generation biome and offer its own group's mountain biome for snow.
+  pub fn surface_biome_ids(&self, pos: Pos) -> (Biome, Option<Biome>) {
+    let key = self.choose_surface_biome_cached(pos);
+    let current = self.choose_surface_biome_from_key(key).id;
+    let mountain = if matches!(key.geographic, GeographicType::Standard | GeographicType::Hills)
+      && matches!(self.continentalness_category(pos),
+        ContinentalnessCategory::NearInland | ContinentalnessCategory::MidInland | ContinentalnessCategory::FarInland)
+    {
+      let id = self.choose_surface_biome_from_key(BiomeKey {
+        geographic: GeographicType::Mountains,
+        ..key
+      }).id;
+      (id != current && id != Biome::Void).then_some(id)
+    } else {
+      None
+    };
+    (current, mountain)
+  }
+
+  /// The group is named by its Standard entry, even where another biome shares its row.
+  pub fn climate_group_at(&self, pos: Pos) -> Option<&'static str> {
+    let key = self.choose_surface_biome_cached(pos);
+    if !enabled!(Biomes) || feature::BIOME_OVERRIDE
+      || self.composition_lookup.override_for(key.geographic).is_some()
+      || matches!(key.geographic, GeographicType::Ocean | GeographicType::MushroomIsland)
+    {
+      return None;
+    }
+    let groups = self.composition_lookup.lookup.get(&(GeographicType::Standard, key.climate))?;
+    Some(weighted_biome(groups, key.variance).name)
+  }
+
   fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
     if !enabled!(Biomes) {
       return &self.composition_lookup.blank[0];
+    }
+
+    if let Some(biome) = self.composition_lookup.override_for(key.geographic) {
+      return biome;
     }
 
     let biomes = if crate::feature::BIOME_OVERRIDE {
@@ -152,26 +183,28 @@ impl WorldBiomes {
       self.composition_lookup.choose(key.geographic, key.climate)
     };
 
-    let total = biomes.iter().map(|b| b.rarity).sum::<u32>();
-    let mut variance = key.variance % total;
-    for biome in biomes {
-      variance = match variance.checked_sub(biome.rarity) {
-        Some(v) => v,
-        None => return biome,
-      };
-    }
-
-    &biomes[0]
+    weighted_biome(biomes, key.variance)
   }
 
   fn choose_surface_biome_cached(&self, pos: Pos) -> BiomeKey {
+    // Inspector splines and density toggles can change without a new seed.
+    if cfg!(feature = "inspector") { return self.choose_surface_biome_uncached(pos); }
+    #[cfg(feature = "dev")]
+    type CacheKey = (u64, i32, i32, crate::DevSettings);
+    #[cfg(not(feature = "dev"))]
+    type CacheKey = (u64, i32, i32);
+
     thread_local! {
-      static CACHE: RefCell<LruCache<(i32, i32), BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
+      static CACHE: RefCell<LruCache<CacheKey, BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
     }
 
     CACHE.with(|cache| {
       let mut cache = cache.borrow_mut();
-      let key = (pos.x, pos.z);
+      // Worlds with the same seed may have different saved overrides.
+      #[cfg(feature = "dev")]
+      let key = (self.seed, pos.x, pos.z, self.dev_settings);
+      #[cfg(not(feature = "dev"))]
+      let key = (self.seed, pos.x, pos.z);
 
       if let Some(biome) = cache.get(&key) {
         return *biome;
@@ -189,7 +222,7 @@ impl WorldBiomes {
     BiomeKey {
       geographic: self.geographic_type(pos),
       climate:    self.climate_type(pos),
-      variance:   self.variance(pos),
+      variance:   self.biome_region_roll(pos),
     }
   }
 
@@ -250,7 +283,20 @@ impl WorldBiomes {
     self.humidity_map.generate(pos.x as f64, pos.z as f64) * 0.5 + 0.5
   }
 
-  fn variance(&self, pos: Pos) -> u32 {
-    self.variance_map.generate(pos.x as f64 / 128.0, pos.z as f64 / 128.0)
+  /// Stable weighted-selection roll shared by all columns in this region.
+  pub fn biome_region_roll(&self, pos: Pos) -> u32 {
+    self.variance_map.sample(pos.x, pos.z)
   }
+}
+
+fn weighted_biome(biomes: &[BiomeBuilder], roll: u32) -> &BiomeBuilder {
+  let total = biomes.iter().map(|b| b.rarity).sum::<u32>();
+  let mut variance = roll % total;
+  for biome in biomes {
+    variance = match variance.checked_sub(biome.rarity) {
+      Some(v) => v,
+      None => return biome,
+    };
+  }
+  &biomes[0]
 }

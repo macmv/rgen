@@ -1,16 +1,49 @@
+mod terracotta_bands;
+pub use terracotta_bands::TerracottaBands;
+mod elevation_surface;
+pub use elevation_surface::{ElevationCutoff, ElevationSurface};
+#[cfg(test)]
+mod ground_tests;
+mod subsurface_splotch;
+pub use subsurface_splotch::SubsurfaceSplotch;
+mod rock_surface;
+mod large_boulder;
+pub use large_boulder::LargeBoulder;
+mod rocky_shore;
+pub use rocky_shore::{GravelShoreSubsurface, RockFormation, ShoreGrass, ShorePools};
+pub use rock_surface::RockSurface;
+mod boulder;
 mod checkerboard;
+mod clump;
 mod crevasse;
 mod lush_cave;
 mod ore;
+mod pool;
+mod riverside;
+mod scatter;
 mod snow_snow;
 mod snow_stone;
+mod splatter;
+mod splotch;
+mod spread;
+pub(crate) mod util;
+mod water_resources;
 
+pub use boulder::MossBoulder;
 pub use checkerboard::CheckerboardSurface;
+pub use clump::{BushClumps, Clumps, GrassClumps};
 pub use crevasse::*;
 pub use lush_cave::LushCaveMoss;
 pub use ore::Ore;
+pub use pool::{BogPools, Pool};
+pub use riverside::RiverSide;
+pub use scatter::Scatter;
 pub use snow_snow::SnowOnSnowSurface;
 pub use snow_stone::SnowOnStoneSurface;
+pub use splatter::Splatter;
+pub use splotch::{MixedSplotch, Splotch};
+pub use spread::Spread;
+pub use water_resources::WaterResources;
 
 use rgen_base::{BlockState, ChunkRelPos, Pos};
 
@@ -69,3 +102,9 @@ impl ChunkPlacer for GlowVine {
     }
   }
 }
+
+mod waterbed_patches;
+pub use waterbed_patches::WaterbedPatches;
+
+mod shoreline_splotch;
+pub use shoreline_splotch::ShorelineSplotch;

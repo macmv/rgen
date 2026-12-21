@@ -9,6 +9,7 @@ import net.macmv.rgen.entity.REntities;
 import net.macmv.rgen.item.RItems;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockStem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.color.IBlockColor;
 import net.minecraft.util.math.BlockPos;
@@ -78,6 +79,8 @@ public class RClientProxy extends RCommonProxy {
       }
     };
     ItemColors itemColors = Minecraft.getMinecraft().getItemColors();
+    itemColors.registerItemColorHandler((stack, tintIndex) ->
+        tintIndex == 0 ? ColorizerFoliage.getFoliageColor(0.5D, 1.0D) : 0xFFFFFF, RItems.HANGING_VINES);
     itemColors.registerItemColorHandler(mangroveLeavesItemColor, RItems.LEAVES2);
 
     IItemColor coveredJungleLogItemColor = new IItemColor() {
@@ -86,9 +89,20 @@ public class RClientProxy extends RCommonProxy {
         return tintIndex == 0 ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : 0xFFFFFF;
       }
     };
-    itemColors.registerItemColorHandler(coveredJungleLogItemColor, RItems.COVERED_JUNGLE_LOG, RItems.COVERED_ACACIA_LOG);
+    itemColors.registerItemColorHandler(coveredJungleLogItemColor, RItems.COVERED_JUNGLE_LOG, RItems.COVERED_ACACIA_LOG, RItems.COVERED_FIR_LOG);
 
     // Register block color handler for the LavenderPlant block
     blockColors.registerBlockColorHandler(lavenderColor, RBlocks.LAVENDER_PLANT, RBlocks.DOUBLE_TALL_LAVENDER_PLANT, RBlocks.PINK_FLOWERBED, RBlocks.FLOWER, RBlocks.HANGING_VINES, RBlocks.COVERED_JUNGLE_LOG, RBlocks.COVERED_ACACIA_LOG, RBlocks.YELLOW_WILDFLOWER_SHRUB);
+
+    IBlockColor grassColor = (state, world, pos, tintIndex) -> tintIndex == 0
+        ? world != null && pos != null ? BiomeColorHelper.getGrassColorAtPos(world, pos) : ColorizerGrass.getGrassColor(0.5D, 1.0D)
+        : 0xFFFFFF;
+    blockColors.registerBlockColorHandler(grassColor, RBlocks.SHORT_GRASS, RBlocks.GRASS_COVERED_PEAT, RBlocks.COVERED_FIR_LOG);
+    blockColors.registerBlockColorHandler((state, world, pos, tintIndex) -> {
+      int age = state.getValue(BlockStem.AGE);
+      return (age * 32) << 16 | (255 - age * 8) << 8 | age * 4;
+    }, RBlocks.GREEN_PUMPKIN_STEM);
+    itemColors.registerItemColorHandler((stack, tintIndex) -> tintIndex == 0
+        ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : 0xFFFFFF, RItems.SHORT_GRASS, RItems.GRASS_COVERED_PEAT);
   }
 }

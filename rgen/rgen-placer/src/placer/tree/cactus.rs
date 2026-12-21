@@ -8,6 +8,8 @@ pub struct Cactus {
   pub body:          BlockState,
   pub arms:          BlockState,
   pub avg_per_chunk: f64,
+  pub arm_flower_chance: i32,
+  pub trunk_flower_chance: i32,
 }
 
 impl Default for Cactus {
@@ -17,6 +19,8 @@ impl Default for Cactus {
       body:          block![rgen:cactus],
       arms:          block![rgen:cactus_arm],
       avg_per_chunk: 1.0,
+      arm_flower_chance: 4,
+      trunk_flower_chance: 5,
     }
   }
 }
@@ -38,7 +42,15 @@ impl Placer for Cactus {
       return Err(UndoError);
     }
 
-    // Builds the main body.
+    // Check the whole body and its four horizontal neighbors before writing.
+    // Reject slopes/obstacles touching the column rather than burying the cactus.
+    for y in 0..=height {
+      for (x, z) in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] {
+        if world.get(pos + Pos::new(x, y, z)) != block![air] {
+          return Err(UndoError);
+        }
+      }
+    }
 
     let x_or_y = rng.range(0..=1) == 1;
 
@@ -49,12 +61,14 @@ impl Placer for Cactus {
 
       let y_chance = rng.range(-1..=1);
       if y_chance != 1 {
+        // Arms sit below the tip and above the bottom body block.
+        let arm_y = (height + y_chance - 1).max(1);
         let mut arm_pos = pos;
 
         if x_or_y {
-          arm_pos = arm_pos + Pos::new(unit, height + y_chance, 0);
+          arm_pos = arm_pos + Pos::new(unit, arm_y, 0);
         } else {
-          arm_pos = arm_pos + Pos::new(0, height + y_chance, unit);
+          arm_pos = arm_pos + Pos::new(0, arm_y, unit);
         }
 
         if world.get(arm_pos) == block![air] {
@@ -69,6 +83,11 @@ impl Placer for Cactus {
           };
 
           world.set(arm_pos, self.arms.with_data(arm_state));
+          // A small flower occasionally grows on the arm tip.
+          let flower_pos = arm_pos + Pos::new(0, 1, 0);
+          if rng.range(0..self.arm_flower_chance) == 0 && world.get(flower_pos) == block![air] {
+            world.set(flower_pos, block![rgen:small_cactus_flower].with_data(arm_state));
+          }
         }
       } else {
         continue;
@@ -78,6 +97,12 @@ impl Placer for Cactus {
     // Builds the trunk.
     for y in 0..=height {
       world.set(pos + Pos::new(0, y, 0), self.body);
+    }
+
+    // Large flowers occasionally grow on the green cactus trunk tip.
+    let flower_pos = pos + Pos::new(0, height + 1, 0);
+    if rng.range(0..self.trunk_flower_chance) == 0 && world.get(flower_pos) == block![air] {
+      world.set(flower_pos, block![rgen:large_cactus_flower]);
     }
 
     Ok(())

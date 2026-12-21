@@ -1,32 +1,40 @@
 //! Stores all the actual biome implementations.
 
-mod cold_region;
+mod blank;
 #[allow(unused_imports)]
-pub use cold_region::*;
+pub use blank::*;
 
-mod frozen_region;
-#[allow(unused_imports)]
-pub use frozen_region::*;
+mod ice_cap;
+pub use ice_cap::*;
 
-mod hot_region;
-#[allow(unused_imports)]
-pub use hot_region::*;
+mod geo_test;
+pub use geo_test::*;
 
-mod outdated_regions_and_areas;
-#[allow(unused_imports)]
-pub use outdated_regions_and_areas::*;
+mod badlands;
+pub use badlands::*;
 
-mod temperate_region;
-#[allow(unused_imports)]
-pub use temperate_region::*;
+mod desert;
+pub use desert::*;
 
-mod warm_region;
+mod mediterranean;
 #[allow(unused_imports)]
-pub use warm_region::*;
+pub use mediterranean::*;
 
-mod cave;
-#[allow(unused_imports)]
-pub use cave::*;
+mod savanna;
+pub use savanna::*;
+
+mod jungle;
+pub use jungle::*;
+mod dry_temperate;
+pub use dry_temperate::*;
+
+mod temperate;
+pub use temperate::*;
+mod sub_arctic;
+pub use sub_arctic::*;
+
+mod warm_temperate;
+pub use warm_temperate::*;
 
 use crate::builder::BiomeBuilder;
 

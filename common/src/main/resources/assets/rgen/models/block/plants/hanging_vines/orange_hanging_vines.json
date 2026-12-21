@@ -1,0 +1,6 @@
+{
+  "parent": "rgen:block/plants/hanging_vines/flowering_hanging_vines",
+  "textures": {
+    "flowers": "rgen:block/plants/hanging_vines/orange_flowers"
+  }
+}

@@ -14,7 +14,9 @@ macro_rules! b {
 }
 
 pub struct CompositionLookup {
-  pub blank:  BiomeComposition,
+  pub blank: BiomeComposition,
+  pub override_biome: Option<BiomeBuilder>,
+  override_variants: HashMap<GeographicType, BiomeBuilder>,
   pub lookup: HashMap<(GeographicType, ClimateType), BiomeComposition>,
 }
 
@@ -34,117 +36,440 @@ macro_rules! biome_categories {
             panic!("Duplicate biome for {:?}, {:?}", $geographic, $climate);
           }
         )*
-        CompositionLookup { blank: composition(seed, &[b!(1, blank)]), lookup }
+        if let Some((climate, group)) = crate::feature::MIX_GROUP_OVERRIDE {
+          let group_index = lookup
+            .get(&(GeographicType::Standard, climate))
+            .and_then(|mix| mix.iter().position(|biome| biome.name == group))
+            .unwrap_or_else(|| panic!("Unknown mix group '{}' for {:?}", group, climate));
+
+          for geographic in [
+            GeographicType::Standard,
+            GeographicType::River,
+            GeographicType::Canyon,
+            GeographicType::Hills,
+            GeographicType::Mountains,
+            GeographicType::Beach,
+            GeographicType::Delta,
+          ] {
+            if let Some(mix) = lookup.get_mut(&(geographic, climate)) {
+              if !mix.is_empty() {
+                // Geography tables keep corresponding group rows in order. If a
+                // geography combines later groups into fewer variants, use its
+                // last available variant for those rows.
+                let mut selected = mix.remove(group_index.min(mix.len() - 1));
+                selected.rarity = 1;
+                *mix = vec![selected];
+              }
+            }
+          }
+        }
+        CompositionLookup {
+          blank: composition(seed, &[b!(1, blank)]),
+          override_biome: crate::feature::NAMED_BIOME_OVERRIDE
+            .map(|(name, build)| BiomeBuilder::build(seed, name, 1, build)),
+          override_variants: crate::feature::NAMED_BIOME_VARIANTS.iter()
+            .filter(|(parent, _, _, _)| crate::feature::NAMED_BIOME_OVERRIDE.is_some_and(|(name, _)| name == *parent))
+            .map(|(_, geo, name, build)| (*geo, BiomeBuilder::build(seed, name, 1, *build)))
+            .collect(),
+          lookup,
+        }
       }
     }
   };
 }
 
 impl CompositionLookup {
+  pub fn override_for(&self, geographic: GeographicType) -> Option<&BiomeBuilder> {
+    self.override_biome.as_ref().map(|fallback| self.override_variants.get(&geographic).unwrap_or(fallback))
+  }
+
   pub fn choose(&self, geographic: GeographicType, climate: ClimateType) -> &BiomeComposition {
     self.lookup.get(&(geographic, climate)).unwrap_or(&self.blank)
   }
 }
 
-// === Biome categories ===
+// Climate compositions plus the GeoTest geography visualizer.
 biome_categories!(
   fn build() {
-    //debug biomes
-    let (GeographicType::Standard, ClimateType::DebugClimate) = &[b!(20, blank)];
+    let (GeographicType::Standard, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::River, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Canyon, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Hills, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Mountains, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Beach, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Delta, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Ocean, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::MushroomIsland, ClimateType::IceCap) = &[b!(1, glacier_error)];
 
-    // IceCap vvv
+    // Badlands groups: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
+    let (GeographicType::Standard, ClimateType::BadLands) = &[
+      b!(50, painted_mesa),
+      b!(30, red_scrubland),
+      b!(20, arid_woodland),
+    ];
+    let (GeographicType::River, ClimateType::BadLands) = &[
+      b!(50, painted_mesa_river),
+      b!(30, red_scrubland_river),
+      b!(20, arid_woodland_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::BadLands) = &[
+      b!(50, painted_mesa),
+      b!(30, red_scrubland),
+      b!(20, arid_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::BadLands) = &[
+      b!(50, painted_mesa),
+      b!(30, painted_mesa),
+      b!(20, painted_mesa),
+    ];
+    let (GeographicType::Mountains, ClimateType::BadLands) = &[
+      b!(50, painted_mesa),
+      b!(30, painted_mesa),
+      b!(20, painted_mesa),
+    ];
+    let (GeographicType::Beach, ClimateType::BadLands) = &[
+      b!(50, painted_mesa_beach),
+      b!(30, red_rock_shore),
+      b!(20, red_rock_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::BadLands) = &[
+      b!(50, painted_mesa_delta),
+      b!(30, red_reed_marsh),
+      b!(20, red_reed_marsh),
+    ];
 
-    let (GeographicType::Standard, ClimateType::IceCap) =
-      &[b!(7, ice_spikes), b!(5, boulder_field), b!(8, glacier)];
+    // Hot Desert groups: Open Dune 80%, Green Desert 10%, Salt Desert 10%.
+    let (GeographicType::Standard, ClimateType::HotDesert) = &[
+      b!(80, open_dune),
+      b!(10, open_dune),
+      b!(10, salt_flats_standard),
+    ];
+    let (GeographicType::River, ClimateType::HotDesert) = &[
+      b!(80, open_dune_river),
+      b!(10, lush_desert_river),
+      b!(10, salt_flats_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::HotDesert) = &[
+      b!(80, open_dune_canyon),
+      b!(10, lush_desert_canyon),
+      b!(10, salt_flats_canyon),
+    ];
+    let (GeographicType::Hills, ClimateType::HotDesert) = &[
+      b!(80, desert_mountain_hills),
+      b!(10, desert_mountain_hills),
+      b!(10, desert_mountain_hills_salt),
+    ];
+    let (GeographicType::Mountains, ClimateType::HotDesert) = &[
+      b!(80, desert_mountain),
+      b!(10, desert_mountain_scrub),
+      b!(10, desert_mountain_salt),
+    ];
+    let (GeographicType::Beach, ClimateType::HotDesert) = &[
+      b!(80, open_dune_beach),
+      b!(10, lush_desert_beach),
+      b!(10, salt_flats_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::HotDesert) = &[
+      b!(80, open_dune_delta),
+      b!(10, lush_desert_delta),
+      b!(10, salt_flats_delta),
+    ];
 
-    let (GeographicType::River, ClimateType::IceCap) = &[b!(20, deep_snow_beach)];
+    // Warm Temperate groups from the climate page.
+    let (GeographicType::Standard, ClimateType::WarmTemperate) = &[
+      b!(65, woodland),
+      b!(30, birch_woodland),
+      b!(5, cherry_blossom_grove),
+    ];
+    let (GeographicType::River, ClimateType::WarmTemperate) = &[
+      b!(65, woodland_river),
+      b!(30, birch_woodland_river),
+      b!(5, cherry_blossom_grove_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::WarmTemperate) = &[
+      b!(65, fern_gully),
+      b!(30, fern_gully),
+      b!(5, fern_gully),
+    ];
+    let (GeographicType::Hills, ClimateType::WarmTemperate) = &[
+      b!(65, woodland),
+      b!(30, birch_woodland),
+      b!(5, cherry_blossom_grove),
+    ];
+    let (GeographicType::Mountains, ClimateType::WarmTemperate) = &[
+      b!(65, mountain_oak),
+      b!(30, birch_aspen),
+      b!(5, cherry_blossom_grove_mountains),
+    ];
+    let (GeographicType::Beach, ClimateType::WarmTemperate) = &[
+      b!(65, woodland_beach),
+      b!(30, birch_woodland_beach),
+      b!(5, lavender_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::WarmTemperate) = &[
+      b!(65, riparian_woodland),
+      b!(30, cypress_swamp),
+      b!(5, cypress_swamp),
+    ];
 
-    let (GeographicType::Canyon, ClimateType::IceCap) = &[b!(20, deep_snow_beach)];
+    // One solid diagnostic surface color per landform.
+    let (GeographicType::MushroomIsland, ClimateType::GeoTest) = &[b!(1, geo_test_mushroom_island)];
+    let (GeographicType::Ocean, ClimateType::GeoTest) = &[b!(1, geo_test_ocean)];
+    let (GeographicType::Beach, ClimateType::GeoTest) = &[b!(1, geo_test_beach)];
+    let (GeographicType::Delta, ClimateType::GeoTest) = &[b!(1, geo_test_delta)];
+    let (GeographicType::Canyon, ClimateType::GeoTest) = &[b!(1, geo_test_canyon)];
+    let (GeographicType::River, ClimateType::GeoTest) = &[b!(1, geo_test_river)];
+    let (GeographicType::Standard, ClimateType::GeoTest) = &[b!(1, geo_test_standard)];
+    let (GeographicType::Hills, ClimateType::GeoTest) = &[b!(1, geo_test_hills)];
+    let (GeographicType::Mountains, ClimateType::GeoTest) = &[b!(1, geo_test_mountains)];
 
-    let (GeographicType::Hills, ClimateType::IceCap) = &[b!(20, alps)];
+    let (GeographicType::Standard, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland),
+      b!(45, chaparral_flats),
+      b!(35, open_plains_standard),
+    ];
+    let (GeographicType::River, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland_river),
+      b!(45, chaparral_flats_river),
+      b!(35, open_plains_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland_canyon),
+      b!(45, chaparral_flats_canyon),
+      b!(35, open_plains_canyon),
+    ];
+    let (GeographicType::Hills, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland_hills),
+      b!(45, chaparral_flats_hills),
+      b!(35, open_plains_hills),
+    ];
+    let (GeographicType::Mountains, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland_mountains),
+      b!(45, chaparral_flats_mountains),
+      b!(35, open_plains_mountains),
+    ];
+    let (GeographicType::Beach, ClimateType::Mediterranean) = &[
+      b!(20, lebanon_cedar_woodland_beach),
+      b!(80, coastal_dunes),
+    ];
+    let (GeographicType::Delta, ClimateType::Mediterranean) = &[
+      b!(20, riparian_woodland),
+      b!(80, salt_marsh),
+    ];
 
-    let (GeographicType::Mountains, ClimateType::IceCap) = &[b!(10, alps), b!(10, frozen_peak)];
+    // Savanna groups: Wooded Savanna 30%, Savanna Scrub 25%, Open Savanna 45%.
+    let (GeographicType::Standard, ClimateType::Savanna) = &[
+      b!(30, wooded_savanna),
+      b!(25, savanna_scrub),
+      b!(45, open_savanna),
+    ];
+    let (GeographicType::River, ClimateType::Savanna) = &[
+      b!(30, riparian_savanna_woodland),
+      b!(25, riparian_savanna_woodland),
+      b!(45, riparian_savanna_woodland),
+    ];
+    let (GeographicType::Canyon, ClimateType::Savanna) = &[
+      b!(30, wooded_savanna),
+      b!(25, savanna_scrub),
+      b!(45, open_savanna),
+    ];
+    let (GeographicType::Hills, ClimateType::Savanna) = &[
+      b!(30, wooded_savanna),
+      b!(25, rocky_scrubland),
+      b!(45, open_savanna),
+    ];
+    let (GeographicType::Mountains, ClimateType::Savanna) = &[
+      b!(30, rocky_scrubland),
+      b!(25, rocky_scrubland),
+      b!(45, rocky_scrubland),
+    ];
+    let (GeographicType::Beach, ClimateType::Savanna) = &[
+      b!(30, wooded_savanna),
+      b!(25, savanna_dunes),
+      b!(45, savanna_dunes),
+    ];
+    let (GeographicType::Delta, ClimateType::Savanna) = &[
+      b!(30, flooded_savanna),
+      b!(25, flooded_savanna),
+      b!(45, flooded_savanna),
+    ];
 
-    let (GeographicType::Beach, ClimateType::IceCap) =
-      &[b!(7, ice_spike_beach), b!(13, deep_snow_beach)];
-
-    // SubArtic vvv
-
-    let (GeographicType::Standard, ClimateType::SubArctic) =
-      &[b!(10, fir_grove), b!(10, spruce_grove)];
-
-    let (GeographicType::River, ClimateType::SubArctic) =
-      &[b!(10, fir_river), b!(10, spruce_river)];
-
-    let (GeographicType::Canyon, ClimateType::SubArctic) =
-      &[b!(10, windswept_fir_grove), b!(10, windswept_spruce_grove)];
-
-    let (GeographicType::Hills, ClimateType::SubArctic) =
-      &[b!(7, windswept_fir_grove), b!(4, windswept_hill)];
-
-    let (GeographicType::Mountains, ClimateType::SubArctic) =
-      &[b!(7, windswept_fir_grove), b!(6, windswept_hill)];
-
-    let (GeographicType::Beach, ClimateType::SubArctic) = &[b!(2, fir_grove), b!(3, mossy_shores)];
-
-    // WarmTemperate vvv
-
-    let (GeographicType::Standard, ClimateType::WarmTemperate) =
-      &[b!(10, woodland), b!(3, birch_woodland), b!(2, aspen_wood), b!(5, birch_woodland)];
-
-    let (GeographicType::River, ClimateType::WarmTemperate) =
-      &[b!(10, woodland_river), b!(3, birch_river), b!(2, birch_river), b!(5, birch_river)];
-
-    let (GeographicType::Canyon, ClimateType::WarmTemperate) =
-      &[b!(10, woodland), b!(3, birch_woodland), b!(2, aspen_wood), b!(5, birch_woodland)];
-
-    let (GeographicType::Hills, ClimateType::WarmTemperate) =
-      &[b!(10, woodland), b!(3, birch_woodland), b!(2, aspen_wood), b!(5, birch_woodland)];
-
-    let (GeographicType::Mountains, ClimateType::WarmTemperate) =
-      &[b!(10, woodland), b!(3, birch_woodland), b!(2, aspen_wood), b!(5, birch_woodland)];
-
-    let (GeographicType::Beach, ClimateType::WarmTemperate) =
-      &[b!(10, woodland), b!(3, birch_woodland), b!(2, aspen_wood), b!(5, birch_woodland)];
-
-    // Tropical vvv
-
+    // Row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest.
     let (GeographicType::Standard, ClimateType::Tropical) = &[
-      b!(5, canopied_jungle),
-      b!(5, flower_canopied_jungle),
-      b!(5, light_jungle_wood),
-      b!(5, terraced_jungle),
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
     ];
-
     let (GeographicType::River, ClimateType::Tropical) = &[
-      b!(5, canopied_jungle),
-      b!(5, flower_canopied_jungle),
-      b!(5, light_jungle_wood),
-      b!(5, terraced_jungle),
+      b!(30, river_jungle),
+      b!(30, river_jungle),
+      b!(25, river_jungle),
+      b!(15, bamboo_forest),
     ];
-
     let (GeographicType::Canyon, ClimateType::Tropical) = &[
-      b!(5, canopied_jungle),
-      b!(5, flower_canopied_jungle),
-      b!(5, light_jungle_wood),
-      b!(5, terraced_jungle),
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Hills, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Mountains, ClimateType::Tropical) = &[
+      b!(30, cloud_forest),
+      b!(30, cloud_forest),
+      b!(25, cloud_forest),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Beach, ClimateType::Tropical) = &[
+      b!(30, tropical_beach),
+      b!(30, tropical_beach),
+      b!(25, tropical_beach),
+      b!(15, tropical_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::Tropical) = &[
+      b!(30, flooded_rainforest),
+      b!(30, mangrove_swamp),
+      b!(25, flooded_rainforest),
+      b!(15, flooded_rainforest),
+    ];
+    let (GeographicType::Ocean, ClimateType::Tropical) = &[b!(100, deep_jungle_ocean)];
+    let (GeographicType::MushroomIsland, ClimateType::Tropical) = &[b!(100, deep_jungle_mushroom_island)];
+    // CoolTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, bogland),
+    ];
+    let (GeographicType::River, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_river),
+      b!(20, conifer_woodland_river),
+      b!(5, bogland_river),
+    ];
+    let (GeographicType::Canyon, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland),
+      b!(20, craglands),
+      b!(5, conifer_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::CoolTemperate) = &[
+      b!(45, seasonal_woodland),
+      b!(30, conifer_woodland_hills),
+      b!(20, craglands),
+      b!(5, conifer_woodland_hills),
+    ];
+    let (GeographicType::Mountains, ClimateType::CoolTemperate) = &[
+      b!(45, conifer_woodland_mountains),
+      b!(30, conifer_woodland_mountains),
+      b!(20, rocky_highlands),
+      b!(5, rocky_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::CoolTemperate) = &[
+      b!(45, wind_swept_beach),
+      b!(30, wind_swept_beach),
+      b!(20, rocky_shore),
+      b!(5, rocky_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::CoolTemperate) = &[
+      b!(45, bog),
+      b!(30, bog),
+      b!(20, bog),
+      b!(5, bog),
     ];
 
-    let (GeographicType::Hills, ClimateType::Tropical) =
-      &[b!(10, terraced_jungle), b!(10, light_jungle_wood)];
+    // Sub-Arctic groups in design-table order.
+    let (GeographicType::Standard, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::River, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland_river),
+      b!(5, muskeg),
+      b!(15, boreal_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest_hills),
+      b!(25, northern_birch_woodland),
+      b!(5, boreal_forest),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::SubArctic) = &[
+      b!(55, subalpine_forest),
+      b!(25, subalpine_forest),
+      b!(5, northern_highlands),
+      b!(15, northern_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::SubArctic) = &[
+      b!(55, northern_shore),
+      b!(25, northern_shore),
+      b!(5, northern_shore),
+      b!(15, northern_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::SubArctic) = &[
+      b!(55, muskeg),
+      b!(25, muskeg),
+      b!(5, muskeg),
+      b!(15, muskeg),
+    ];
 
-    let (GeographicType::Mountains, ClimateType::Tropical) =
-      &[b!(10, terraced_jungle), b!(10, light_jungle_wood)];
-
-    let (GeographicType::Beach, ClimateType::Tropical) = &[b!(20, blank)];
-
-    // HotDesert vvv
-    let (GeographicType::Standard, ClimateType::HotDesert) = &[b!(20, blank)];
-    let (GeographicType::River, ClimateType::HotDesert) = &[b!(20, blank)];
-    let (GeographicType::Canyon, ClimateType::HotDesert) = &[b!(20, blank)];
-    let (GeographicType::Hills, ClimateType::HotDesert) = &[b!(20, blank)];
-    let (GeographicType::Mountains, ClimateType::HotDesert) = &[b!(20, blank)];
-    let (GeographicType::Beach, ClimateType::HotDesert) = &[b!(20, blank)];
+    // DryTemperate groups, in the order of the design table.
+    let (GeographicType::Standard, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::River, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, gallery_woodland),
+      b!(30, gallery_woodland),
+      b!(20, gallery_woodland),
+    ];
+    let (GeographicType::Canyon, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::DryTemperate) = &[
+      b!(5, charred_woodland),
+      b!(45, prairie),
+      b!(30, shrub_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::DryTemperate) = &[
+      b!(5, rocky_steppe),
+      b!(45, rocky_steppe),
+      b!(30, rocky_steppe),
+      b!(20, open_conifer_woodland),
+    ];
+    let (GeographicType::Beach, ClimateType::DryTemperate) = &[
+      b!(5, gravel_strand),
+      b!(45, gravel_strand),
+      b!(30, gravel_strand),
+      b!(20, gravel_strand),
+    ];
+    let (GeographicType::Delta, ClimateType::DryTemperate) = &[
+      b!(5, reed_marsh),
+      b!(45, reed_marsh),
+      b!(30, reed_marsh),
+      b!(20, reed_marsh),
+    ];
   }
 );
 
@@ -153,6 +478,7 @@ pub enum GeographicType {
   MushroomIsland,
   Ocean,
   Beach,
+  Delta,
   Canyon,
   River,
   Standard,
@@ -176,6 +502,7 @@ pub enum ClimateType {
   BadLands,
   Tropical,
   DebugClimate,
+  GeoTest,
 }
 
 impl GeographicType {
@@ -185,6 +512,7 @@ impl GeographicType {
       "mushroom_island" => Some(Self::MushroomIsland),
       "ocean" => Some(Self::Ocean),
       "beach" => Some(Self::Beach),
+      "delta" => Some(Self::Delta),
       "canyon" => Some(Self::Canyon),
       "river" => Some(Self::River),
       "standard" => Some(Self::Standard),
@@ -213,6 +541,7 @@ impl ClimateType {
       "bad_lands" => Some(Self::BadLands),
       "tropical" => Some(Self::Tropical),
       "debug_climate" => Some(Self::DebugClimate),
+      "geo_test" => Some(Self::GeoTest),
       _ => None,
     }
   }
@@ -245,4 +574,20 @@ mod tests {
 
   #[test]
   fn composition() { CompositionLookup::new(0); }
+
+  #[test]
+  fn badlands_variants_are_selected_in_full_mix() {
+    let lookup = CompositionLookup::new(0);
+    assert_eq!(lookup.choose(GeographicType::River, ClimateType::BadLands)[0].name, "painted_mesa_river");
+    assert_eq!(lookup.choose(GeographicType::Standard, ClimateType::BadLands)[0].name, "painted_mesa");
+    assert!(lookup.override_for(GeographicType::Standard).is_none());
+    let delta = &lookup.choose(GeographicType::Delta, ClimateType::BadLands)[0];
+    assert_eq!(delta.name, "painted_mesa_delta");
+    assert_eq!(delta.top_block(), rgen_base::block![rgen:packed_mud]);
+    assert_eq!(delta.underwater_layers[0].state, rgen_base::block![sand[variant = "red_sand"]]);
+    assert_eq!(delta.underwater_layers[1].state, rgen_base::block![stained_hardened_clay[color = "orange"]]);
+    assert_eq!((delta.underwater_layers[1].min_depth, delta.underwater_layers[1].max_depth), (2, 3));
+    assert!(lookup.override_for(GeographicType::River).is_none());
+    assert!(lookup.override_for(GeographicType::Delta).is_none());
+  }
 }

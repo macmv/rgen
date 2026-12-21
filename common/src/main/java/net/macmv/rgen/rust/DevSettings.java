@@ -19,10 +19,10 @@ public class DevSettings {
   public static final String[] CLIMATE_TYPES = {
     "ice_cap", "tundra", "sub_arctic", "cool_temperate", "dry_temperate", "warm_temperate",
     "wet_temperate", "mediterranean", "monsoon", "savanna", "hot_desert", "bad_lands", "tropical",
-    "debug_climate",
+    "debug_climate", "geo_test",
   };
   public static final String[] GEOGRAPHIC_TYPES = {
-    "mushroom_island", "ocean", "beach", "canyon", "river", "standard", "hills", "mountains",
+    "mushroom_island", "ocean", "beach", "delta", "canyon", "river", "standard", "hills", "mountains",
   };
 
   public DevSettings copy() {

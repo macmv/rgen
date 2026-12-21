@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "bottom": "rgen:block/scortched_dirt/bottom",
+    "side": "rgen:block/scortched_dirt/side",
+    "top": "rgen:block/scortched_dirt/top"
+  }
+}

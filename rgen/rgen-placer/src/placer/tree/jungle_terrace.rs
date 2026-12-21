@@ -10,22 +10,24 @@ pub struct TerraceJungleTree {
   cocoa:       BlockState,
 
   avg_per_chunk: f64,
+  epiphytes: Vec<(BlockState, i32)>,
 }
 
-impl Default for TerraceJungleTree {
-  fn default() -> Self {
+impl TerraceJungleTree {
+  pub fn new(place_above: BlockFilter, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>) -> Self {
     Self {
-      avg_per_chunk: 8.0,
-      place_above:   block![grass].into(),
+      avg_per_chunk,
+      epiphytes,
+      place_above,
       trunk:         block![log[3]],
-      leaves:        block![leaves[3]],
+      leaves:        block![leaves[variant = "jungle", check_decay = false, decayable = false]],
       cocoa:         block![cocoa[0]],
     }
   }
 }
 
 impl Placer for TerraceJungleTree {
-  fn radius(&self) -> u8 { 2 }
+  fn radius(&self) -> u8 { 7 }
 
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
@@ -41,14 +43,24 @@ impl Placer for TerraceJungleTree {
       return Err(UndoError);
     }
 
-    // First block of the trunk. This adds a bit of horizontal variation at the
-    // start, which is nice to have.
-    world.set(pos, self.trunk);
-
+    let mut logs = vec![pos];
+    let mut terraces = Vec::new();
+    let mut tops = Vec::new();
     for _ in 0..rng.range(1..=3) {
-      self.place_trunk(world, rng, pos, height);
+      Self::plan_trunk(rng, pos, height, &mut logs, &mut terraces, &mut tops);
     }
-
+    if logs.iter().any(|&p| world.get(p) != block![air]) {
+      return Err(UndoError);
+    }
+    for &p in &logs {
+      world.set(p, self.trunk);
+    }
+    for &terrace in &terraces {
+      self.place_leaves(world, rng, terrace);
+    }
+    for top in tops {
+      self.place_top_leaves(world, rng, top);
+    }
     for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
       for i in 0..rng.range(1..=3) {
         let pos = pos + Pos::new(dx, i, dz);
@@ -58,53 +70,65 @@ impl Placer for TerraceJungleTree {
       }
     }
 
+    logs.sort_unstable_by_key(|p| (p.y, p.x, p.z));
+    logs.dedup();
+    let cover = block![rgen:covered_jungle_log[axis = "y"]];
+    for support in logs {
+      let target = support + Pos::new(0, 1, 0);
+      if support.y - pos.y >= (height + 2) / 3 || world.get(target) != block![air] {
+        self.place_cocoa_beans(world, rng, support);
+        continue;
+      }
+
+      world.set(support, cover);
+      let mut roll = rng.range(0..100);
+      for &(plant, chance) in &self.epiphytes {
+        if roll < chance {
+          world.set(target, plant);
+          break;
+        }
+        roll -= chance;
+      }
+    }
+
     Ok(())
   }
 }
 
 impl TerraceJungleTree {
-  fn place_trunk(&self, world: &mut PartialWorld, rng: &mut Rng, mut pos: Pos, height: i32) {
+  fn plan_trunk(
+    rng: &mut Rng, base: Pos, height: i32, logs: &mut Vec<Pos>,
+    terraces: &mut Vec<Pos>, tops: &mut Vec<Pos>,
+  ) {
     let sway_x = rng.range(-0.8..=0.8);
     let sway_z = rng.range(-0.8..=0.8);
+    let mut x = 0.0_f64;
+    let mut z = 0.0_f64;
+    let mut trunk = base;
+    let mut next_terrace = rng.range(4..=7);
+    for y in 0..height {
+      x = (x + sway_x * rng.range(-1.0..=2.0)).clamp(-4.0, 4.0);
+      z = (z + sway_z * rng.range(-1.0..=2.0)).clamp(-4.0, 4.0);
 
-    // Trunk.
-    let mut x = pos.x as f64;
-    let mut z = pos.z as f64;
-    let mut next_leaves = rng.range(4..=7);
-    for i in 0..height {
-      let mut dx = sway_x * rng.range(-1.0..=2.0);
-      let mut dz = sway_z * rng.range(-1.0..=2.0);
-
-      while dx.abs() > 1.0 || dz.abs() > 1.0 {
-        world.set(pos + Pos::new((x + dx) as i32, 0, (z + dz) as i32), self.trunk);
-        dx /= 2.0;
-        dz /= 2.0;
+      trunk.y = base.y + y;
+      logs.push(trunk);
+      let next_x = base.x + x.round() as i32;
+      let next_z = base.z + z.round() as i32;
+      while trunk.x != next_x {
+        trunk.x += (next_x - trunk.x).signum();
+        logs.push(trunk);
       }
-      x += dx;
-      z += dz;
-
-      // Connect trunks on the edges, not on corners.
-      if x as i32 != pos.x || z as i32 != pos.z {
-        world.set(pos, self.trunk);
+      while trunk.z != next_z {
+        trunk.z += (next_z - trunk.z).signum();
+        logs.push(trunk);
       }
-
-      // Set these, so that leaves at the end go in the right spot.
-      pos.x = x as i32;
-      pos.z = z as i32;
-      world.set(pos, self.trunk);
-
-      pos.y += 1;
-
-      if i == next_leaves {
-        self.place_leaves(world, rng, pos);
-        next_leaves += rng.range(4..=7);
+      if y == next_terrace {
+        terraces.push(trunk + Pos::new(0, 1, 0));
+        next_terrace += rng.range(4..=7);
       }
-
-      self.place_cocoa_beans(world, rng, pos);
     }
-
-    self.place_leaves(world, rng, pos);
-    self.place_top_leaves(world, rng, pos + Pos::new(0, 1, 0));
+    terraces.push(trunk + Pos::new(0, 1, 0));
+    tops.push(trunk + Pos::new(0, 2, 0));
   }
 
   fn place_leaves(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) {

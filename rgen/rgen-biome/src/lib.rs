@@ -4,7 +4,6 @@ use rgen_placer::{
   BiomeCachedChunk, BiomeColumn, ChunkPlacer, Rng, TemporaryBiome, chunk_placer,
   noise::{
     NoiseGenerator, NoiseGenerator3D, OctavedNoise, OpenSimplexNoise, PerlinNoise, SeededNoise,
-    ShiftedNoise, VoronoiNoise,
   },
 };
 use rgen_spline::Spline;
@@ -43,23 +42,29 @@ macro_rules! placer_enabled {
 mod biome;
 mod builder;
 mod cave;
+mod continents;
+mod drainage;
+pub use drainage::Drainage;
+pub use continents::ELEVATION_SPACING;
 mod feature;
+mod hilliness;
 mod lookup;
+mod organic_voronoi;
 mod splines;
 mod structure;
 mod table;
 mod terrain;
+mod watershed;
+pub use watershed::DrainageVector;
 #[cfg(feature = "inspector")]
 pub mod toggles;
 
 pub use builder::BiomeBuilder;
+pub use table::{ClimateType, GeographicType};
 #[cfg(feature = "inspector")]
 pub use splines::set_splines;
 pub use splines::{Keys, Splines};
 pub use terrain::{HeightParts, RawNoise, TerrainNoise, height_parts};
-
-#[cfg(feature = "dev")]
-pub use crate::table::{ClimateType, GeographicType};
 
 #[macro_use]
 extern crate puffin;
@@ -83,9 +88,8 @@ pub struct WorldBiomes {
   /// the sample functions below for what each one means.
   terrain: TerrainNoise,
 
-  /// Variance determines which biome to pick out of a list. Its basically
-  /// random.
-  variance_map: ShiftedNoise<VoronoiNoise, OpenSimplexNoise>,
+  /// A stable weighted biome roll for each grown region.
+  variance_map: organic_voronoi::OrganicVoronoi,
 
   density_map: OctavedNoise<PerlinNoise, 5>,
 
@@ -99,7 +103,7 @@ pub struct WorldBiomes {
 }
 
 #[cfg(feature = "dev")]
-#[derive(Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct DevSettings {
   pub geographic_type_override: Option<GeographicType>,
   pub climate_type_override:    Option<ClimateType>,
@@ -164,8 +168,10 @@ impl DevSettings {
 lazy_static::lazy_static! {
   pub static ref CONTINENTALNESS: Spline<&'static [(f64, f64)]> = Spline::new(&[
     (0.00, 88.0),
-    (0.01, 35.0),
-    (0.15, 38.0),
+    // Deepen the offshore basins by ~5.6 blocks after the ocean height blend.
+    // The minimum base floor is around Y=36; retain the shallow coastal key.
+    (0.01, 28.0),
+    (0.15, 31.0),
     (0.26, 52.0),
     (0.40, 65.0),
     (0.81, 85.0),
@@ -238,12 +244,7 @@ impl WorldBiomes {
       humidity_map: OctavedNoise::new(seed, 1.0 / 4096.0),
 
       terrain: TerrainNoise::new(seed),
-      variance_map: ShiftedNoise::new(
-        VoronoiNoise::new(seed, 128),
-        OpenSimplexNoise::new(seed),
-        1.0,
-        1.0,
-      ),
+      variance_map: organic_voronoi::OrganicVoronoi::new(seed),
 
       density_map: OctavedNoise::new(seed, 1.0 / 64.0),
 
@@ -321,13 +322,105 @@ impl WorldBiomes {
     if distance_to_river > 0.16 { 1.0 } else { distance_to_river / 0.16 }
   }
 
+  /// Regional planning elevation in block Y coordinates.
+  pub fn broad_elevation(&self, pos: Pos) -> f64 {
+    if self.is_continent_land(pos) { continents::broad_land_height(&self.terrain,self.seed, pos.x, pos.z) } else { 48.0 }
+  }
+
+  pub fn is_continent_land(&self, pos: Pos) -> bool { continents::land(self.seed, pos.x, pos.z) }
+
   pub fn sample_height(&self, pos: Pos) -> f64 { self.height_parts(pos).height }
 
   /// Every intermediate value of the height function at `pos`.
   pub fn height_parts(&self, pos: Pos) -> HeightParts {
+    if feature::FLAT_TERRAIN { return self.watershed_column(pos).0; }
     splines::current_height_parts(self.terrain.sample(pos.x as f64, pos.z as f64))
   }
+
+  fn watershed_column(&self, pos: Pos) -> (HeightParts, Option<GeographicType>) {
+    let land = self.is_continent_land(pos);
+    let (distance, cliff) = continents::coastal_profile(self.seed,pos.x,pos.z,land);
+    let width = if land && distance < 58.0 {
+      32.0 + 26.0 * continents::field(self.seed ^ 0xaf63, pos.x, pos.z, 73)
+    } else { 58.0 };
+    let t = (distance / width).min(1.0);
+    let inland = t*t*(3.0-2.0*t);
+    // Even cliff coasts must meet the waterline. Applying the full cliff
+    // weight at distance zero creates a sheer wall around an entire island.
+    let cliff_rise = distance / (distance + 20.0);
+    let shore = inland + (1.0-inland)*cliff*cliff_rise;
+    let mut density = 0.0;
+    let mut steep_coast = 0.0;
+    let mut natural = if land {
+      let belt = continents::mountain_belt(self.seed,pos.x,pos.z);
+      let rolling = continents::broad_land_height(&self.terrain,self.seed,pos.x,pos.z)
+        + continents::rolling_detail(self.seed,pos.x,pos.z) * continents::relief_strength(&self.terrain,pos.x,pos.z);
+      let mut envelope = rolling;
+      if belt > 0.0 {
+        let mut raw = self.terrain.sample_unrouted(pos.x as f64,pos.z as f64);
+        raw.continentalness = 0.38 + raw.continentalness*0.62;
+        let old = terrain::unrouted_height(&CONTINENTALNESS,&EROSION,&PEAKS_VALLEYS,&HEIGHT_IMPACT,raw);
+        envelope += belt*(old.height-64.0).max(0.0);
+        density = belt*shore;
+      }
+      // Limit coastal relief by the space available to climb inland. Ease
+      // out the limit before the distance search reaches its 58-block cap.
+      let relief = (envelope.clamp(64.0,253.0)-64.0)*shore;
+      // Estimate the rise across the coastal slope before the beach flattens it.
+      let grade = (envelope.clamp(64.0,253.0)-64.0) / width;
+      let steep = ((grade-0.45)/0.65).clamp(0.0,1.0);
+      steep_coast = steep*steep*(3.0-2.0*steep);
+      let slope = 0.55 + 0.85*cliff;
+      let coast_limit = distance*slope;
+      let transition = ((distance-32.0)/26.0).clamp(0.0,1.0);
+      let release = transition*transition*(3.0-2.0*transition);
+      65.0 + relief.min(coast_limit) + (relief-coast_limit).max(0.0)*release
+    } else {
+      // The continent mask owns the coastline. Sample the ocean portion of
+      // the original height spline for offshore basins and submerged rises.
+      let x = pos.x as f64;
+      let z = pos.z as f64;
+      let ocean_c = 0.01 + 0.32 * self.terrain.sample_continentalness(x, z);
+      let basin = CONTINENTALNESS.sample::<rgen_spline::Cosine>(ocean_c);
+      let ridges = 8.0 * (self.terrain.sample_peaks_valleys(x, z) - 0.5);
+      let offshore = 64.0 + 0.8 * (basin - 64.0) + 1.6 + ridges;
+      63.0 - 14.0 * shore + (offshore.min(62.0) - 49.0) * inland
+    };
+    let (carved, drainage_geo) = if land { self.carve_ground(pos,natural-1.0) } else { (natural-1.0, None) };
+    let mut beach = false;
+    // The coarse coast distance shapes the hills. Resolve the dry beach at
+    // block resolution so even a diagonal shoreline has a level approach.
+    if land && distance < 18.0 {
+      let variation = continents::field(self.seed ^ 0xb34c, pos.x, pos.z, 80);
+      let gentle_width = 4.0 + 2.0*variation;
+      let steep_width = 1.0 + variation;
+      let beach_width = (gentle_width + (steep_width-gentle_width)*steep_coast).round() as i32;
+      let shore_distance = continents::beach_distance(self.seed, pos.x, pos.z, beach_width + 6, true);
+      beach = shore_distance <= beach_width as f64;
+      let beyond_beach = (shore_distance-beach_width as f64).max(0.0);
+      let rise = beyond_beach/6.0;
+      let blend = rise*rise*(3.0-2.0*rise);
+      let edge = 64.0 + beyond_beach*steep_coast;
+      natural = edge + (natural-edge)*blend;
+      density *= blend;
+    } else if !land && distance < 18.0 {
+      // Keep the first submerged block one step below the beach, then
+      // gradually rejoin the offshore profile across the shallows.
+      let offshore = continents::beach_distance(self.seed, pos.x, pos.z, 12, false);
+      let t = ((offshore-1.0)/11.0).clamp(0.0,1.0);
+      natural = 63.0 + (natural-63.0)*t*t*(3.0-2.0*t);
+    }
+    let height = if land { carved.min(natural-1.0).floor()+1.0 } else { natural.floor() };
+    let geo = if !land { Some(GeographicType::Ocean) }
+      else if drainage_geo.is_some() { drainage_geo }
+      else if beach { Some(GeographicType::Beach) }
+      else { None };
+    (HeightParts { c:natural, impact:shore, p:natural-64.0, e:1.0, height,
+      natural_height:natural, solid_weight:1.0-density }, geo)
+  }
 }
+
+const ICING_SALT: u64 = 0x1c17_c0de_5eed_1ced;
 
 impl Generator for WorldBiomes {
   fn generate_base(&self, ctx: &Context, chunk: &mut Chunk, chunk_pos: ChunkPos) {
@@ -357,7 +450,9 @@ impl Generator for WorldBiomes {
 
     self.generate_stone(ctx, chunk, chunk_pos);
 
-    self.cave.carve(self, chunk, chunk_pos);
+    if !feature::FLAT_TERRAIN {
+      self.cave.carve(self, chunk, chunk_pos);
+    }
 
     self.generate_top_layer(&ctx.blocks, chunk, chunk_pos);
 
@@ -365,6 +460,50 @@ impl Generator for WorldBiomes {
 
     if feature::VILLAGES {
       self.structure.generate(&ctx.blocks, chunk, chunk_pos);
+    }
+  }
+
+  fn ice(&self, ctx: &Context, chunk: &mut Chunk, chunk_pos: ChunkPos) {
+    profile_function!();
+
+    if feature::SUPERFLAT {
+      return;
+    }
+
+    if feature::DEBUG_ORES && (-1..=9).contains(&chunk_pos.x()) {
+      return;
+    }
+
+    if !enabled!(Decorations) {
+      return;
+    }
+
+    let mut biome_set = TemporaryBiomeSet::new();
+    let mut chunk = BiomeCachedChunk::new(&ctx.blocks, chunk);
+
+    {
+      profile_scope!("icing biome setup");
+
+      for x in 0..16 {
+        for z in 0..16 {
+          let biome = self.choose_surface_biome(chunk_pos.min_block_pos() + Pos::new(x, 0, z));
+
+          // Icing only cares about the surface, so there is no need to work out
+          // where the caves are. A `min_height` of 0 makes every
+          // column act as a surface column.
+          let id = biome_set.add(biome);
+          let column = BiomeColumn { surface: id, cave: id, min_height: 0 };
+
+          chunk.set_column(ChunkRelPos::new(x as u8, 0, z as u8), column);
+        }
+      }
+    }
+
+    for (biome, id) in biome_set.set.into_iter().flatten() {
+      // Salted, so that icing doesn't share seeds with the chunk placers.
+      let mut rng = Rng::new(self.seed ^ ICING_SALT);
+      chunk.set_active(id);
+      biome.ice(&mut rng, &mut chunk, chunk_pos);
     }
   }
 
@@ -488,8 +627,6 @@ impl WorldBiomes {
 
     // FIXME: Remove this and use a chunk placer instead.
 
-    const SEA_LEVEL: i32 = 64;
-
     // For each column in the chunk, fill in the top layers.
     for x in 0..16 {
       for z in 0..16 {
@@ -525,7 +662,7 @@ impl WorldBiomes {
             layer = 0;
             air_above = air_above.saturating_add(1);
 
-            if y < SEA_LEVEL {
+            if y <= 63 {
               underwater = true;
             }
             continue;
@@ -639,9 +776,44 @@ impl WorldBiomes {
     }
   }
 
+  /// Diagnostic used by the preview tool: excavation must never create a
+  /// solid block where the original density terrain had air. Deltas are
+  /// excluded because their sediment deposition is intentional.
+  pub fn audit_river_excavation(&self) -> usize {
+    let mut checked = 0;
+    let mut columns = 0;
+    for x in -24..=24 {
+      for z in -24..=24 {
+        let pos = Pos::new(x*48,0,z*48);
+        let parts = self.height_parts(pos);
+        if parts.solid_weight > 0.0 || parts.height >= parts.natural_height { continue; }
+        columns += 1;
+        let natural_min = 64.0-parts.natural_height/128.0;
+        let mut info = self.height_info(pos);
+        for y in 60..=(parts.natural_height.ceil() as i32).min(255) {
+          let p = pos.with_y(y);
+          let natural_solid = if natural_min >= parts.natural_height {
+            y < parts.natural_height as i32
+          } else if y < natural_min as i32 { true }
+          else if y >= parts.natural_height as i32 { false }
+          else {
+            let density = self.density_map.generate_3d(p.x as f64,y as f64,p.z as f64)*0.5+0.5;
+            density > (y as f64-natural_min)/(parts.natural_height-natural_min)
+          };
+          info.move_to(p);
+          assert!(!info.underground() || natural_solid,
+            "river excavation added terrain at {:?}",p);
+          checked += 1;
+        }
+      }
+    }
+    assert!(columns > 0 && checked > 0,"excavation audit found no carved columns");
+    checked
+  }
+
   pub fn height_info(&self, pos: Pos) -> HeightInfo<'_> {
     let mut info =
-      HeightInfo { world: self, pos, max_height: 0.0, min_height: 0.0, underground: None };
+      HeightInfo { world: self, pos, max_height: 0.0, min_height: 0.0, density_height: 0.0, underground: None };
     info.change_xz();
     info
   }
@@ -660,13 +832,20 @@ pub struct HeightInfo<'a> {
   // terrain.
   max_height:  f64,
   min_height:  f64,
+  density_height: f64,
   underground: Option<bool>,
 }
 
 impl HeightInfo<'_> {
   fn change_xz(&mut self) {
-    self.max_height = self.world.sample_height(self.pos);
-    self.min_height = 64.0 - self.max_height / 128.0;
+    let parts = self.world.height_parts(self.pos);
+    self.max_height = parts.height;
+    let natural = if feature::WATERSHEDS || feature::FLAT_TERRAIN { parts.natural_height } else { parts.height };
+    let original_min = 64.0 - natural / 128.0;
+    self.min_height = (original_min * (1.0 - parts.solid_weight)
+      + self.max_height * parts.solid_weight).min(self.max_height);
+    self.density_height = natural * (1.0 - parts.solid_weight)
+      + self.max_height * parts.solid_weight;
   }
   fn change_y(&mut self) { self.underground = None; }
 
@@ -686,7 +865,7 @@ impl HeightInfo<'_> {
   pub fn min_height(&self) -> f64 { self.min_height }
   pub fn underground(&mut self) -> bool {
     *self.underground.get_or_insert_with(|| {
-      if self.min_height > self.max_height {
+      if self.min_height >= self.max_height {
         // Special case for oceans.
         self.pos.y < self.max_height as i32
       } else if self.pos.y < self.min_height as i32 {
@@ -703,7 +882,7 @@ impl HeightInfo<'_> {
           self.pos.z as f64,
         ) * 0.5
           + 0.5;
-        let limit = (self.pos.y as f64 - self.min_height) / (self.max_height - self.min_height);
+        let limit = (self.pos.y as f64 - self.min_height) / (self.density_height - self.min_height);
 
         noise > limit
       }

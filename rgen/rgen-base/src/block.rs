@@ -350,6 +350,7 @@ macro_rules! blocks {
   };
 }
 
+const WOOD_2: [&str; 2] = ["acacia", "dark_oak"];
 const WOOD_4: [&str; 4] = ["oak", "spruce", "birch", "jungle"];
 const WOOD_6: [&str; 6] = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"];
 
@@ -400,12 +401,51 @@ blocks! {
     decayable: PropType::Bool,
     variant: WOOD_4,
   ],
+  Log2 => minecraft:log2[axis: ["x", "y", "z", "none"], variant: WOOD_2],
+  Leaves2 => minecraft:leaves2[
+    check_decay: PropType::Bool,
+    decayable: PropType::Bool,
+    variant: WOOD_2,
+  ],
   Water => minecraft:water[level: 0..=15],
+  LilyPad => minecraft:waterlily,
   Concrete => minecraft:concrete[color: COLOR],
   Cobblestone => minecraft:cobblestone,
   MossyCobblestone => minecraft:mossy_cobblestone,
+  StoneSlab => minecraft:stone_slab[
+    half: ["top", "bottom"],
+    variant: ["stone", "sandstone", "wood_old", "cobblestone", "brick", "stone_brick", "nether_brick", "quartz"],
+  ],
+  StoneSlab2 => minecraft:stone_slab2[
+    half: ["top", "bottom"],
+    variant: ["red_sandstone"],
+  ],
+  RedSandstoneStairs => minecraft:red_sandstone_stairs[
+    facing: ["north", "south", "west", "east"],
+    half: ["top", "bottom"],
+    shape: ["straight", "inner_left", "inner_right", "outer_left", "outer_right"],
+  ],
+  SandstoneStairs => minecraft:sandstone_stairs[
+    facing: ["north", "south", "west", "east"],
+    half: ["top", "bottom"],
+    shape: ["straight", "inner_left", "inner_right", "outer_left", "outer_right"],
+  ],
+  StoneStairs => minecraft:stone_stairs[
+    facing: ["north", "south", "west", "east"],
+    half: ["top", "bottom"],
+    shape: ["straight", "inner_left", "inner_right", "outer_left", "outer_right"],
+  ],
   Ice => minecraft:ice,
   PackedIce => minecraft:packed_ice,
+  DeadBush => minecraft:deadbush,
+  Fire => minecraft:fire[
+    age: 0..=15,
+    north: PropType::Bool,
+    east: PropType::Bool,
+    south: PropType::Bool,
+    west: PropType::Bool,
+    up: PropType::Bool,
+  ],
   Tallgrass => minecraft:tallgrass[type: ["dead_bush", "tall_grass", "fern"]],
   DoublePlant => minecraft:double_plant[
     facing: ["north", "south", "west", "east"],
@@ -456,6 +496,25 @@ blocks! {
   EmeraldOre => minecraft:emerald_ore,
 
   RgenLog => rgen:log[axis: ["x", "y", "z", "none"], variant: RGEN_WOOD_4_1],
+  RgenMud => rgen:mud,
+  RgenPackedMud => rgen:packed_mud,
+  RgenSalt => rgen:salt,
+  RgenSaltOnSand => rgen:salt_on_sand,
+  RgenGlasswort => rgen:glasswort[variant: 0..=5],
+  RgenReeds => rgen:reeds[
+    age: 0..=3,
+    half: ["lower", "upper"],
+  ],
+  RgenSaltMarshGrass => rgen:salt_marsh_grass,
+  RgenDuneGrass => rgen:dune_grass[variant: ["a", "b", "c"]],
+  RgenDriedGrass => rgen:dried_grass[
+    variant: ["brown_1", "brown_2", "brown_3", "green_1", "green_2", "green_3", "yellow_1", "yellow_2", "yellow_3"],
+  ],
+  RgenYellowWildflowerShrub => rgen:yellow_wildflower_shrub,
+  RgenDoubleTallDriedGrass => rgen:double_tall_dried_grass[
+    half: ["upper", "lower"],
+    variant: ["brown_1", "brown_2", "yellow_1", "yellow_2", "green_1", "green_2"],
+  ],
   RgenLog2 => rgen:log2[axis: ["x", "y", "z", "none"], variant: RGEN_WOOD_4_2_LOG],
   RgenLeaves => rgen:leaves[
     check_decay: PropType::Bool,
@@ -475,24 +534,31 @@ blocks! {
   RgenJungleStump => rgen:covered_jungle_log[
     axis: ["x", "y", "z", "none"],
   ],
+  RgenCoveredOakLog => rgen:covered_oak_log[axis: ["x", "y", "z", "none"]],
+  RgenCoveredSpruceLog => rgen:covered_spruce_log[axis: ["x", "y", "z", "none"]],
+  RgenCoveredBirchLog => rgen:covered_birch_log[axis: ["x", "y", "z", "none"]],
   RgenAcaciaGrassLog => rgen:covered_acacia_log[axis: ["x", "y", "z", "none"]],
   RgenDarkOakMossLog => rgen:covered_dark_oak_log[axis: ["x", "y", "z", "none"]],
-  RgenFirSnowLog => rgen:covered_fir_log[axis: ["x", "y", "z", "none"]],
+  RgenSpruceSnowLog => rgen:covered_spruce_log[axis: ["x", "y", "z", "none"]],
+  RgenFirGrassLog => rgen:covered_fir_log[axis: ["x", "y", "z", "none"]],
   RgenPalmSandLog => rgen:covered_palm_log[axis: ["x", "y", "z", "none"]],
   RgenCherryVineLog => rgen:covered_cherry_log[axis: ["x", "y", "z", "none"]],
   RgenCedarPodzolLog => rgen:covered_cedar_log[axis: ["x", "y", "z", "none"]],
   RgenDeadGraveDirtLog => rgen:covered_dead_log[axis: ["x", "y", "z", "none"]],
-  RgenMossyStump => rgen:mossy_stump[
-    axis: ["x", "y", "z", "none"],
-    variant: ["oak", "birch"],
-  ],
   RgenPolypore => rgen:polypore[
     facing: ["north", "south", "west", "east"],
     type: ["one", "two", "three"],
   ],
+  RgenBrittleIce => rgen:brittle_ice[cracks: 0..=3],
+  RgenPowderSnow => rgen:powder_snow,
+  RgenDeepSnow => rgen:deep_snow[layers: 1..=4],
   RgenMossyCarpet => rgen:mossy_carpet,
   RgenFlower => rgen:flower[type: ["forgetmenot"]],
-  RgenBamboo => rgen:bamboo[has_leaves: PropType::Bool, placement: ["standard", "x", "z", "xz"]],
+  RgenBamboo => rgen:bamboo[has_leaves: PropType::Bool, large_leaves: PropType::Bool],
+  RgenHangingVines => rgen:hanging_vines[
+    type: ["bottom", "standard"],
+    flower: ["none", "white", "pink", "red", "orange"],
+  ],
   RgenGlowVine => rgen:glow_vine[
     east: PropType::Bool,
     west: PropType::Bool,
@@ -503,6 +569,10 @@ blocks! {
   RgenMossyCobblestone => rgen:mossy_cobblestone_rgen,
   RgenMossyStone => rgen:mossy_stone,
   RgenGraveDirt => rgen:grave_dirt[
+    snowy: PropType::Bool,
+    variant: ["dirt", "coarse_dirt", "podzol"],
+  ],
+  RgenScorchedDirt => rgen:scorched_dirt[
     snowy: PropType::Bool,
     variant: ["dirt", "coarse_dirt", "podzol"],
   ],
@@ -519,10 +589,31 @@ blocks! {
     age: ["zero", "one", "two", "three"],
     color: ["green", "blue", "yellow", "orange"],
   ],
-  RgenCactus => rgen:cactus[color: ["green", "blue", "yellow", "orange"]],
+  RgenJuvenileGreenCactus => rgen:juvenile_green_cactus[stage: 0..=3],
+  RgenBlueCactus => rgen:blue_cactus[
+    age: 0..=3,
+    location: ["north_west", "north_east", "south_west", "center"],
+  ],
+  RgenYellowCactus => rgen:yellow_cactus[age: 0..=3],
+  RgenRedCactus => rgen:red_cactus[age: 0..=3],
+  RgenCactus => rgen:cactus,
   RgenCactusArm => rgen:cactus_arm[face: ["north", "east", "south", "west"]],
+  RgenShortGrass => rgen:short_grass,
+  RgenGoldenGrass => rgen:golden_grass[
+    half: ["upper", "lower"],
+    variant: ["short_1", "short_2", "short_3", "tall_1", "tall_2"],
+  ],
+  RgenLargeCactusFlower => rgen:large_cactus_flower,
+  RgenSmallCactusFlower => rgen:small_cactus_flower[face: ["north", "east", "south", "west"]],
   RgenBasalt => rgen:basalt[axis: ["x", "y", "z"]],
+  RgenCottonGrass => rgen:cotton_grass,
+  RgenHeather => rgen:heather,
+  RgenFireweed => rgen:fireweed,
   RgenPinkOrchid => rgen:pink_orchid,
+  RgenPinkFlowerbed => rgen:pink_flowerbed[
+    rotation: ["north", "south", "west", "east"],
+    count: 1..=4,
+  ],
   RgenPassionFlower => rgen:passion_flower,
   RgenHeliconia => rgen:heliconia,
   RgenPinkHeart => rgen:pink_heart,
@@ -533,6 +624,18 @@ blocks! {
   RgenFicusElastica => rgen:ficus_elastica,
   RgenYellowJungleRose => rgen:yellow_jungle_rose,
   RgenBirdOfParadise => rgen:bird_of_paradise,
+  RgenOakLeafLitter => rgen:oak_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenFirLeafLitter => rgen:fir_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenSpruceLeafLitter => rgen:spruce_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenRedSeasonalLeafLitter => rgen:red_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenOrangeSeasonalLeafLitter => rgen:orange_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenYellowSeasonalLeafLitter => rgen:yellow_seasonal_leaf_litter[amount: 1..=4, facing: ["north", "south", "west", "east"]],
+  RgenPeat => rgen:peat,
+  RgenGrassCoveredPeat => rgen:grass_covered_peat,
+  RgenMossCoveredPeat => rgen:moss_covered_peat,
+  RgenSweetBerryBush => rgen:sweet_berry_bush[age: 0..=3, upper: PropType::Bool],
+  RgenBilberryBush => rgen:bilberry_bush[age: 0..=3, upper: PropType::Bool],
+  RgenElderberryBush => rgen:elderberry_bush[age: 0..=3, upper: PropType::Bool],
   RgenJungleBush => rgen:jungle_bush,
 }
 
