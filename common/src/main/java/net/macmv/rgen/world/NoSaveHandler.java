@@ -84,6 +84,32 @@ public class NoSaveHandler extends AnvilSaveHandler {
     @Override
     public void flush() {}
 
+    // Forge's `ChunkProviderServer` checks `instanceof AnvilChunkLoader`, and then calls these
+    // instead of `loadChunk`. The vanilla versions open (and create) region files, so each one
+    // needs to be overridden.
+    @Override
+    public boolean chunkExists(net.minecraft.world.World world, int x, int z) {
+      return false;
+    }
+
+    @Override
+    public Object[] loadChunk__Async(net.minecraft.world.World world, int x, int z) throws java.io.IOException {
+      return null;
+    }
+
+    @Override
+    public void loadEntities(net.minecraft.world.World world, NBTTagCompound nbt, Chunk chunk) {}
+
+    @Override
+    public boolean writeNextIO() {
+      return false;
+    }
+
+    @Override
+    public int getPendingSaveCount() {
+      return 0;
+    }
+
     @Override
     public boolean isChunkGeneratedAt(int x, int z) {
       return false;
