@@ -30,7 +30,7 @@ public class DevNoPersist {
     if (!RustGenerator.isDev()) return;
 
     WorldServer world = (WorldServer) w;
-    ISaveHandler handler = new NoSaveHandler(world.getSaveHandler());
+    ISaveHandler handler = new NoSaveHandler(world.getSaveHandler(), world.getMinecraftServer().getDataFixer());
 
     try {
       // Skips `saveAllChunks` and `saveLevel` entirely.
