@@ -28,9 +28,9 @@ pub fn mossy_woodland(g: &mut BiomeBuilder) {
 }
 
 pub fn fungal_growth(g: &mut BiomeBuilder) {
-  g.id = biome![forest];
+  g.id = biome![mushroom_island];
   g.color = "#b39bbf";
-  g.set_top_block(block![grass]);
+  g.set_top_block(block![mycelium]);
   g.set_underwater_block(block![dirt]);
   g.add_layer(block![dirt], 2, 5);
 }

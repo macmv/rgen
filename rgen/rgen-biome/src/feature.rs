@@ -19,7 +19,7 @@ pub const VILLAGES: bool = false;
 pub const ACACIA_GRASS_PANTS: bool = true;
 
 /// Default climate for this branch when no world override is set.
-pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
+pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = Some(ClimateType::WetTemperate);
 
 /// Test the two completed climates in broad humidity regions. A single-climate
 /// override above takes priority. Disable this to restore the full climate table.
@@ -35,7 +35,7 @@ pub const SUPERFLAT: bool = false;
 
 /// Select a group in a climate mix while retaining geography-specific variants.
 /// Use a biome group name such as `wooded_savanna`; set to None to use the mix.
-pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = None;
+pub const MIX_GROUP_OVERRIDE: Option<(ClimateType, &str)> = Some((ClimateType::WetTemperate, "fungal_growth"));
 
 /// Optional single-biome override for testing, independent of climate mixes.
 pub const NAMED_BIOME_OVERRIDE: Option<(&str, crate::biome::BiomeFn)> = None;

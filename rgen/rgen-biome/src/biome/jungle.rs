@@ -80,6 +80,7 @@ pub fn rainforest(g: &mut BiomeBuilder) {
     extra_vines: false,
     place_above: block![grass].into(),
     avg_per_chunk: 1.0,
+    canopy_vines: false,
   });
   g.place("Rainforest basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
     trunk,
@@ -119,6 +120,7 @@ pub fn jungle_thicket(g: &mut BiomeBuilder) {
     extra_vines: false,
     place_above: ground.clone(),
     avg_per_chunk: 2.0,
+    canopy_vines: false,
   });
   g.place("Jungle Thicket basic jungle bushes", PlacerStage::Tree, placer::BasicDryBush {
     place_above: ground.clone(),
@@ -350,6 +352,7 @@ pub fn cloud_forest(g: &mut BiomeBuilder) {
     extra_vines: false,
     place_above: [grass, dirt].into(),
     avg_per_chunk: 0.08,
+    canopy_vines: false,
   });
   plant_patches(g, &[
     (block![rgen:orchidaceae], COMMON / 3.0),
@@ -408,6 +411,7 @@ pub fn flooded_rainforest(g: &mut BiomeBuilder) {
     avg_per_chunk: 3.0,
     water_only: true,
     extra_vines: true,
+    canopy_vines: false,
   });
   g.place("Flooded Rainforest palms", PlacerStage::Tree, placer::PalmTree {
     avg_per_chunk: 0.3,

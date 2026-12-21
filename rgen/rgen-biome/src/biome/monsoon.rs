@@ -160,6 +160,7 @@ pub fn monsoon_parkland(g: &mut BiomeBuilder) {
     avg_per_chunk: 0.05,
     water_only: false,
     extra_vines: false,
+    canopy_vines: false,
   });
   g.place("Parkland jungle thicket trees", PlacerStage::Tree, placer::JungleTreeV3 {
     ground: soil.into(),
@@ -312,19 +313,127 @@ pub fn elephant_grassland(g: &mut BiomeBuilder) {
 }
 
 pub fn grassy_highlands(g: &mut BiomeBuilder) {
-  g.id = biome![extreme_hills];
+  let grass = block![grass];
+  let dirt = block![dirt];
+  let ground = [grass, dirt];
+  g.id = biome![plains];
   g.color = "#bbe59e";
-  g.set_top_block(block![grass]);
-  g.set_underwater_block(block![dirt]);
-  g.add_layer(block![dirt], 2, 5);
+  g.set_top_block(grass);
+  g.set_underwater_block(dirt);
+  g.add_layer(dirt, 2, 5);
+  g.place("Grassy Highlands oaks", PlacerStage::Tree, placer::BasicTree {
+    place_above: ground.into(),
+    trunk: block![log[variant = "oak", axis = "y"]],
+    leaves: block![leaves[variant = "oak", check_decay = false, decayable = true]],
+    avg_per_chunk: 0.15,
+    ..Default::default()
+  });
+  g.place("Grassy Highlands basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    place_above: ground.into(),
+    avg_per_chunk: 0.1,
+    water_only: false,
+    extra_vines: false,
+    canopy_vines: false,
+  });
+  g.place("Grassy Highlands boulders", PlacerStage::Tree, placer::MossBoulder {
+    place_above: ground.into(),
+    small_weight: 1,
+    medium_weight: 0,
+    medium_plus_weight: 0,
+    avg_per_chunk: 0.15,
+    ..Default::default()
+  });
+  g.place_icing(icing_placer::BambooClump {
+    place_above: ground.into(),
+    radius: 0..=0,
+    attempts: 1,
+    avg_per_chunk: 0.05,
+    ..Default::default()
+  });
+  add_monsoon_grass_patches(g, 4.0);
 }
 
 pub fn montane_forest(g: &mut BiomeBuilder) {
+  let grass = block![grass];
+  let dirt = block![dirt];
+  let stone = block![stone];
+  let mossy_cobble = block![mossy_cobblestone];
+  let cobble = block![cobblestone];
+  let gravel = block![gravel];
+  let andesite = block![stone[variant = "andesite"]];
+  let soil = [grass, dirt];
+  let terrain = [grass, dirt, stone, mossy_cobble, cobble, gravel, andesite];
+  let cedar_rate = 0.5;
+  let jungle_rate = 1.0;
+  let oak_rate = 2.0;
   g.id = biome![jungle_hills];
   g.color = "#a2d2e7";
-  g.set_top_block(block![grass]);
-  g.set_underwater_block(block![dirt]);
-  g.add_layer(block![dirt], 2, 5);
+  g.set_top_block(grass);
+  g.set_underwater_block(dirt);
+  g.add_layer(dirt, 2, 5);
+  g.place_chunk(chunk_placer::MixedSplotch {
+    replace: soil.into(),
+    below_replace: terrain.into(),
+    place: vec![stone, stone, mossy_cobble, mossy_cobble, cobble, cobble, gravel, gravel, andesite],
+    radius: 4..=8,
+    depth: 2..=5,
+    avg_per_chunk: 1.0,
+  });
+  g.place_chunk(chunk_placer::LargeBoulder {
+    ground: terrain.into(),
+    materials: vec![stone, cobble, mossy_cobble, andesite],
+    avg_per_chunk: 0.15,
+  });
+  g.place("Montane Forest cedar trees", PlacerStage::Tree, placer::CedarTree {
+    ground_mix: terrain.into(),
+    growable_mix: soil.into(),
+    root_podzol: false,
+    avg_per_chunk: cedar_rate,
+    ..Default::default()
+  });
+  g.place("Montane Forest basic jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    place_above: soil.into(),
+    avg_per_chunk: jungle_rate,
+    water_only: false,
+    extra_vines: false,
+    canopy_vines: false,
+  });
+  g.place("Montane Forest basic oaks", PlacerStage::Tree, placer::BasicTree {
+    place_above: soil.into(),
+    trunk: block![log[variant = "oak", axis = "y"]],
+    leaves: block![leaves[variant = "oak", check_decay = false, decayable = true]],
+    avg_per_chunk: oak_rate,
+    ..Default::default()
+  });
+  for (name, log, tree_rate) in [
+    ("Montane Forest fallen cedar", block![rgen:log[variant = "cedar"]], cedar_rate),
+    ("Montane Forest fallen jungle", block![log[variant = "jungle"]], jungle_rate),
+    ("Montane Forest fallen oak", block![log[variant = "oak"]], oak_rate),
+  ] {
+    g.place(name, PlacerStage::Tree, placer::FallenLog {
+      log,
+      covered: None,
+      ground: terrain.into(),
+      avg_per_chunk: tree_rate * 0.25,
+    });
+  }
+  g.place("Montane Forest boulders", PlacerStage::Tree, placer::MossBoulder {
+    place_above: terrain.into(),
+    avg_per_chunk: 0.6,
+    ..Default::default()
+  });
+  g.place("Montane Forest moss patches", PlacerStage::Sand, placer::MossSplotch {
+    replace: terrain.into(),
+    radius: 2..=4,
+    avg_per_chunk: 1.5,
+  });
+  g.place_icing(icing_placer::BambooClump {
+    bamboo: icing_placer::Bamboo { pint_size: false, shorten_by: 6, ..Default::default() },
+    place_above: soil.into(),
+    radius: 2..=5,
+    attempts: 12,
+    avg_per_chunk: 1.0,
+  });
 }
 
 pub fn monsoon_coast(g: &mut BiomeBuilder) {
@@ -339,9 +448,11 @@ pub fn floodplain(g: &mut BiomeBuilder) {
   g.id = biome![swampland];
   g.color = "#d9a5e7";
   g.set_top_block(mud);
+  g.add_layer(mud, 1, 2);
   g.add_layer(dirt, 2, 5);
   g.set_underwater_block(mud);
   g.add_underwater_layer(mud, 2, 4);
+  g.add_underwater_layer(dirt, 2, 4);
   g.place_chunk(chunk_placer::Splotch {
     replace: mud.into(),
     below_replace: dirt.into(),
@@ -359,16 +470,27 @@ pub fn floodplain(g: &mut BiomeBuilder) {
   });
   g.place("Floodplain swamp oaks", PlacerStage::Tree, placer::SwampOak {
     ground: ground.into(),
-    avg_per_chunk: 0.25,
+    avg_per_chunk: 0.75,
     vine_density: 2,
+  });
+  g.place("Floodplain raised jungle trees", PlacerStage::Tree, placer::BasicJungleTree {
+    place_above: ground.into(),
+    avg_per_chunk: 0.6,
+    water_only: false,
+    extra_vines: false,
+    canopy_vines: true,
+  }.above_ground_height(65));
+  g.place("Floodplain palms", PlacerStage::Tree, placer::PalmTree {
+    avg_per_chunk: 0.36,
+    ..Default::default()
   });
   g.place("Floodplain squat jungle bushes", PlacerStage::Tree, placer::SquatJungleBush {
     place_above: ground.into(),
-    avg_per_chunk: 0.2,
+    avg_per_chunk: 0.6,
   });
   g.place("Floodplain squat oak bushes", PlacerStage::Tree, placer::SquatOakBush {
     place_above: ground.into(),
-    avg_per_chunk: 0.2,
+    avg_per_chunk: 0.6,
   });
   let banks = [mud, grass, dirt, block![sand]];
   g.place("Floodplain two-block oak stumps", PlacerStage::Tree, placer::TallStump {
@@ -387,7 +509,7 @@ pub fn floodplain(g: &mut BiomeBuilder) {
   });
   g.place_icing(icing_placer::Reeds {
     radius: 2..=4,
-    avg_per_chunk: 0.8,
+    avg_per_chunk: 0.65,
     ..Default::default()
   });
   g.place_icing(icing_placer::Clumps {
@@ -397,11 +519,18 @@ pub fn floodplain(g: &mut BiomeBuilder) {
     attempts: 1,
     avg_per_chunk: 2.0,
   });
+  g.place_icing(icing_placer::DoubleScatter {
+    place_above: [grass, dirt].into(),
+    place_lower: block![double_plant[2]],
+    place_upper: block![double_plant[10]],
+    attempts: 18,
+    avg_per_chunk: 9.0,
+  });
   g.place_icing(icing_placer::Clumps {
     place_above: [grass, dirt].into(),
     place: block![tallgrass[type = "tall_grass"]],
     radius: 3..=6,
     attempts: 22,
-    avg_per_chunk: 6.0,
+    avg_per_chunk: 18.0,
   });
 }

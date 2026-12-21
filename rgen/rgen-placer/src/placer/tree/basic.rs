@@ -42,10 +42,32 @@ pub struct BasicJungleTree {
   pub avg_per_chunk: f64,
   pub water_only: bool,
   pub extra_vines: bool,
+  pub canopy_vines: bool,
+}
+
+impl BasicJungleTree {
+  pub fn above_ground_height(self, min_ground_y: i32) -> impl Placer {
+    RaisedJungleTree { tree: self, min_ground_y }
+  }
+}
+
+struct RaisedJungleTree {
+  tree: BasicJungleTree,
+  min_ground_y: i32,
+}
+
+impl Placer for RaisedJungleTree {
+  fn radius(&self) -> u8 { self.tree.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.tree.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    if pos.y - 1 < self.min_ground_y { return Err(UndoError); }
+    self.tree.place(world, rng, pos)
+  }
 }
 
 impl Placer for BasicJungleTree {
-  fn radius(&self) -> u8 { 2 }
+  fn radius(&self) -> u8 { if self.canopy_vines { 3 } else { 2 } }
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
@@ -113,6 +135,22 @@ impl Placer for BasicJungleTree {
         let target = pos + offset + Pos::new(0, y, 0);
         if world.get(target) == block![air] {
           world.set(target, vine);
+        }
+      }
+    }
+    if self.canopy_vines {
+      for leaf in crown.iter().copied().filter(|p| p.y < pos.y + height - 1) {
+        if world.get(leaf) != leaves { continue; }
+        for &(offset, attachment) in &sides {
+          let mut target = leaf + offset;
+          if world.get(target) != block![air] || rng.range(0..5) != 0 { continue; }
+          let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+          vine.set_prop(attachment, true);
+          for _ in 0..rng.range(2..=5) {
+            if target.y < pos.y || world.get(target) != block![air] { break; }
+            world.set(target, vine);
+            target = target - up;
+          }
         }
       }
     }

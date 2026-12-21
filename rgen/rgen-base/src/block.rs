@@ -391,6 +391,7 @@ blocks! {
   ],
   Clay => minecraft:clay,
   Grass => minecraft:grass[snowy: PropType::Bool],
+  Mycelium => minecraft:mycelium[snowy: PropType::Bool],
   Snow => minecraft:snow,
   SnowLayer => minecraft:snow_layer[layers: 1..=8],
   Sand => minecraft:sand[variant: ["sand", "red_sand"]],
