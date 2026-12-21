@@ -189,7 +189,7 @@ impl ChunkPlacer for MixedSplotch {
 // All lobes overlap the center. Rotation and unequal axes avoid repeated
 // circles; column-seeded nibbling only affects the outer rim, not the solid
 // interior.
-pub(super) struct Footprint {
+pub(crate) struct Footprint {
   lobes:  [(f64, f64, f64, f64); 4],
   sin:    f64,
   cos:    f64,
@@ -197,7 +197,7 @@ pub(super) struct Footprint {
 }
 
 impl Footprint {
-  pub(super) fn new(rng: &mut Rng, radius: i32) -> Self {
+  pub(crate) fn new(rng: &mut Rng, radius: i32) -> Self {
     let (sin, cos) = rng.range(0.0..std::f64::consts::TAU).sin_cos();
     let r = f64::from(radius.max(1));
     let lobes = std::array::from_fn(|_| {
@@ -211,7 +211,7 @@ impl Footprint {
     Self { lobes, sin, cos, radius }
   }
 
-  pub(super) fn contains(&self, dx: i32, dz: i32, rng: &mut Rng) -> bool {
+  pub(crate) fn contains(&self, dx: i32, dz: i32, rng: &mut Rng) -> bool {
     if dx.abs() > self.radius || dz.abs() > self.radius {
       return false;
     }

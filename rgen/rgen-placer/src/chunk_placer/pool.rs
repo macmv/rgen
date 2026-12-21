@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use rgen_base::{BlockFilter, BlockState, ChunkPos, ChunkRelPos};
 
 use super::util::{chunk_rng, count};
@@ -204,6 +206,71 @@ impl ChunkPlacer for BogPools {
         // Multi-block pools always show both bed materials.
         let clay = if size == 1 { rng.range(0..2) == 0 } else { i == 0 };
         chunk.set(at(dx, dz, -1), if clay { block![clay] } else { block![gravel] });
+        chunk.set(at(dx, dz, 0), block![water]);
+      }
+    }
+  }
+}
+
+/// A shallow pool with a tapered, irregular shoreline and a mud bed.
+pub struct MudPools {
+  pub ground: BlockFilter,
+  pub avg_per_chunk: f64,
+}
+
+impl ChunkPlacer for MudPools {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    let mut rng = chunk_rng(rng, chunk_pos);
+    for _ in 0..count(&mut rng, self.avg_per_chunk) {
+      let x = rng.range(4..=12);
+      let z = rng.range(4..=12);
+      let length = rng.range(5..=6);
+      let transpose = rng.range(0..2) == 0;
+      let reflect = if rng.range(0..2) == 0 { 1 } else { -1 };
+
+      // A continuous centerline joins the uneven banks. Taper both ends and
+      // keep one broad middle row so the pool cannot become a rectangular strip.
+      let mut water = BTreeSet::new();
+      for row in 0..length {
+        let (left, right) = if row == 0 || row == length - 1 {
+          *rng.choose(&[(0, 0), (-1, 0), (0, 1)])
+        } else if row == length / 2 {
+          (-1, 2)
+        } else {
+          (rng.range(-1..=0), rng.range(1..=2))
+        };
+        for side in left..=right {
+          let along = row - length / 2;
+          let cross = side * reflect;
+          water.insert(if transpose { (cross, along) } else { (along, cross) });
+        }
+      }
+      let mut banks = BTreeSet::new();
+      for &(dx, dz) in &water {
+        for (sx, sz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+          let bank = (dx + sx, dz + sz);
+          if !water.contains(&bank) { banks.insert(bank); }
+        }
+      }
+
+      let Some(&height) = chunk.chunk.surfaces(ChunkRelPos::new(x as u8, 0, z as u8)).first() else { continue };
+      let y = i32::from(height);
+      if !(2..255).contains(&y) { continue; }
+
+      let at = |dx, dz, dy| ChunkRelPos::new((x + dx) as u8, y + dy, (z + dz) as u8);
+      if !water.iter().chain(&banks).all(|&(dx, dz)| {
+        let surface = at(dx, dz, 0);
+        chunk.is_surface_active(surface)
+          && self.ground.contains(chunk.get(surface))
+          && self.ground.contains(chunk.get(at(dx, dz, -1)))
+          && chunk.get(at(dx, dz, 1)) == block![air]
+      }) { continue; }
+
+      for (dx, dz) in banks {
+        chunk.set(at(dx, dz, 0), block![rgen:mud]);
+      }
+      for (dx, dz) in water {
+        chunk.set(at(dx, dz, -1), block![rgen:mud]);
         chunk.set(at(dx, dz, 0), block![water]);
       }
     }

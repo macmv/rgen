@@ -215,3 +215,28 @@ impl Placer for PalmTree {
     Ok(())
   }
 }
+
+pub struct SandPatchPalmTree(pub PalmTree);
+
+impl Placer for SandPatchPalmTree {
+  fn radius(&self) -> u8 { self.0.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.0.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    if !self.0.place_above.contains(world.get(pos + Pos::new(0, -1, 0))) {
+      return Err(UndoError);
+    }
+    self.0.place(world, rng, pos)?;
+    for dx in -2_i32..=2 {
+      for dz in -2_i32..=2 {
+        if dx.abs() + dz.abs() > 2 && rng.range(0..3) != 0 { continue; }
+        let soil = pos + Pos::new(dx, -1, dz);
+        if self.0.place_above.contains(world.get(soil))
+          && ((dx == 0 && dz == 0) || world.get(soil + Pos::new(0, 1, 0)) == block![air]) {
+          world.set(soil, block![sand]);
+        }
+      }
+    }
+    Ok(())
+  }
+}

@@ -19,6 +19,8 @@ import net.minecraftforge.registries.IForgeRegistry;
 
 /** Minecraft 1.12-only backport of the vanilla mud building set. */
 public final class MudContent {
+  public static final Block MANGROVE_ROOTS = new MangroveRootsBlock();
+  public static final Block MUDDY_MANGROVE_ROOTS = new MudSolidBlock("muddy_mangrove_roots", Material.GROUND, SoundType.GROUND, 0.7f, 0.7f);
   public static final MudBlock MUD = new MudBlock();
   public static final Block PACKED_MUD = new MudSolidBlock("packed_mud", Material.GROUND, SoundType.GROUND, 1.0f, 3.0f);
   public static final Block MUD_BRICKS = new MudSolidBlock("mud_bricks", Material.ROCK, SoundType.STONE, 1.5f, 3.0f);
@@ -36,10 +38,12 @@ public final class MudContent {
   }
 
   public static void registerBlocks(IForgeRegistry<Block> registry) {
-    registry.registerAll(MUD, PACKED_MUD, MUD_BRICKS, MUD_BRICK_STAIRS, MUD_BRICK_SLAB, MUD_BRICK_DOUBLE_SLAB, MUD_BRICK_WALL);
+    registry.registerAll(MANGROVE_ROOTS, MUDDY_MANGROVE_ROOTS, MUD, PACKED_MUD, MUD_BRICKS, MUD_BRICK_STAIRS, MUD_BRICK_SLAB, MUD_BRICK_DOUBLE_SLAB, MUD_BRICK_WALL);
   }
 
   public static void registerItems(IForgeRegistry<Item> registry) {
+    registry.register(new ItemBlock(MANGROVE_ROOTS).setRegistryName(MANGROVE_ROOTS.getRegistryName()));
+    registry.register(new ItemBlock(MUDDY_MANGROVE_ROOTS).setRegistryName(MUDDY_MANGROVE_ROOTS.getRegistryName()));
     registry.register(new ItemBlock(MUD).setRegistryName(MUD.getRegistryName()));
     registry.register(new ItemBlock(PACKED_MUD).setRegistryName(PACKED_MUD.getRegistryName()));
     registry.register(new ItemBlock(MUD_BRICKS).setRegistryName(MUD_BRICKS.getRegistryName()));
@@ -50,6 +54,10 @@ public final class MudContent {
 
   @SideOnly(Side.CLIENT)
   public static void registerModels() {
+    ModelLoader.setCustomStateMapper(MANGROVE_ROOTS, new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
+        .ignore(net.minecraft.block.BlockLiquid.LEVEL).build());
+    model(MANGROVE_ROOTS, "mangrove_roots");
+    model(MUDDY_MANGROVE_ROOTS, "muddy_mangrove_roots");
     model(MUD, "mud"); model(PACKED_MUD, "packed_mud"); model(MUD_BRICKS, "mud_bricks");
     model(MUD_BRICK_STAIRS, "mud_brick_stairs"); model(MUD_BRICK_SLAB, "mud_brick_slab"); model(MUD_BRICK_WALL, "mud_brick_wall");
   }

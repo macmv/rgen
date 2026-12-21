@@ -1,0 +1,21 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "waterlogged": {
+      "false": { "model": "rgen:mangrove_roots" },
+      "true": {
+        "model": "forge:multi-layer",
+        "custom": {
+          "base": "rgen:mangrove_roots#waterlogged=false",
+          "Cutout": "rgen:mangrove_roots#waterlogged=false",
+          "Translucent": "rgen:mangrove_roots#water"
+        }
+      }
+    },
+    "water": [{
+      "model": "forge:fluid",
+      "custom": { "fluid": "water" },
+      "transform": { "scale": 0.998 }
+    }]
+  }
+}

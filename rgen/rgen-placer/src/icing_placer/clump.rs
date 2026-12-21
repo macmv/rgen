@@ -390,3 +390,36 @@ impl IcingPlacer for BeachGrassAndFerns {
     }
   }
 }
+
+pub struct ElephantGrassClumps {
+  pub place_above: BlockFilter,
+  pub radius: RangeInclusive<u8>,
+  pub attempts: u32,
+  pub avg_per_chunk: f64,
+}
+
+impl IcingPlacer for ElephantGrassClumps {
+  fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
+    for_each_clump_point(
+      rng.next(), chunk_pos, self.avg_per_chunk, &self.radius, self.attempts,
+      |column, seed| {
+        let variant_b = Rng::new(seed).range(0..2) == 1;
+        for i in 0..chunk.chunk.surfaces(column).len() {
+          let y = i32::from(chunk.chunk.surfaces(column)[i]);
+          let ground = column.with_y(y);
+          if y + 3 > 255 || !chunk.is_active(ground) || !self.place_above.contains(chunk.get(ground))
+            || (1..=3).any(|offset| chunk.get(column.with_y(y + offset)) != block![air])
+          {
+            continue;
+          }
+          for section in 0..3 {
+            let mut grass = block![rgen:elephant_grass[section = 0, variant_b = false]];
+            grass.set_prop("section", section);
+            grass.set_prop("variant_b", variant_b);
+            chunk.set(column.with_y(y + section + 1), grass);
+          }
+        }
+      },
+    );
+  }
+}

@@ -216,6 +216,8 @@ item.powder_snow_bucket.name=Powder Snow Bucket
 death.attack.rgen_cold=%1$s froze in powder snow
 death.attack.rgen_cold.player=%1$s froze in powder snow while escaping %2$s
 
+tile.rgen.mangrove_roots.name=Mangrove Roots
+tile.rgen.muddy_mangrove_roots.name=Muddy Mangrove Roots
 tile.brittle_ice.name=Brittle Ice
 
 tile.peat_sod.name=Peat Sod
@@ -231,3 +233,5 @@ tile.hanging_vines.white.name=White Flowering Hanging Vines
 tile.hanging_vines.pink.name=Pink Flowering Hanging Vines
 tile.hanging_vines.red.name=Red Flowering Hanging Vines
 tile.hanging_vines.orange.name=Orange Flowering Hanging Vines
+
+tile.rgen.elephant_grass.name=Elephant Grass

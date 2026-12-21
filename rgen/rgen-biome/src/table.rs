@@ -346,10 +346,10 @@ biome_categories!(
       b!(10, elephant_grassland),
     ];
     let (GeographicType::River, ClimateType::Monsoon) = &[
-      b!(45, monsoon_forest),
-      b!(30, monsoon_forest),
-      b!(15, mixed_bamboo_woodland),
-      b!(10, monsoon_forest),
+      b!(45, monsoon_forest_river),
+      b!(30, monsoon_forest_river),
+      b!(15, mixed_bamboo_woodland_river),
+      b!(10, monsoon_forest_river),
     ];
     let (GeographicType::Canyon, ClimateType::Monsoon) = &[
       b!(45, monsoon_forest),
@@ -358,7 +358,7 @@ biome_categories!(
       b!(10, elephant_grassland),
     ];
     let (GeographicType::Hills, ClimateType::Monsoon) = &[
-      b!(45, monsoon_forest),
+      b!(45, monsoon_forest_hills),
       b!(30, monsoon_parkland),
       b!(15, mixed_bamboo_woodland),
       b!(10, elephant_grassland),

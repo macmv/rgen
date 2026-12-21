@@ -501,6 +501,7 @@ blocks! {
   RgenSalt => rgen:salt,
   RgenSaltOnSand => rgen:salt_on_sand,
   RgenGlasswort => rgen:glasswort[variant: 0..=5],
+  RgenElephantGrass => rgen:elephant_grass[section: 0..=2, variant_b: PropType::Bool],
   RgenReeds => rgen:reeds[
     age: 0..=3,
     half: ["lower", "upper"],
@@ -549,6 +550,8 @@ blocks! {
     facing: ["north", "south", "west", "east"],
     type: ["one", "two", "three"],
   ],
+  RgenMangroveRoots => rgen:mangrove_roots[waterlogged: PropType::Bool, level: 0..=15],
+  RgenMuddyMangroveRoots => rgen:muddy_mangrove_roots,
   RgenBrittleIce => rgen:brittle_ice[cracks: 0..=3],
   RgenPowderSnow => rgen:powder_snow,
   RgenDeepSnow => rgen:deep_snow[layers: 1..=4],

@@ -9,6 +9,9 @@ use crate::table::{ClimateType, GeographicType};
 /// the ores in a chunk.
 pub const DEBUG_ORES: bool = false;
 
+/// Select an isolated generation layer for visual inspection of mangrove trees.
+pub const MANGROVE_VIEW: rgen_placer::placer::MangroveView = rgen_placer::placer::MangroveView::Tree;
+
 /// Enables village generation.
 pub const VILLAGES: bool = false;
 

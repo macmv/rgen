@@ -85,6 +85,7 @@ public class RGen {
     RBlocks.registerBlocks(reg);
     MudContent.registerBlocks(reg);
     ReedsContent.registerBlocks(reg);
+    ElephantGrassContent.registerBlocks(reg);
     GlasswortContent.registerBlocks(reg);
     PowderSnowContent.registerBlocks(reg);
     BrittleIceContent.registerBlocks(reg);
@@ -97,6 +98,7 @@ public class RGen {
     RItems.registerItems(reg);
     MudContent.registerItems(reg);
     ReedsContent.registerItems(reg);
+    ElephantGrassContent.registerItems(reg);
     GlasswortContent.registerItems(reg);
     PowderSnowContent.registerItems(reg);
     BrittleIceContent.registerItems(reg);
@@ -109,6 +111,7 @@ public class RGen {
     RItems.registerModels();
     MudContent.registerModels();
     ReedsContent.registerModels();
+    ElephantGrassContent.registerModels();
     GlasswortContent.registerModels();
     PowderSnowContent.registerModels();
     BrittleIceContent.registerModels();
