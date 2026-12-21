@@ -1,7 +1,7 @@
 use std::{cell::RefCell, num::NonZero};
 
 use lru::LruCache;
-use rgen_base::Pos;
+use rgen_base::{Biome, Pos};
 use rgen_placer::noise::NoiseGenerator;
 
 use crate::{
@@ -59,6 +59,11 @@ impl WorldBiomes {
   }
 
   pub fn geographic_type(&self, pos: Pos) -> GeographicType {
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.geographic_type_override {
+      return ty;
+    }
+
     if let Some(geographic) = feature::GEOGRAPHIC_TYPE_OVERRIDE {
       return geographic;
     }
@@ -96,8 +101,12 @@ impl WorldBiomes {
   }
 
   pub fn climate_type(&self, pos: Pos) -> ClimateType {
-    if let Some(climate) = feature::CLIMATE_TYPE_OVERRIDE {
-      return climate;
+    #[cfg(feature = "dev")]
+    if let Some(ty) = self.dev_settings.climate_type_override {
+      return ty;
+    }
+    if let Some(ty) = feature::CLIMATE_TYPE_OVERRIDE {
+      return ty;
     }
 
     let humidity = self.humidity(pos);
@@ -127,6 +136,38 @@ impl WorldBiomes {
     self.choose_surface_biome_from_key(key)
   }
 
+  /// Keep the generation biome and offer its own group's mountain biome for snow.
+  pub fn surface_biome_ids(&self, pos: Pos) -> (Biome, Option<Biome>) {
+    let key = self.choose_surface_biome_cached(pos);
+    let current = self.choose_surface_biome_from_key(key).id;
+    let mountain = if matches!(key.geographic, GeographicType::Standard | GeographicType::Hills)
+      && matches!(self.continentalness_category(pos),
+        ContinentalnessCategory::NearInland | ContinentalnessCategory::MidInland | ContinentalnessCategory::FarInland)
+    {
+      let id = self.choose_surface_biome_from_key(BiomeKey {
+        geographic: GeographicType::Mountains,
+        ..key
+      }).id;
+      (id != current && id != Biome::Void).then_some(id)
+    } else {
+      None
+    };
+    (current, mountain)
+  }
+
+  /// The group is named by its Standard entry, even where another biome shares its row.
+  pub fn climate_group_at(&self, pos: Pos) -> Option<&'static str> {
+    let key = self.choose_surface_biome_cached(pos);
+    if !enabled!(Biomes) || feature::BIOME_OVERRIDE
+      || self.composition_lookup.override_for(key.geographic).is_some()
+      || matches!(key.geographic, GeographicType::Ocean | GeographicType::MushroomIsland)
+    {
+      return None;
+    }
+    let groups = self.composition_lookup.lookup.get(&(GeographicType::Standard, key.climate))?;
+    Some(weighted_biome(groups, key.variance).name)
+  }
+
   fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
     if !enabled!(Biomes) {
       return &self.composition_lookup.blank[0];
@@ -142,27 +183,27 @@ impl WorldBiomes {
       self.composition_lookup.choose(key.geographic, key.climate)
     };
 
-    let total = biomes.iter().map(|b| b.rarity).sum::<u32>();
-    let mut variance = key.variance % total;
-    for biome in biomes {
-      variance = match variance.checked_sub(biome.rarity) {
-        Some(v) => v,
-        None => return biome,
-      };
-    }
-
-    &biomes[0]
+    weighted_biome(biomes, key.variance)
   }
 
   fn choose_surface_biome_cached(&self, pos: Pos) -> BiomeKey {
     // Inspector splines and density toggles can change without a new seed.
     if cfg!(feature = "inspector") { return self.choose_surface_biome_uncached(pos); }
+    #[cfg(feature = "dev")]
+    type CacheKey = (u64, i32, i32, crate::DevSettings);
+    #[cfg(not(feature = "dev"))]
+    type CacheKey = (u64, i32, i32);
+
     thread_local! {
-      static CACHE: RefCell<LruCache<(u64, i32, i32), BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
+      static CACHE: RefCell<LruCache<CacheKey, BiomeKey>> = RefCell::new(LruCache::new(NonZero::new(256).unwrap()));
     }
 
     CACHE.with(|cache| {
       let mut cache = cache.borrow_mut();
+      // Worlds with the same seed may have different saved overrides.
+      #[cfg(feature = "dev")]
+      let key = (self.seed, pos.x, pos.z, self.dev_settings);
+      #[cfg(not(feature = "dev"))]
       let key = (self.seed, pos.x, pos.z);
 
       if let Some(biome) = cache.get(&key) {
@@ -179,7 +220,7 @@ impl WorldBiomes {
     profile_function!();
 
     BiomeKey {
-      geographic: feature::GEOGRAPHIC_TYPE_OVERRIDE.unwrap_or_else(|| self.geographic_type(pos)),
+      geographic: self.geographic_type(pos),
       climate:    self.climate_type(pos),
       variance:   self.biome_region_roll(pos),
     }
@@ -246,4 +287,16 @@ impl WorldBiomes {
   pub fn biome_region_roll(&self, pos: Pos) -> u32 {
     self.variance_map.sample(pos.x, pos.z)
   }
+}
+
+fn weighted_biome(biomes: &[BiomeBuilder], roll: u32) -> &BiomeBuilder {
+  let total = biomes.iter().map(|b| b.rarity).sum::<u32>();
+  let mut variance = roll % total;
+  for biome in biomes {
+    variance = match variance.checked_sub(biome.rarity) {
+      Some(v) => v,
+      None => return biome,
+    };
+  }
+  &biomes[0]
 }

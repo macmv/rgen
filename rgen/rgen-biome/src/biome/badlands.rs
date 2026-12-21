@@ -264,6 +264,7 @@ fn red_scrub_group(g: &mut BiomeBuilder, marsh: bool, river: bool, bush_rate: f6
     place: block![deadbush], attempts: 18, avg_per_chunk: if marsh { 0.25 } else { 1.0 },
   });
   g.place_icing(rgen_placer::icing_placer::Reeds {
+    radius: 2..=6,
     avg_per_chunk: if marsh { 6.0 } else { 0.8 }, attempts: 64, must_be_one_block_deep: true,
   });
 }
@@ -497,6 +498,7 @@ pub fn painted_mesa_delta(g: &mut BiomeBuilder) {
     },
   );
   g.place_icing(rgen_placer::icing_placer::Reeds {
+    radius: 2..=6,
     avg_per_chunk: 0.5,
     attempts: 32,
     must_be_one_block_deep: true,

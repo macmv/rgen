@@ -350,6 +350,7 @@ fn build_lush_desert(g: &mut BiomeBuilder, bush_rate: f64, water_feature_rate: f
   }.brown_yellow_short_only());
   if reeds {
     g.place_icing(icing_placer::Reeds {
+      radius: 2..=6,
       avg_per_chunk: 1.5,
       attempts: 64,
       must_be_one_block_deep: true,

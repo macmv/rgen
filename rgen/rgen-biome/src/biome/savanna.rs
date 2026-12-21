@@ -280,6 +280,7 @@ pub fn rocky_scrubland(g: &mut BiomeBuilder) {
     "Rocky scrubland creeping leaves",
     PlacerStage::Tree,
     placer::CreepingLeaves {
+      over_water: false,
       arm_length: 4,
       place_above: block![grass].into(),
       leaves: block![leaves[variant = "oak", check_decay = false, decayable = false]],
@@ -363,6 +364,7 @@ pub fn flooded_savanna(g: &mut BiomeBuilder) {
   }
 
   g.place_icing(rgen_placer::icing_placer::Reeds {
+    radius: 2..=6,
     avg_per_chunk: 2.0,
     attempts: 64,
     must_be_one_block_deep: true,

@@ -23,3 +23,6 @@ pub use reeds::Reeds;
 
 mod glasswort;
 pub use glasswort::Glasswort;
+
+mod mountain_snow;
+pub use mountain_snow::ScatteredMountainSnow;

@@ -58,7 +58,6 @@ impl ChunkPlacer for LargeBoulder {
       // unsupported, so most of the original footprint must still meet land.
       let supported = |base: ChunkRelPos, surface: i32| {
         surface >= y - 3
-          && chunk.is_surface_active(base)
           && self.ground.contains(chunk.get(base.with_y(surface)))
       };
       let contact = columns.iter().filter(|&&(_, _, base, surface, _)| supported(base, surface)).count();
@@ -69,9 +68,6 @@ impl ChunkPlacer for LargeBoulder {
       let mut rock = Vec::new();
       let mut obstructed = false;
       for &(dx, dz, base, surface, top) in &columns {
-        if !chunk.is_surface_active(base) {
-          continue;
-        }
         let top = y + top;
         let bottom = if supported(base, surface) {
           // Bury the base on the uphill side. Extend it down to the ground

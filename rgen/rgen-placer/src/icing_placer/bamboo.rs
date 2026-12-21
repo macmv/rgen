@@ -49,7 +49,6 @@ impl Bamboo {
   /// Grows a stalk from `pos`, which must be the (air) block above the ground.
   fn grow(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, pos: ChunkRelPos) {
     let height = (if self.pint_size { rng.range(8..=14) } else { rng.range(15..=20) }) - self.shorten_by;
-    let shoot = rng.range(0..=3) as u8;
 
     if pos.y() + height + 2 >= 255 || pos.y() <= 1 {
       return;
@@ -69,14 +68,13 @@ impl Bamboo {
       return;
     }
 
-    // The top three blocks have leaves.
-    let leaf = shoot | 0b0100;
-
     for y in 0..=height {
-      chunk.set(
-        pos.with_y(pos.y() + y),
-        self.stalk.with_data(if y > height - 3 { leaf } else { shoot }),
-      );
+      let data = match height - y {
+        0 | 1 => 0b1100,
+        2 => 0b0100,
+        _ => 0,
+      };
+      chunk.set(pos.with_y(pos.y() + y), self.stalk.with_data(data));
     }
   }
 }

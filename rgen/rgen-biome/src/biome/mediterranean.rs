@@ -80,7 +80,7 @@ pub fn lebanon_cedar_woodland_river(g: &mut BiomeBuilder) {
 
   // Cedar river reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 5.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 5.0, attempts: 64, must_be_one_block_deep: true },
   );
 }
 
@@ -443,7 +443,7 @@ pub fn riparian_woodland(g: &mut BiomeBuilder) {
   );
   // Riparian reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 4.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 4.0, attempts: 64, must_be_one_block_deep: true },
   );
 }
 
@@ -479,7 +479,7 @@ pub fn chaparral_flats_river(g: &mut BiomeBuilder) {
   );
   // Chaparral river reeds
   g.place_icing(
-    icing_placer::Reeds { avg_per_chunk: 9.0, attempts: 64, must_be_one_block_deep: true },
+    icing_placer::Reeds { radius: 2..=6, avg_per_chunk: 9.0, attempts: 64, must_be_one_block_deep: true },
   );
   g.place(
     "Chaparral river basic oak trees",
@@ -826,6 +826,7 @@ pub fn salt_marsh(g: &mut BiomeBuilder) {
   // Reeds
   g.place_icing(
     icing_placer::Reeds {
+      radius: 2..=6,
       avg_per_chunk: 6.0,
       attempts: 64,
       must_be_one_block_deep: true,

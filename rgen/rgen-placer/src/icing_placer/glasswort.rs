@@ -42,7 +42,7 @@ impl IcingPlacer for Glasswort {
   }
 }
 
-fn water_within_three_blocks(chunk: &BiomeCachedChunk, plant: ChunkRelPos) -> bool {
+pub(super) fn water_within_three_blocks(chunk: &BiomeCachedChunk, plant: ChunkRelPos) -> bool {
   for ring in 1_i32..=3 {
     for dx in -ring..=ring {
       for dz in -ring..=ring {

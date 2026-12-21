@@ -16,6 +16,7 @@ pub struct SpruceTree {
   pub trunk:         BlockState,
   pub leaves:        BlockState,
   pub style:         SpruceStyle,
+  pub scatter_needles: bool,
 }
 
 impl Default for SpruceTree {
@@ -26,6 +27,7 @@ impl Default for SpruceTree {
       trunk: block![log[variant = "spruce", axis = "y"]],
       leaves: block![leaves[variant = "spruce", check_decay = false, decayable = true]],
       style: SpruceStyle::Rgen,
+      scatter_needles: false,
     }
   }
 }
@@ -58,6 +60,7 @@ impl Placer for SpruceTree {
       }
     }
 
+    let mut canopy = [[None; 7]; 7];
     for (y, layer) in layers.iter().enumerate() {
       let center = pos + Pos::new(0, y as i32, 0);
       if world.get(center) != block![air] {
@@ -73,6 +76,9 @@ impl Placer for SpruceTree {
           let leaf_pos = center + Pos::new(x, 0, z);
           if world.get(leaf_pos) == block![air] {
             world.set(leaf_pos, leaves);
+            if self.scatter_needles {
+              canopy[(x + 3) as usize][(z + 3) as usize].get_or_insert(y as i32);
+            }
           }
         }
       }
@@ -81,6 +87,11 @@ impl Placer for SpruceTree {
       }
     }
 
+    if self.scatter_needles {
+      super::seasonal::scatter_needles(
+        world, rng, pos, &self.place_above, canopy, block![rgen:spruce_leaf_litter],
+      );
+    }
     Ok(())
   }
 }

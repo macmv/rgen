@@ -86,6 +86,15 @@ impl Placer for TallBush {
       return Err(UndoError);
     }
 
+    self.place_shape(world, rng, layer1);
+    Ok(())
+  }
+}
+
+impl TallBush {
+  pub(super) fn place_shape(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) {
+    let ground_pos = pos - Pos::new(0, 1, 0);
+    let layer1 = pos;
     let mut placements = vec![(layer1, self.log)];
     let mut add_leaves = |pos: Pos| {
       let existing = world.get(pos);
@@ -169,6 +178,5 @@ impl Placer for TallBush {
     for (pos, state) in placements {
       world.set(pos, state);
     }
-    Ok(())
   }
 }

@@ -37,6 +37,109 @@ impl Placer for BasicTree {
   }
 }
 
+pub struct BasicJungleTree {
+  pub place_above: BlockFilter,
+  pub avg_per_chunk: f64,
+  pub water_only: bool,
+  pub extra_vines: bool,
+}
+
+impl Placer for BasicJungleTree {
+  fn radius(&self) -> u8 { 2 }
+  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let up = Pos::new(0, 1, 0);
+    let mut depth = 0;
+    if self.water_only {
+      if !self.place_above.contains(world.get(pos - up)) {
+        return Err(UndoError);
+      }
+      while depth < 4 && world.get(pos + up * depth).block_kind() == block![water].block {
+        depth += 1;
+      }
+      if !(1..=3).contains(&depth) {
+        return Err(UndoError);
+      }
+    }
+
+    let base = pos;
+    let pos = base + up * depth;
+    let height = rng.range(7..=11);
+    if pos.y <= 1 || pos.y + height + 1 >= 255
+      || (0..height).any(|y| world.get(pos + Pos::new(0, y, 0)) != block![air])
+    {
+      return Err(UndoError);
+    }
+    let cocoa_base = pos + Pos::new(0, height - 4, 0);
+    let mut crown = Vec::new();
+    let trunk = block![log[variant = "jungle", axis = "y"]];
+    let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
+    BasicTree {
+      place_above: if self.water_only { block![water].into() } else { self.place_above.clone() },
+      trunk,
+      leaves,
+      avg_per_chunk: self.avg_per_chunk,
+      trunk_height: height..=height,
+    }.place_tree(world, rng, pos, |leaf| crown.push(leaf))?;
+    for y in 0..depth {
+      world.set(base + up * y, trunk);
+    }
+
+    let mut sides = [
+      (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
+      (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+    ];
+    rng.shuffle(&mut sides);
+    if rng.range(0..10) == 0 {
+      for &(offset, facing) in &sides {
+        let target = cocoa_base + offset;
+        if world.get(target) == block![air] {
+          let mut cocoa = block![cocoa[age = 0, facing = "north"]];
+          cocoa.set_prop("age", rng.range(0..=2));
+          cocoa.set_prop("facing", facing);
+          world.set(target, cocoa);
+          break;
+        }
+      }
+    }
+    let face_count = if self.extra_vines { 4 } else { rng.range(1..=3) as usize };
+    for &(offset, attachment) in sides.iter().take(face_count) {
+      let length = if self.extra_vines { 6 } else { rng.range(3..=5) }.min(height - 3);
+      let start = rng.range(1..=height - 2 - length);
+      let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+      vine.set_prop(attachment, true);
+      for y in start..start + length {
+        let target = pos + offset + Pos::new(0, y, 0);
+        if world.get(target) == block![air] {
+          world.set(target, vine);
+        }
+      }
+    }
+    if self.extra_vines {
+      hang_jungle_vines(world, rng, &crown, leaves);
+    }
+    Ok(())
+  }
+}
+
+pub(super) fn hang_jungle_vines(world: &mut PartialWorld, rng: &mut Rng, crown: &[Pos], leaves: BlockState) {
+  let down = Pos::new(0, -1, 0);
+  let vine = block![rgen:hanging_vines[type = "bottom", flower = "none"]];
+  for &leaf in crown {
+    if world.get(leaf) != leaves || world.get(leaf + down) != block![air] || rng.range(0..4) != 0 {
+      continue;
+    }
+    for length in 1..=rng.range(2..=5) {
+      let target = leaf + down * length;
+      if target.y < 0 || world.get(target) != block![air] {
+        break;
+      }
+      world.set(target, vine);
+    }
+  }
+}
+
 pub struct OakTreeWithLitter(pub BasicTree);
 
 impl Placer for OakTreeWithLitter {

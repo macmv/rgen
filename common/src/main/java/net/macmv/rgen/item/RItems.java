@@ -117,7 +117,10 @@ public class RItems {
   public static final Item YELLOW_WILDFLOWER_SHRUB = registerBlockItem(RBlocks.YELLOW_WILDFLOWER_SHRUB).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item BASALT = registerBlockItem(RBlocks.BASALT);
   public static final Item PINK_FLOWERBED = registerBlockItem(RBlocks.PINK_FLOWERBED);
-  public static final Item HANGING_VINES = registerBlockItem(RBlocks.HANGING_VINES);
+  public static final Item HANGING_VINES = registerBlockItem(RBlocks.HANGING_VINES,
+      new ItemMultiTexture(RBlocks.HANGING_VINES, RBlocks.HANGING_VINES,
+          stack -> HangingVines.Flower.fromMeta(stack.getMetadata()).getName())
+          .setCreativeTab(RCreativeTabs.DECORATIONS));
 
 
   public static final Item DEAD_DOOR = registerItem("dead_door", new ItemDoor(RBlocks.DEAD_DOOR));
@@ -319,6 +322,11 @@ public class RItems {
       } else if (i.getRegistryName().toString().equals("rgen:mossy_stump")) {
         registerModel(i, 0, "rgen:mossy_oak_stump");
         registerModel(i, 1, "rgen:mossy_birch_stump");
+      } else if (i == HANGING_VINES) {
+        for (HangingVines.Flower flower : HangingVines.Flower.values()) {
+          String model = flower == HangingVines.Flower.NONE ? "hanging_vines" : flower.getName() + "_hanging_vines";
+          registerModel(i, flower.itemMeta(), "rgen:" + model);
+        }
       } else if (i == SCORCHED_DIRT) {
         registerModel(i, 0, "rgen:scorched_dirt");
         registerModel(i, 1, "rgen:scorched_dirt");

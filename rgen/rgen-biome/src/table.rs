@@ -91,6 +91,16 @@ impl CompositionLookup {
 // Climate compositions plus the GeoTest geography visualizer.
 biome_categories!(
   fn build() {
+    let (GeographicType::Standard, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::River, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Canyon, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Hills, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Mountains, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Beach, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Delta, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::Ocean, ClimateType::IceCap) = &[b!(1, glacier_error)];
+    let (GeographicType::MushroomIsland, ClimateType::IceCap) = &[b!(1, glacier_error)];
+
     // Badlands groups: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
     let (GeographicType::Standard, ClimateType::BadLands) = &[
       b!(50, painted_mesa),
@@ -284,6 +294,51 @@ biome_categories!(
       b!(45, flooded_savanna),
     ];
 
+    // Row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest.
+    let (GeographicType::Standard, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::River, ClimateType::Tropical) = &[
+      b!(30, river_jungle),
+      b!(30, river_jungle),
+      b!(25, river_jungle),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Hills, ClimateType::Tropical) = &[
+      b!(30, rainforest),
+      b!(30, rainforest),
+      b!(25, jungle_thicket),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Mountains, ClimateType::Tropical) = &[
+      b!(30, cloud_forest),
+      b!(30, cloud_forest),
+      b!(25, cloud_forest),
+      b!(15, bamboo_forest),
+    ];
+    let (GeographicType::Beach, ClimateType::Tropical) = &[
+      b!(30, tropical_beach),
+      b!(30, tropical_beach),
+      b!(25, tropical_beach),
+      b!(15, tropical_beach),
+    ];
+    let (GeographicType::Delta, ClimateType::Tropical) = &[
+      b!(30, flooded_rainforest),
+      b!(30, mangrove_swamp),
+      b!(25, flooded_rainforest),
+      b!(15, flooded_rainforest),
+    ];
+    let (GeographicType::Ocean, ClimateType::Tropical) = &[b!(100, deep_jungle_ocean)];
+    let (GeographicType::MushroomIsland, ClimateType::Tropical) = &[b!(100, deep_jungle_mushroom_island)];
     // CoolTemperate groups, in the order of the design table.
     let (GeographicType::Standard, ClimateType::CoolTemperate) = &[
       b!(45, seasonal_woodland),
@@ -326,6 +381,50 @@ biome_categories!(
       b!(30, bog),
       b!(20, bog),
       b!(5, bog),
+    ];
+
+    // Sub-Arctic groups in design-table order.
+    let (GeographicType::Standard, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::River, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland_river),
+      b!(5, muskeg),
+      b!(15, boreal_forest),
+    ];
+    let (GeographicType::Canyon, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest),
+      b!(25, northern_birch_woodland),
+      b!(5, muskeg),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Hills, ClimateType::SubArctic) = &[
+      b!(55, boreal_forest_hills),
+      b!(25, northern_birch_woodland),
+      b!(5, boreal_forest),
+      b!(15, open_boreal_woodland),
+    ];
+    let (GeographicType::Mountains, ClimateType::SubArctic) = &[
+      b!(55, subalpine_forest),
+      b!(25, subalpine_forest),
+      b!(5, northern_highlands),
+      b!(15, northern_highlands),
+    ];
+    let (GeographicType::Beach, ClimateType::SubArctic) = &[
+      b!(55, northern_shore),
+      b!(25, northern_shore),
+      b!(5, northern_shore),
+      b!(15, northern_shore),
+    ];
+    let (GeographicType::Delta, ClimateType::SubArctic) = &[
+      b!(55, muskeg),
+      b!(25, muskeg),
+      b!(5, muskeg),
+      b!(15, muskeg),
     ];
 
     // DryTemperate groups, in the order of the design table.
@@ -404,6 +503,48 @@ pub enum ClimateType {
   Tropical,
   DebugClimate,
   GeoTest,
+}
+
+impl GeographicType {
+  /// Parses a snake_case name.
+  pub fn from_name(name: &str) -> Option<Self> {
+    match name {
+      "mushroom_island" => Some(Self::MushroomIsland),
+      "ocean" => Some(Self::Ocean),
+      "beach" => Some(Self::Beach),
+      "delta" => Some(Self::Delta),
+      "canyon" => Some(Self::Canyon),
+      "river" => Some(Self::River),
+      "standard" => Some(Self::Standard),
+      "hills" => Some(Self::Hills),
+      "mountains" => Some(Self::Mountains),
+      _ => None,
+    }
+  }
+}
+
+impl ClimateType {
+  /// Parses a snake_case name.
+  pub fn from_name(name: &str) -> Option<Self> {
+    match name {
+      "ice_cap" => Some(Self::IceCap),
+      "tundra" => Some(Self::Tundra),
+      "sub_arctic" => Some(Self::SubArctic),
+      "cool_temperate" => Some(Self::CoolTemperate),
+      "dry_temperate" => Some(Self::DryTemperate),
+      "warm_temperate" => Some(Self::WarmTemperate),
+      "wet_temperate" => Some(Self::WetTemperate),
+      "mediterranean" => Some(Self::Mediterranean),
+      "monsoon" => Some(Self::Monsoon),
+      "savanna" => Some(Self::Savanna),
+      "hot_desert" => Some(Self::HotDesert),
+      "bad_lands" => Some(Self::BadLands),
+      "tropical" => Some(Self::Tropical),
+      "debug_climate" => Some(Self::DebugClimate),
+      "geo_test" => Some(Self::GeoTest),
+      _ => None,
+    }
+  }
 }
 
 use ClimateType::*;

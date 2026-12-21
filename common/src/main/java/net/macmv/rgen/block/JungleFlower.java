@@ -1,6 +1,9 @@
 package net.macmv.rgen.block;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockOldLog;
+import net.minecraft.block.BlockPlanks;
+import net.minecraft.init.Blocks;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockStateContainer;
@@ -82,8 +85,12 @@ public class JungleFlower extends Block implements net.minecraftforge.common.IPl
     @Override
     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
         IBlockState soil = worldIn.getBlockState(pos.down());
+        boolean epiphyte = this == RBlocks.ORCHIDACEAE || this == RBlocks.PINK_ORCHID || this == RBlocks.BROMELIADS;
+        boolean jungleLog = soil.getBlock() == Blocks.LOG && soil.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE;
         return super.canPlaceBlockAt(worldIn, pos)
-                && soil.getBlock().canSustainPlant(soil, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this);
+                && ((epiphyte && jungleLog)
+                    || (this == RBlocks.IPOMOEA && soil.getBlock() == Blocks.SAND)
+                    || soil.getBlock().canSustainPlant(soil, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this));
     }
 
 

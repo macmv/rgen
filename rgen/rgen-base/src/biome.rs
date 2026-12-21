@@ -72,6 +72,7 @@ ids! { Biome, biome
   Void => minecraft:void,
 
   ColdTaiga => minecraft:taiga_cold,
+  ColdTaigaHills => minecraft:taiga_cold_hills,
   Taiga => minecraft:taiga,
   MegaTaiga => minecraft:redwood_taiga,
   ExtremeHills => minecraft:extreme_hills,
@@ -90,4 +91,6 @@ ids! { Biome, biome
   River => minecraft:river,
   Mesa => minecraft:mesa,
   Desert => minecraft:desert,
+  JungleEdge => minecraft:jungle_edge,
+  JungleHills => minecraft:jungle_hills,
 }
