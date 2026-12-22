@@ -95,6 +95,13 @@ impl MapView {
     painter.rect_stroke(block, 0.0, Stroke::new(1.0_f32, Color32::BLUE));
   }
 
+  /// An arrow to a dot, from one drainage sample to the next one downstream.
+  pub fn draw_arrow(&self, painter: &Painter, rect: Rect, from: Pos, to: Pos) {
+    let (from, to) = (self.screen_pos(rect, from), self.screen_pos(rect, to));
+    painter.line_segment([from, to], Stroke::new(2.0_f32, Color32::WHITE));
+    painter.rect_filled(Rect::from_center_size(to, Vec2::splat(6.0)), 0.0, Color32::WHITE);
+  }
+
   pub fn draw_chunk_borders(&self, painter: &Painter, rect: Rect) {
     let (min, max) = self.corners(rect);
     let chunk =

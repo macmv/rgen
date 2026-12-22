@@ -4,15 +4,20 @@ use eframe::egui::{self, Align2, Color32, FontId, Sense, Vec2};
 use rgen_base::Pos;
 
 use crate::{
-  actions::{Action, BINDINGS, Binding},
+  actions::{self, Action},
   hover::{HoverRequest, HoverSampler},
   legend,
   map::MapView,
+  overlay::Overlay,
+  panel::PANEL_WIDTH,
   render::{RenderMode, RenderOptions, RenderSettings},
   tiles::Tiles,
   vectors::VectorOverlay,
   world::World,
 };
+
+/// The least runoff of the channels that can be picked to be shown.
+pub const THRESHOLDS: [u64; 3] = [1, 16, 64];
 
 /// Everything that belongs to one seed. Replaced as a whole to change seeds.
 struct Session {
@@ -20,6 +25,7 @@ struct Session {
   tiles:   Tiles,
   vectors: VectorOverlay,
   hover:   HoverSampler,
+  overlay: Overlay,
 }
 
 impl Session {
@@ -29,6 +35,7 @@ impl Session {
       tiles: Tiles::new(ctx, &world),
       vectors: VectorOverlay::new(ctx, seed),
       hover: HoverSampler::new(ctx, &world),
+      overlay: Overlay::new(ctx, &world),
       world,
     }
   }
@@ -38,33 +45,54 @@ pub struct App {
   session: Session,
   view:    MapView,
 
-  seed_text:    String,
-  seed_error:   Option<String>,
+  pub seed_text:    String,
+  pub seed_error:   Option<String>,
   /// Whether the seed field had focus last frame.
-  seed_focused: bool,
+  pub seed_focused: bool,
 
-  settings:      RenderSettings,
-  vectors:       bool,
-  chunk_borders: bool,
-  color_key:     bool,
+  /// The mode that is picked. Its tiles may be of another, see
+  /// [`App::render_settings`].
+  mode:             RenderMode,
+  options:          RenderOptions,
+  vectors:          bool,
+  chunk_borders:    bool,
+  color_key:        bool,
+  /// The least runoff of the channel paths that are shown.
+  pub threshold:    u64,
+  watershed_colors: bool,
+  sample_points:    bool,
 }
 
 impl App {
   pub fn new(ctx: &egui::Context, seed: u64) -> App {
     App {
-      session:       Session::new(ctx, seed),
-      view:          MapView::new(),
-      seed_text:     seed.to_string(),
-      seed_error:    None,
-      seed_focused:  false,
-      settings:      RenderSettings {
-        mode:    RenderMode::Biomes,
-        options: RenderOptions { water_hatch: false, accurate_height: false },
-      },
-      vectors:       false,
-      chunk_borders: false,
-      color_key:     false,
+      session:          Session::new(ctx, seed),
+      view:             MapView::new(),
+      seed_text:        seed.to_string(),
+      seed_error:       None,
+      seed_focused:     false,
+      mode:             RenderMode::Biomes,
+      options:          RenderOptions { water_hatch: false, accurate_height: false },
+      vectors:          false,
+      chunk_borders:    false,
+      color_key:        false,
+      threshold:        THRESHOLDS[1],
+      watershed_colors: false,
+      sample_points:    false,
     }
+  }
+
+  pub fn mode(&self) -> RenderMode { self.mode }
+
+  pub fn hover_sampler(&self) -> &HoverSampler { &self.session.hover }
+
+  /// What the tiles are rendered with.
+  fn render_settings(&self) -> RenderSettings {
+    let mode = match self.mode {
+      RenderMode::Channels if self.watershed_colors => RenderMode::WatershedChannels,
+      mode => mode,
+    };
+    RenderSettings { mode, options: self.options }
   }
 
   fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
@@ -74,7 +102,7 @@ impl App {
     self.seed_error = None;
   }
 
-  fn load_seed(&mut self, ctx: &egui::Context) {
+  pub fn load_seed(&mut self, ctx: &egui::Context) {
     match self.seed_text.trim().parse() {
       Ok(seed) if seed == self.session.world.seed => self.seed_error = None,
       Ok(seed) => self.set_seed(ctx, seed),
@@ -82,28 +110,39 @@ impl App {
     }
   }
 
-  fn run(&mut self, ctx: &egui::Context, action: Action) {
+  pub fn run(&mut self, ctx: &egui::Context, action: Action) {
+    if !action.applies(self.mode) {
+      return;
+    }
     match action {
-      Action::Mode(mode) => self.settings.mode = mode,
-      Action::Vectors => self.vectors = !self.vectors,
-      Action::AccurateHeight => self.settings.options.accurate_height ^= true,
-      Action::WaterHatch => self.settings.options.water_hatch ^= true,
-      Action::ChunkBorders => self.chunk_borders = !self.chunk_borders,
-      Action::ColorKey => self.color_key = !self.color_key,
+      Action::Mode(mode) => self.mode = mode,
+      Action::AccurateHeight => self.options.accurate_height ^= true,
+      Action::WaterHatch => self.options.water_hatch ^= true,
+      Action::ChunkBorders => self.chunk_borders ^= true,
+      Action::Vectors => self.vectors ^= true,
+      Action::ColorKey => self.color_key ^= true,
+      Action::NextThreshold => {
+        let next = THRESHOLDS.iter().position(|&t| t == self.threshold).map_or(0, |i| i + 1);
+        self.threshold = THRESHOLDS[next % THRESHOLDS.len()];
+      }
+      Action::WatershedColors => self.watershed_colors ^= true,
+      Action::SamplePoints => self.sample_points ^= true,
       Action::RandomSeed => self.set_seed(ctx, rand::random()),
       Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
     }
   }
 
   /// Whether this action is an on/off setting, and if so, whether it is on.
-  fn toggled(&self, action: Action) -> Option<bool> {
+  pub fn toggled(&self, action: Action) -> Option<bool> {
     match action {
-      Action::Vectors => Some(self.vectors),
-      Action::AccurateHeight => Some(self.settings.options.accurate_height),
-      Action::WaterHatch => Some(self.settings.options.water_hatch),
+      Action::AccurateHeight => Some(self.options.accurate_height),
+      Action::WaterHatch => Some(self.options.water_hatch),
       Action::ChunkBorders => Some(self.chunk_borders),
+      Action::Vectors => Some(self.vectors),
       Action::ColorKey => Some(self.color_key),
-      Action::Mode(_) | Action::RandomSeed | Action::Quit => None,
+      Action::WatershedColors => Some(self.watershed_colors),
+      Action::SamplePoints => Some(self.sample_points),
+      Action::Mode(_) | Action::NextThreshold | Action::RandomSeed | Action::Quit => None,
     }
   }
 
@@ -122,7 +161,7 @@ impl App {
           egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
             if modifiers.is_none() =>
           {
-            BINDINGS.iter().find(|b| b.key == *key).map(|b| b.action)
+            actions::all().find(|b| b.key == *key).map(|b| b.action)
           }
           _ => None,
         })
@@ -130,91 +169,6 @@ impl App {
     });
     for action in pressed {
       self.run(ctx, action);
-    }
-  }
-
-  /// The checkbox, or button, of one binding.
-  fn control(&mut self, ui: &mut egui::Ui, binding: &Binding) {
-    let clicked = match (binding.action, self.toggled(binding.action)) {
-      (_, Some(mut on)) => ui.checkbox(&mut on, binding.label()).changed(),
-      (Action::Mode(mode), None) => {
-        ui.selectable_label(mode == self.settings.mode, binding.label()).clicked()
-      }
-      (_, None) => ui.button(binding.label()).clicked(),
-    };
-    if clicked {
-      self.run(ui.ctx(), binding.action);
-    }
-  }
-
-  fn controls(&mut self, ui: &mut egui::Ui) {
-    let modes = || {
-      BINDINGS.iter().filter_map(|b| match b.action {
-        Action::Mode(mode) => Some((mode, b)),
-        _ => None,
-      })
-    };
-
-    self.seed_controls(ui);
-
-    ui.separator();
-    ui.heading("Mode");
-    let selected = modes().find(|(mode, _)| *mode == self.settings.mode).map_or("", |m| m.1.name);
-    egui::ComboBox::from_id_source("mode").width(200.0).selected_text(selected).show_ui(ui, |ui| {
-      for (mode, binding) in modes() {
-        ui.selectable_value(&mut self.settings.mode, mode, binding.name);
-      }
-    });
-    for (_, binding) in modes() {
-      self.control(ui, binding);
-    }
-
-    ui.separator();
-    ui.heading("Options");
-    for binding in BINDINGS.iter().filter(|b| self.toggled(b.action).is_some()).collect::<Vec<_>>()
-    {
-      self.control(ui, binding);
-    }
-
-    ui.separator();
-    for binding in BINDINGS.iter().filter(|b| b.action == Action::Quit) {
-      self.control(ui, binding);
-    }
-
-    ui.separator();
-    ui.heading("Under the mouse");
-    match self.session.hover.latest() {
-      Some(hover) => {
-        egui::Grid::new("hover").num_columns(2).show(ui, |ui| {
-          for (name, value) in &hover.rows {
-            ui.label(*name);
-            ui.monospace(value);
-            ui.end_row();
-          }
-        });
-      }
-      None => {
-        ui.weak("Hover over the map");
-      }
-    }
-  }
-
-  fn seed_controls(&mut self, ui: &mut egui::Ui) {
-    ui.heading("Seed");
-    let field = ui
-      .add(egui::TextEdit::singleline(&mut self.seed_text).id_source("seed").desired_width(200.0));
-    self.seed_focused = field.has_focus();
-    let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-    ui.horizontal(|ui| {
-      if ui.button("Load").clicked() || entered {
-        self.load_seed(ui.ctx());
-      }
-      for binding in BINDINGS.iter().filter(|b| b.action == Action::RandomSeed) {
-        self.control(ui, binding);
-      }
-    });
-    if let Some(error) = &self.seed_error {
-      ui.colored_label(Color32::LIGHT_RED, error);
     }
   }
 
@@ -238,14 +192,24 @@ impl App {
       // Sample at the top of the world, to pick the surface biome.
       let block = self.view.block_at(offset);
       let pos = Pos::new(block.0.floor() as i32, 255, block.1.floor() as i32);
-      request = Some(HoverRequest { pos, accurate: self.settings.options.accurate_height });
+      let accurate = self.options.accurate_height;
+      request = Some(HoverRequest { pos, accurate, mode: self.mode });
     }
     self.session.hover.update(ui.ctx(), request);
 
+    let settings = self.render_settings();
     let session = &mut self.session;
-    session.tiles.update(ui.ctx(), self.settings, self.view.area(rect));
-    self.view.draw_tiles(&painter, rect, &session.tiles, self.settings.mode);
+    session.tiles.update(ui.ctx(), settings, self.view.area(rect));
+    self.view.draw_tiles(&painter, rect, &session.tiles, settings.mode);
 
+    session.overlay.draw(
+      &painter,
+      rect,
+      &self.view,
+      settings.mode,
+      self.threshold,
+      self.sample_points,
+    );
     if self.vectors {
       session.vectors.draw(&painter, rect, &self.view);
       painter.text(
@@ -255,6 +219,12 @@ impl App {
         FontId::proportional(14.0),
         Color32::WHITE,
       );
+    }
+    let arrow = session.hover.latest().and_then(|hover| hover.arrow);
+    if let Some((mode, from, to)) = arrow
+      && mode == self.mode
+    {
+      self.view.draw_arrow(&painter, rect, from, to);
     }
     if let Some(pos) = self.session.hover.pos() {
       self.view.draw_block_outline(&painter, rect, pos);
@@ -268,9 +238,10 @@ impl App {
   }
 
   fn draw_color_key(&self, ctx: &egui::Context, map: egui::Rect) {
-    let Some(rows) = legend::color_key(self.settings.mode) else { return };
+    let (title, rows) = legend::color_key(self.render_settings().mode, self.sample_points);
 
-    egui::Window::new("Color key")
+    egui::Window::new(title)
+      .id(egui::Id::new("color key"))
       .pivot(Align2::RIGHT_TOP)
       .fixed_pos(map.right_top() + Vec2::new(-12.0, 12.0))
       .collapsible(false)
@@ -307,7 +278,7 @@ impl eframe::App for App {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
     self.keyboard(ctx);
 
-    egui::SidePanel::left("controls").exact_width(260.0).show(ctx, |ui| {
+    egui::SidePanel::left("controls").exact_width(PANEL_WIDTH).show(ctx, |ui| {
       egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
     });
     egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| self.map(ui));

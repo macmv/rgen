@@ -1,6 +1,9 @@
 //! Everything that can be done with a key. The buttons, checkboxes and keyboard
 //! handling all read this table, so a control always shows the key that
 //! triggers it.
+//!
+//! The keys follow the keyboard rows: the number row and the two below it each
+//! pick from one group of modes, and the bottom row toggles options.
 
 use eframe::egui::Key;
 
@@ -9,13 +12,35 @@ use crate::render::RenderMode;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Action {
   Mode(RenderMode),
-  Vectors,
   AccurateHeight,
   WaterHatch,
   ChunkBorders,
+  Vectors,
   ColorKey,
+  NextThreshold,
+  WatershedColors,
+  SamplePoints,
   RandomSeed,
   Quit,
+}
+
+impl Action {
+  /// Whether this action means anything in `mode`. Where it doesn't, its
+  /// control is hidden and its key does nothing.
+  pub fn applies(self, mode: RenderMode) -> bool {
+    match self {
+      Action::WaterHatch => mode != RenderMode::Voronoi,
+      Action::NextThreshold | Action::WatershedColors => mode == RenderMode::Channels,
+      Action::SamplePoints => mode == RenderMode::BroadElevation,
+      _ => true,
+    }
+  }
+
+  /// Whether this action is only offered in some modes, and so is listed with
+  /// them.
+  pub fn mode_specific(self) -> bool {
+    matches!(self, Action::NextThreshold | Action::WatershedColors | Action::SamplePoints)
+  }
 }
 
 pub struct Binding {
@@ -29,6 +54,10 @@ impl Binding {
     Binding { action, key, name }
   }
 
+  const fn mode(mode: RenderMode, key: Key, name: &'static str) -> Binding {
+    Binding::new(Action::Mode(mode), key, name)
+  }
+
   /// The text of this binding's control.
   pub fn label(&self) -> String {
     let key = match self.key {
@@ -39,20 +68,55 @@ impl Binding {
   }
 }
 
+/// The modes, as they are grouped in the side panel.
+pub const MODE_GROUPS: &[(&str, &[Binding])] = &[
+  (
+    "Surface",
+    &[
+      Binding::mode(RenderMode::Biomes, Key::Num1, "Biomes"),
+      Binding::mode(RenderMode::Height, Key::Num2, "Height"),
+      Binding::mode(RenderMode::Geography, Key::Num3, "Geography"),
+      Binding::mode(RenderMode::Climate, Key::Num4, "Climate"),
+      Binding::mode(RenderMode::Voronoi, Key::Num5, "Biome regions"),
+    ],
+  ),
+  (
+    "Noise",
+    &[
+      Binding::mode(RenderMode::Continentalness, Key::Q, "Continentalness"),
+      Binding::mode(RenderMode::Erosion, Key::W, "Erosion"),
+      Binding::mode(RenderMode::PeaksValleys, Key::E, "Peaks/valleys"),
+    ],
+  ),
+  (
+    "Watershed",
+    &[
+      Binding::mode(RenderMode::LandWater, Key::A, "Land/water"),
+      Binding::mode(RenderMode::BroadElevation, Key::S, "Broad elevation"),
+      Binding::mode(RenderMode::Drainage, Key::D, "Drainage"),
+      Binding::mode(RenderMode::Runoff, Key::F, "Runoff"),
+      Binding::mode(RenderMode::Channels, Key::G, "Channels"),
+    ],
+  ),
+];
+
+/// Everything but the modes.
 pub const BINDINGS: &[Binding] = &[
-  Binding::new(Action::Mode(RenderMode::Biomes), Key::Num1, "Biomes"),
-  Binding::new(Action::Mode(RenderMode::Continentalness), Key::Num2, "Continentalness"),
-  Binding::new(Action::Mode(RenderMode::Erosion), Key::Num3, "Erosion"),
-  Binding::new(Action::Mode(RenderMode::PeaksValleys), Key::Num4, "Peaks and valleys"),
-  Binding::new(Action::Mode(RenderMode::Height), Key::Num5, "Height"),
-  Binding::new(Action::Mode(RenderMode::Voronoi), Key::Num6, "Biome regions"),
-  Binding::new(Action::Mode(RenderMode::Geography), Key::Num7, "Geography"),
-  Binding::new(Action::Mode(RenderMode::Climate), Key::Num8, "Climate"),
+  Binding::new(Action::AccurateHeight, Key::Z, "Accurate height"),
+  Binding::new(Action::WaterHatch, Key::X, "Water hatching"),
+  Binding::new(Action::ChunkBorders, Key::C, "Chunk borders"),
   Binding::new(Action::Vectors, Key::V, "Drainage vectors"),
-  Binding::new(Action::AccurateHeight, Key::H, "Accurate height"),
-  Binding::new(Action::WaterHatch, Key::W, "Water hatching"),
-  Binding::new(Action::ChunkBorders, Key::G, "Chunk borders"),
-  Binding::new(Action::ColorKey, Key::K, "Color key"),
+  Binding::new(Action::ColorKey, Key::B, "Color key"),
+  Binding::new(Action::NextThreshold, Key::N, "Next threshold"),
+  Binding::new(Action::WatershedColors, Key::M, "Watershed colors"),
+  Binding::new(Action::SamplePoints, Key::P, "Elevation points"),
   Binding::new(Action::RandomSeed, Key::R, "Random seed"),
   Binding::new(Action::Quit, Key::Escape, "Quit"),
 ];
+
+pub fn modes() -> impl Iterator<Item = &'static Binding> {
+  MODE_GROUPS.iter().flat_map(|(_, modes)| modes.iter())
+}
+
+/// Every binding, modes included.
+pub fn all() -> impl Iterator<Item = &'static Binding> { modes().chain(BINDINGS) }

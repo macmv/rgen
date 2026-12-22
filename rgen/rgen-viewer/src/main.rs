@@ -6,6 +6,8 @@ mod color;
 mod hover;
 mod legend;
 mod map;
+mod overlay;
+mod panel;
 mod pool;
 mod region;
 mod render;

@@ -1,4 +1,4 @@
-//! The colors of the categorical render modes, and their names.
+//! The colors of the render modes and overlays, and their names.
 
 use rgen_biome::{ClimateType, GeographicType};
 
@@ -37,6 +37,59 @@ const fn climate_legend() -> [(ClimateType, &'static str); 14] {
   ]
 }
 
+/// The fewest upstream cells of each band of channel lines, with its color and
+/// label. Lines get one point wider per band.
+const RUNOFF_BANDS: [(u64, u32, &str); 9] = [
+  (1, 0x497975, "1-3"),
+  (4, 0x58aaae, "4-15"),
+  (16, 0x67d3eb, "16-63"),
+  (64, 0xc6f7ff, "64-255"),
+  (256, 0xffe553, "256-1,023"),
+  (1024, 0xff9a37, "1,024-4,095"),
+  (4096, 0xff5151, "4,096-16,383"),
+  (16384, 0xf57bd0, "16,384-65,535"),
+  (65536, 0xc7a1ff, "65,536+"),
+];
+
+/// The color and width of a channel line.
+pub fn runoff_line(runoff: u64) -> (Color, f32) {
+  let band = RUNOFF_BANDS.partition_point(|&(min, _, _)| min <= runoff).saturating_sub(1);
+  (Color::from_hex(RUNOFF_BANDS[band].1), (band + 1) as f32)
+}
+
+/// The lowest height of each color of elevation sample point but the first,
+/// which is for the ocean.
+const POINT_EDGES: [f64; 5] = [64.0, 80.0, 96.0, 112.0, 128.0];
+
+const POINT_BANDS: [(u32, &str); 6] = [
+  (0x46d3ff, "Point: ocean"),
+  (0x51f19b, "Point: Y 64-79"),
+  (0xf4df46, "Point: Y 80-95"),
+  (0xff9b31, "Point: Y 96-111"),
+  (0xf24e31, "Point: Y 112-127"),
+  (0x9b2470, "Point: Y 128+"),
+];
+
+/// The color of an elevation sample point.
+pub fn point_color(height: f64) -> Color {
+  Color::from_hex(POINT_BANDS[POINT_EDGES.partition_point(|&edge| height >= edge)].0)
+}
+
+pub const WATER: u32 = 0x009dc4;
+pub const LAND: u32 = 0x70a65b;
+pub const OCEAN: u32 = 0x4263a8;
+/// The land under channel lines.
+pub const CHANNEL_LAND: u32 = 0x25392e;
+pub const LOW_LAND: u32 = 0x356b42;
+pub const HIGH_LAND: u32 = 0xfff2cc;
+
+/// The color of the drainage basin that flows out at `outlet`.
+pub fn basin_color((x, z): (i32, i32)) -> Color {
+  let mut h = (x as u32).wrapping_mul(0x85ebca6b) ^ (z as u32).rotate_left(16);
+  h = (h ^ (h >> 16)).wrapping_mul(0x7feb352d);
+  Color::from_hex(0x404040 | ((h ^ (h >> 15)) & 0xbfbfbf))
+}
+
 pub fn geography_color(category: GeographicType) -> Color {
   Color::from_hex(match category {
     GeographicType::MushroomIsland => 0xb56acb,
@@ -71,15 +124,52 @@ pub fn climate_color(category: ClimateType) -> Color {
   })
 }
 
-/// The color key of a render mode, if it has one.
-pub fn color_key(mode: RenderMode) -> Option<Vec<(Color, &'static str)>> {
+/// The title and rows of the color key of a render mode. `points` is whether
+/// the elevation sample points are shown.
+pub fn color_key(mode: RenderMode, points: bool) -> (&'static str, Vec<(Color, &'static str)>) {
+  let rows = |rows: &[(u32, &'static str)]| -> Vec<(Color, &'static str)> {
+    rows.iter().map(|&(c, name)| (Color::from_hex(c), name)).collect()
+  };
+  let runoff = || RUNOFF_BANDS.iter().map(|&(_, c, name)| (Color::from_hex(c), name)).collect();
+  let gray = || rows(&[(0x000000, "Low"), (0xffffff, "High")]);
+  const UPSTREAM: &str = "Upstream cells (64x64 blocks)";
+
   match mode {
-    RenderMode::Geography => {
-      Some(geography_legend().into_iter().map(|(c, name)| (geography_color(c), name)).collect())
-    }
+    RenderMode::Biomes => ("Biomes", rows(&[(LAND, "Biome surface"), (WATER, "Water")])),
+    RenderMode::Height => ("Height", gray()),
+    RenderMode::Geography => (
+      "Geography",
+      geography_legend().into_iter().map(|(c, name)| (geography_color(c), name)).collect(),
+    ),
     RenderMode::Climate => {
-      Some(climate_legend().into_iter().map(|(c, name)| (climate_color(c), name)).collect())
+      ("Climate", climate_legend().into_iter().map(|(c, name)| (climate_color(c), name)).collect())
     }
-    _ => None,
+    RenderMode::Voronoi => ("Biome regions", rows(&[(0xff00ff, "Colors identify regions")])),
+    RenderMode::Continentalness => ("Continentalness", gray()),
+    RenderMode::Erosion => ("Erosion", gray()),
+    RenderMode::PeaksValleys => ("Peaks and valleys", gray()),
+    RenderMode::LandWater => ("Continents", rows(&[(LAND, "Land"), (OCEAN, "Ocean")])),
+    RenderMode::BroadElevation => {
+      let mut key =
+        rows(&[(OCEAN, "Ocean"), (LOW_LAND, "Land, Y 64"), (HIGH_LAND, "Land, Y 164+")]);
+      if points {
+        key.extend(rows(&POINT_BANDS));
+      }
+      ("Broad elevation", key)
+    }
+    RenderMode::Drainage => (
+      "Drainage",
+      rows(&[
+        (OCEAN, "Ocean"),
+        (0xbfa764, "Colors group outlets"),
+        (0xffffff, "Hover: downstream"),
+      ]),
+    ),
+    RenderMode::Runoff | RenderMode::Channels => (UPSTREAM, runoff()),
+    RenderMode::WatershedChannels => {
+      let mut key: Vec<_> = runoff();
+      key.extend(rows(&[(0x72624d, "Tints group outlets")]));
+      (UPSTREAM, key)
+    }
   }
 }

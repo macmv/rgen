@@ -6,7 +6,10 @@ use rgen_base::Pos;
 
 use crate::{
   color::Color,
-  legend::{climate_color, geography_color},
+  legend::{
+    CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, OCEAN, WATER, basin_color, climate_color,
+    geography_color,
+  },
   region::{REGION_SIZE, RegionPos},
   world::{Surface, World},
 };
@@ -26,6 +29,19 @@ pub enum RenderMode {
 
   /// Regions used for weighted biome selection.
   Voronoi,
+
+  /// Renders the continent land/water mask.
+  LandWater,
+  /// Renders the elevation that drainage is planned with.
+  BroadElevation,
+  /// Colors land by where its water flows out.
+  Drainage,
+  /// Flat land and water, under straight links between drainage samples.
+  Runoff,
+  /// Flat land and water, under the curved paths of channels.
+  Channels,
+  /// `Channels`, with the land tinted by drainage basin.
+  WatershedChannels,
 
   /// Geographic category used for surface biome selection.
   Geography,
@@ -90,12 +106,15 @@ impl Tile {
 
 pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -> ColorImage {
   let mode = settings.mode;
-  if mode == RenderMode::Voronoi {
-    return render_voronoi(world, region);
-  }
-
-  let water_hatch = settings.options.water_hatch;
-  let surfaces = SurfaceGrid::new(world, region, settings.options.accurate_height);
+  let water_hatch = settings.options.water_hatch && mode != RenderMode::Voronoi;
+  // Finding surfaces is the slow part, so it is only done where they show.
+  let needs_surfaces = water_hatch
+    || matches!(
+      mode,
+      RenderMode::Biomes | RenderMode::Height | RenderMode::Geography | RenderMode::Climate
+    );
+  let surfaces =
+    needs_surfaces.then(|| SurfaceGrid::new(world, region, settings.options.accurate_height));
   let mut tile = Tile::new(if water_hatch { 4 } else { 1 });
   let scale = tile.scale;
 
@@ -103,40 +122,20 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
     for rel_z in 0..REGION_SIZE {
       // Sample at the top of the world for surface biomes.
       let pos = region.min_block_pos() + Pos::new(rel_x, 255, rel_z);
-      let surface = surfaces.get(rel_x, rel_z);
-
-      let color = match mode {
-        RenderMode::Biomes => {
-          let biome = if surface.water {
-            Color::from_hex(0x009dc4)
-          } else {
-            Color::from_hex(world.generator.choose_biome(pos).color())
-          };
-          shade(&surfaces, rel_x, rel_z).fade(biome, 0.4)
-        }
-        RenderMode::Continentalness => {
-          Color::from_gray(world.generator.sample_continentalness(pos) as f32)
-        }
-        RenderMode::Erosion => Color::from_gray(world.generator.sample_erosion(pos) as f32),
-        RenderMode::PeaksValleys => {
-          Color::from_gray(world.generator.sample_peaks_valleys(pos) as f32)
-        }
-        RenderMode::Height => Color::from_gray(surface.height as f32 / 256.0),
-        RenderMode::Voronoi => unreachable!(),
-        RenderMode::Geography => shade(&surfaces, rel_x, rel_z)
-          .fade(geography_color(world.generator.geographic_type(pos)), 0.4),
-        RenderMode::Climate => {
-          shade(&surfaces, rel_x, rel_z).fade(climate_color(world.generator.climate_type(pos)), 0.4)
-        }
+      let color = match &surfaces {
+        Some(surfaces) => color_at(world, mode, pos, Some((surfaces, rel_x, rel_z))),
+        None => color_at(world, mode, pos, None),
       };
 
       // The outline of water, on the sides where it meets land.
-      let shore =
-        |dx, dz| water_hatch && surface.water && !surfaces.get(rel_x + dx, rel_z + dz).water;
-      let border_left = shore(-1, 0);
-      let border_right = shore(1, 0);
-      let border_top = shore(0, -1);
-      let border_bottom = shore(0, 1);
+      let water = |dx, dz| {
+        surfaces.as_ref().is_some_and(|surfaces| surfaces.get(rel_x + dx, rel_z + dz).water)
+      };
+      let wet = water_hatch && water(0, 0);
+      let border_left = wet && !water(-1, 0);
+      let border_right = wet && !water(1, 0);
+      let border_top = wet && !water(0, -1);
+      let border_bottom = wet && !water(0, 1);
 
       for sub_x in 0..scale {
         for sub_z in 0..scale {
@@ -144,9 +143,7 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
             || (border_right && sub_x == scale - 1)
             || (border_top && sub_z == 0)
             || (border_bottom && sub_z == scale - 1);
-          let on_hatch = water_hatch
-            && surface.water
-            && (pos.x * scale + sub_x + pos.z * scale + sub_z).rem_euclid(12) < 2;
+          let on_hatch = wet && (pos.x * scale + sub_x + pos.z * scale + sub_z).rem_euclid(12) < 2;
           let pixel = if on_outline {
             Color::from_hex(0x073b55)
           } else if on_hatch {
@@ -163,16 +160,54 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
   tile.image
 }
 
-fn render_voronoi(world: &World, region: RegionPos) -> ColorImage {
-  let mut tile = Tile::new(1);
-  for rel_x in 0..REGION_SIZE {
-    for rel_z in 0..REGION_SIZE {
-      let pos = region.min_block_pos() + Pos::new(rel_x, 255, rel_z);
-      let roll = world.generator.biome_region_roll(pos);
-      tile.set(rel_x, rel_z, Color::from_hex(roll).fade(Color::from_gray(0.65), 0.75));
+/// The color of one column. The surfaces, and the position of the column in
+/// them, are given for the modes that show them.
+fn color_at(
+  world: &World,
+  mode: RenderMode,
+  pos: Pos,
+  surfaces: Option<(&SurfaceGrid, i32, i32)>,
+) -> Color {
+  let g = &world.generator;
+  let surface = || {
+    let (surfaces, x, z) = surfaces.expect("this mode needs surfaces");
+    (surfaces.get(x, z), shade(surfaces, x, z))
+  };
+  let ocean = Color::from_hex(OCEAN);
+
+  match mode {
+    RenderMode::Biomes => {
+      let (surface, shade) = surface();
+      let biome = Color::from_hex(if surface.water { WATER } else { g.choose_biome(pos).color() });
+      shade.fade(biome, 0.4)
     }
+    RenderMode::Height => Color::from_gray(surface().0.height as f32 / 256.0),
+    RenderMode::Geography => surface().1.fade(geography_color(g.geographic_type(pos)), 0.4),
+    RenderMode::Climate => surface().1.fade(climate_color(g.climate_type(pos)), 0.4),
+    RenderMode::Continentalness => Color::from_gray(g.sample_continentalness(pos) as f32),
+    RenderMode::Erosion => Color::from_gray(g.sample_erosion(pos) as f32),
+    RenderMode::PeaksValleys => Color::from_gray(g.sample_peaks_valleys(pos) as f32),
+    RenderMode::Voronoi => {
+      Color::from_hex(g.biome_region_roll(pos)).fade(Color::from_gray(0.65), 0.75)
+    }
+    RenderMode::LandWater => Color::from_hex(if g.is_continent_land(pos) { LAND } else { OCEAN }),
+    RenderMode::BroadElevation if g.is_continent_land(pos) => {
+      let high = ((g.broad_elevation(pos) - 64.0) / 100.0).clamp(0.0, 1.0);
+      Color::from_hex(HIGH_LAND).fade(Color::from_hex(LOW_LAND), high as f32)
+    }
+    RenderMode::Drainage if g.is_continent_land(pos) => basin_color(g.drainage(pos).outlet),
+    RenderMode::WatershedChannels if g.is_continent_land(pos) => {
+      basin_color(g.drainage(pos).outlet).fade(Color::from_hex(CHANNEL_LAND), 0.45)
+    }
+    RenderMode::Runoff | RenderMode::Channels if g.is_continent_land(pos) => {
+      Color::from_hex(CHANNEL_LAND)
+    }
+    RenderMode::BroadElevation
+    | RenderMode::Drainage
+    | RenderMode::Runoff
+    | RenderMode::Channels
+    | RenderMode::WatershedChannels => ocean,
   }
-  tile.image
 }
 
 /// The brightness of a column: a hillshade of its slope, lightened by height.
