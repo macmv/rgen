@@ -16,6 +16,7 @@ mod region;
 mod relief;
 mod render;
 mod store;
+mod theme;
 mod tiles;
 mod topo;
 mod vectors;
@@ -33,11 +34,16 @@ fn main() -> Result<(), eframe::Error> {
 
   let options = eframe::NativeOptions {
     viewport: egui::ViewportBuilder::default().with_inner_size([1400.0, 900.0]),
+    follow_system_theme: false,
+    default_theme: eframe::Theme::Light,
     ..Default::default()
   };
   eframe::run_native(
     "RGen Viewer",
     options,
-    Box::new(move |cc| Box::new(app::App::new(&cc.egui_ctx, seed))),
+    Box::new(move |cc| {
+      theme::apply(&cc.egui_ctx);
+      Box::new(app::App::new(&cc.egui_ctx, seed))
+    }),
   )
 }

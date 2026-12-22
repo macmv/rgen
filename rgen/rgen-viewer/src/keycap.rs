@@ -1,16 +1,19 @@
 //! A control which shows the key that triggers it, drawn as a keycap.
 
 use eframe::egui::{
-  Align2, Color32, FontId, Rect, Response, Sense, Shape, Stroke, TextStyle, Ui, Vec2, Widget,
-  WidgetInfo, WidgetText, WidgetType, pos2, vec2,
+  Align2, Color32, FontId, Rect, Response, Sense, Shape, TextStyle, Ui, Vec2, Widget, WidgetInfo,
+  WidgetText, WidgetType, pos2, vec2,
 };
 
 use crate::actions::Binding;
 
 /// Every keycap is the same size, so that the names next to them line up.
-const CAP_SIZE: Vec2 = vec2(24.0, 16.0);
-const CAP_ROUNDING: f32 = 4.0;
-const CAP_FONT_SIZE: f32 = 11.0;
+const CAP_SIZE: Vec2 = vec2(24.0, 17.0);
+const CAP_ROUNDING: f32 = 3.0;
+const CAP_FONT_SIZE: f32 = 10.0;
+/// How much of the sides of the key shows below its top, which makes it look
+/// raised.
+const CAP_DEPTH: f32 = 2.0;
 /// Space between the keycap and the name of the binding.
 const CAP_SPACING: f32 = 5.0;
 
@@ -121,14 +124,22 @@ impl Widget for KeyControl<'_> {
 /// plain, hovered, or selected control.
 fn paint_cap(ui: &Ui, rect: Rect, key: &str, hovered: bool) {
   let visuals = ui.visuals();
-  let border: Color32 =
-    if hovered { visuals.strong_text_color() } else { visuals.weak_text_color() };
-  ui.painter().rect(rect, CAP_ROUNDING, visuals.extreme_bg_color, Stroke::new(1.0_f32, border));
+  let edge: Color32 = if hovered {
+    visuals.widgets.hovered.bg_stroke.color
+  } else {
+    visuals.widgets.noninteractive.bg_stroke.color
+  };
+  // On whole pixels, so that the thin edges are sharp and every cap matches.
+  let snap = |v: f32| ui.painter().round_to_pixel(v);
+  let rect = Rect::from_min_size(pos2(snap(rect.left()), snap(rect.top())), rect.size());
+  ui.painter().rect_filled(rect, CAP_ROUNDING, edge);
+  let face = Rect::from_min_max(rect.min + vec2(1.0, 1.0), rect.max - vec2(1.0, 1.0 + CAP_DEPTH));
+  ui.painter().rect_filled(face, CAP_ROUNDING - 1.0, visuals.extreme_bg_color);
   ui.painter().text(
-    rect.center(),
+    face.center(),
     Align2::CENTER_CENTER,
     key,
     FontId::proportional(CAP_FONT_SIZE),
-    visuals.strong_text_color(),
+    visuals.weak_text_color(),
   );
 }

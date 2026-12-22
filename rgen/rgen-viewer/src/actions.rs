@@ -71,7 +71,7 @@ impl Binding {
   /// What is written on the keycap of this binding's control.
   pub fn key_name(&self) -> &'static str {
     match self.key {
-      Key::Escape => "Esc",
+      Key::Escape => "ESC",
       key => key.name(),
     }
   }

@@ -84,7 +84,7 @@ impl App {
       }
     });
     if let Some(error) = &self.seed_error {
-      ui.colored_label(Color32::LIGHT_RED, error);
+      ui.colored_label(ui.visuals().error_fg_color, error);
     }
   }
 

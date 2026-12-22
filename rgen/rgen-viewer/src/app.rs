@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use eframe::egui::{self, Align2, Color32, FontId, Sense, Vec2};
+use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Vec2};
 use rgen_base::Pos;
 
 use crate::{
@@ -261,13 +261,18 @@ impl App {
     );
     if self.vectors {
       session.vectors.draw(&painter, rect, &self.view);
-      painter.text(
-        rect.left_bottom() + Vec2::new(8.0, -8.0),
-        Align2::LEFT_BOTTOM,
-        "cyan: river | orange: valley | arrows: downstream",
+      let visuals = ui.visuals();
+      let caption = painter.layout_no_wrap(
+        "cyan: river | orange: valley | arrows: downstream".to_owned(),
         FontId::proportional(14.0),
-        Color32::WHITE,
+        visuals.text_color(),
       );
+      let area = Align2::LEFT_BOTTOM.anchor_rect(Rect::from_min_size(
+        rect.left_bottom() + Vec2::new(8.0, -8.0),
+        caption.size(),
+      ));
+      painter.rect(area.expand(4.0), 3.0, visuals.window_fill, visuals.window_stroke);
+      painter.galley(area.min, caption, visuals.text_color());
     }
     let arrow = session.hover.latest().and_then(|hover| hover.arrow);
     if let Some((mode, from, to)) = arrow
@@ -303,7 +308,9 @@ impl App {
         for (color, name) in rows {
           ui.horizontal(|ui| {
             let (swatch, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-            ui.painter().rect_filled(swatch, 0.0, color.to_egui());
+            // Some colors are close to that of the window.
+            let border = ui.visuals().window_stroke;
+            ui.painter().rect(swatch, 0.0, color.to_egui(), border);
             ui.label(name);
           });
         }
