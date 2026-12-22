@@ -36,9 +36,13 @@ pub struct HoverSampler {
 
 impl HoverSampler {
   pub fn new(ctx: &egui::Context, world: &Arc<World>) -> HoverSampler {
-    let world = world.clone();
-    let pool = Pool::new(ctx, 1, move |&request| Hover::new(&world, request));
-    HoverSampler { pool, requested: None, latest: None }
+    HoverSampler { pool: new_pool(ctx, world), requested: None, latest: None }
+  }
+
+  /// Samples another world from now on. The last sample stays until then.
+  pub fn set_world(&mut self, ctx: &egui::Context, world: &Arc<World>) {
+    self.pool = new_pool(ctx, world);
+    self.requested = None;
   }
 
   /// Sets the block under the mouse, or `None` if the mouse is off the map.
@@ -68,21 +72,30 @@ impl HoverSampler {
   pub fn sampling(&self) -> bool { self.requested != self.latest.as_ref().map(|(r, _)| *r) }
 }
 
+fn new_pool(ctx: &egui::Context, world: &Arc<World>) -> Pool<HoverRequest, Hover> {
+  let world = world.clone();
+  Pool::new(ctx, 1, move |&request| Hover::new(&world, request))
+}
+
 pub struct Hover {
   pub rows:  Vec<(&'static str, String)>,
   /// The drainage sample nearest the block, and the one it flows to, in the
   /// modes that show this.
   pub arrow: Option<(RenderMode, Pos, Pos)>,
+  /// The continentalness, erosion, and peaks and valleys of the block.
+  pub noise: [f64; 3],
 }
 
 impl Hover {
   fn new(world: &World, request: HoverRequest) -> Hover {
     let HoverRequest { pos, accurate, mode } = request;
+    world.enter();
     let g = &world.generator;
     let chunk = pos.chunk();
     let surface = world.surface(pos, accurate);
     let water = if surface.water { " (water)" } else { "" };
     let mask = if g.is_continent_land(pos) { "Land" } else { "Ocean" };
+    let noise = [g.sample_continentalness(pos), g.sample_erosion(pos), g.sample_peaks_valleys(pos)];
     let mut rows = vec![
       ("Block", format!("{}, {}", pos.x, pos.z)),
       ("Chunk", format!("{}, {}", chunk.x, chunk.z)),
@@ -90,9 +103,9 @@ impl Hover {
       ("Biome", g.choose_biome(pos).name.to_string()),
       ("Geography", format!("{:?}", g.geographic_type(pos))),
       ("Climate", format!("{:?}", g.climate_type(pos))),
-      ("Continentalness", format!("{:.5}", g.sample_continentalness(pos))),
-      ("Erosion", format!("{:.5}", g.sample_erosion(pos))),
-      ("Peaks and valleys", format!("{:.5}", g.sample_peaks_valleys(pos))),
+      ("Continentalness", format!("{:.5}", noise[0])),
+      ("Erosion", format!("{:.5}", noise[1])),
+      ("Peaks and valleys", format!("{:.5}", noise[2])),
       ("Continent mask", mask.to_string()),
       ("Broad elevation", format!("Y {:.1}", g.broad_elevation(pos))),
     ];
@@ -121,6 +134,6 @@ impl Hover {
       rows.push(("Upstream area", format!("{area} blocks^2")));
     }
 
-    Hover { rows, arrow }
+    Hover { rows, arrow, noise }
   }
 }

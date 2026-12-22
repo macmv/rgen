@@ -1,11 +1,16 @@
-use std::sync::Arc;
+use std::{
+  sync::Arc,
+  time::{Duration, Instant},
+};
 
 use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Vec2};
 use rgen_base::Pos;
+use rgen_biome::config::Config;
 
 use crate::{
   actions::{self, Action},
   contours::{self, Style},
+  generator::{Generator, Stale},
   hover::{HoverRequest, HoverSampler},
   legend,
   map::MapView,
@@ -16,6 +21,13 @@ use crate::{
   vectors::VectorOverlay,
   world::World,
 };
+
+/// While the mouse is held, such as when dragging a spline key, the map is
+/// generated again at most this often.
+const MIN_APPLY: Duration = Duration::from_millis(100);
+/// How long a change waits for the map to show the last one, while the mouse is
+/// held. After the first, it only waits if nothing at all has been painted.
+const APPLY_PATIENCE: (Duration, Duration) = (Duration::from_millis(750), Duration::from_secs(3));
 
 /// The least runoff of the channels that can be picked to be shown.
 pub const THRESHOLDS: [u64; 3] = [1, 16, 64];
@@ -29,13 +41,24 @@ struct Session {
 }
 
 impl Session {
-  fn new(ctx: &egui::Context, seed: u64) -> Session {
-    let world = Arc::new(World::new(seed));
+  fn new(ctx: &egui::Context, seed: u64, config: Config) -> Session {
+    let world = Arc::new(World::with_config(seed, config));
     Session {
-      vectors: VectorOverlay::new(ctx, seed),
+      vectors: VectorOverlay::new(ctx, &world),
       hover: HoverSampler::new(ctx, &world),
       overlay: Overlay::new(ctx, &world),
       world,
+    }
+  }
+
+  /// Takes on other settings. What doesn't depend on drainage is all that is
+  /// sampled again, unless `drainage` changed.
+  fn reconfigure(&mut self, ctx: &egui::Context, config: Config, drainage: bool) {
+    self.world = Arc::new(self.world.reconfigured(config));
+    self.hover.set_world(ctx, &self.world);
+    if drainage {
+      self.vectors.set_world(ctx, &self.world);
+      self.overlay.set_world(ctx, &self.world);
     }
   }
 }
@@ -47,10 +70,16 @@ pub struct App {
   store:   Store,
   tiles:   Tiles,
 
-  pub seed_text:    String,
-  pub seed_error:   Option<String>,
-  /// Whether the seed field had focus last frame.
-  pub seed_focused: bool,
+  pub seed_text:  String,
+  pub seed_error: Option<String>,
+  /// Whether a widget, such as a text field, had keyboard focus last frame.
+  typing:         bool,
+
+  pub generator: Generator,
+  /// The settings of the last change that the map has taken on.
+  applied:       Config,
+  /// When the map was last generated again, and what had been painted then.
+  applied_at:    (Instant, u64),
 
   /// The mode that is picked. Its tiles may be of another, see
   /// [`App::render_settings`].
@@ -71,7 +100,9 @@ pub struct App {
 
 impl App {
   pub fn new(ctx: &egui::Context, seed: u64) -> App {
-    let session = Session::new(ctx, seed);
+    let generator = Generator::new();
+    let applied = generator.config();
+    let session = Session::new(ctx, seed, applied.clone());
     App {
       store: Store::new(ctx, &session.world),
       tiles: Tiles::new(ctx),
@@ -79,7 +110,10 @@ impl App {
       view: MapView::new(),
       seed_text: seed.to_string(),
       seed_error: None,
-      seed_focused: false,
+      typing: false,
+      generator,
+      applied,
+      applied_at: (Instant::now(), 0),
       mode: RenderMode::Biomes,
       options: RenderOptions { accurate_height: false, contour_lines: false },
       vectors: false,
@@ -113,11 +147,45 @@ impl App {
 
   fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
     println!("Using seed {seed}");
-    self.session = Session::new(ctx, seed);
+    self.applied = self.generator.config();
+    self.session = Session::new(ctx, seed, self.applied.clone());
     self.store.set_world(ctx, &self.session.world);
     self.tiles.invalidate();
     self.seed_text = seed.to_string();
     self.seed_error = None;
+  }
+
+  /// Generates the map again if the generator settings have changed in a way
+  /// that it shows. What is on screen stays until it is replaced.
+  fn apply_settings(&mut self, ctx: &egui::Context) {
+    let config = self.generator.config();
+    let stale = Stale::between(&self.applied, &config);
+    if stale.is_empty() {
+      // Such as splines that nothing reads. Later changes compare with these.
+      self.applied = config;
+      return;
+    }
+
+    // While dragging, give each change a chance to be seen, rather than
+    // throwing away all of its work for the next one.
+    if ctx.input(|i| i.pointer.any_down()) {
+      let (at, painted) = self.applied_at;
+      let waited = at.elapsed();
+      let shown = self.store.complete() && self.tiles.settled();
+      let ready = waited >= MIN_APPLY
+        && (shown
+          || (waited >= APPLY_PATIENCE.0 && self.tiles.painted() > painted)
+          || waited >= APPLY_PATIENCE.1);
+      if !ready {
+        ctx.request_repaint_after(MIN_APPLY / 2);
+        return;
+      }
+    }
+
+    self.session.reconfigure(ctx, config.clone(), stale.drainage());
+    self.store.reconfigure(&self.session.world, |kind| stale.contains(kind));
+    self.applied = config;
+    self.applied_at = (Instant::now(), self.tiles.painted());
   }
 
   pub fn load_seed(&mut self, ctx: &egui::Context) {
@@ -176,10 +244,10 @@ impl App {
   }
 
   fn keyboard(&mut self, ctx: &egui::Context) {
-    // Keys typed into the seed field aren't commands. egui drops focus on the
-    // same frame that Escape is pressed, so this has to look at the last frame,
-    // or leaving the field would quit.
-    if self.seed_focused {
+    // Keys typed into the seed field, or a number of a spline, aren't commands.
+    // egui drops focus on the same frame that Escape is pressed, so this has to
+    // look at the last frame, or leaving the field would quit.
+    if self.typing {
       return;
     }
     // Escape closes an open dropdown, rather than quitting. egui closes it
@@ -339,6 +407,8 @@ impl eframe::App for App {
     self.keyboard(ctx);
 
     self.side_panel(ctx);
+    self.apply_settings(ctx);
     egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| self.map(ui));
+    self.typing = ctx.memory(|memory| memory.focus().is_some());
   }
 }

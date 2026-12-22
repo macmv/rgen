@@ -54,16 +54,24 @@ enum Samples {
 pub struct Overlay {
   pool:   Pool<Square, Samples>,
   cache:  HashMap<Square, Samples>,
+  /// The squares of the cache that were sampled from another world. They are
+  /// drawn until they are sampled again.
+  stale:  HashSet<Square>,
   /// What the queue was last built for.
   queued: Vec<Square>,
 }
 
 impl Overlay {
   pub fn new(ctx: &egui::Context, world: &Arc<World>) -> Overlay {
-    let world = world.clone();
-    // One thread, as the generator caches drainage per thread.
-    let pool = Pool::new(ctx, 1, move |&square| sample(&world, square));
-    Overlay { pool, cache: HashMap::new(), queued: vec![] }
+    let pool = new_pool(ctx, world);
+    Overlay { pool, cache: HashMap::new(), stale: HashSet::new(), queued: vec![] }
+  }
+
+  /// Samples another world from now on.
+  pub fn set_world(&mut self, ctx: &egui::Context, world: &Arc<World>) {
+    self.pool = new_pool(ctx, world);
+    self.stale = self.cache.keys().copied().collect();
+    self.queued.clear();
   }
 
   /// Draws what is ready of the overlay of `mode`, and queues the rest. Lines
@@ -91,13 +99,17 @@ impl Overlay {
       }
     };
 
-    self.cache.extend(self.pool.finished());
+    for (square, samples) in self.pool.finished() {
+      self.stale.remove(&square);
+      self.cache.insert(square, samples);
+    }
 
     let (min, max) = view.corners(rect);
     let square = |block: f64, offset: i32| (block.floor() as i32 + offset).div_euclid(SPAN);
     let xs = square(min.0, -padding)..=square(max.0, padding);
     let zs = square(min.1, -padding)..=square(max.1, padding);
     self.cache.retain(|s, _| xs.contains(&s.x) && zs.contains(&s.z));
+    self.stale.retain(|s| self.cache.contains_key(s));
 
     let mut visible: Vec<Square> =
       xs.clone().flat_map(|x| zs.clone().map(move |z| Square { layer, x, z })).collect();
@@ -124,7 +136,10 @@ impl Overlay {
       }
     }
 
-    let missing = visible.into_iter().filter(|s| !self.cache.contains_key(s)).collect();
+    let missing = visible
+      .into_iter()
+      .filter(|s| !self.cache.contains_key(s) || self.stale.contains(s))
+      .collect();
     self.queue(missing);
   }
 
@@ -138,7 +153,14 @@ impl Overlay {
   }
 }
 
+fn new_pool(ctx: &egui::Context, world: &Arc<World>) -> Pool<Square, Samples> {
+  let world = world.clone();
+  // One thread, as the generator caches drainage per thread.
+  Pool::new(ctx, 1, move |&square| sample(&world, square))
+}
+
 fn sample(world: &World, square: Square) -> Samples {
+  world.enter();
   let g = &world.generator;
   let nodes = (0..SAMPLES * SAMPLES).map(|i| {
     let x = square.x * SPAN + i % SAMPLES * ELEVATION_SPACING;

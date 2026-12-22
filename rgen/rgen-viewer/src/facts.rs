@@ -94,6 +94,7 @@ pub struct NoiseLayer {
 
 impl NoiseLayer {
   pub fn new(world: &World, region: RegionPos) -> NoiseLayer {
+    world.enter();
     let g = &world.generator;
     let samples = Grid::region(PAINT_BORDER, |x, z| {
       let pos = sample_pos(region, x, z);
@@ -132,6 +133,7 @@ pub struct SurfaceLayer {
 impl SurfaceLayer {
   /// An accurate surface includes the 3D noise, but is much slower.
   pub fn new(world: &World, region: RegionPos, accurate: bool) -> SurfaceLayer {
+    world.enter();
     let surface = |x, z| world.surface(sample_pos(region, x, z), accurate);
     let border = surface_border(region.stride());
     let shade = SHADE_SPAN / region.stride();
@@ -182,6 +184,7 @@ pub struct BiomesLayer {
 
 impl BiomesLayer {
   pub fn new(world: &World, region: RegionPos) -> BiomesLayer {
+    world.enter();
     let g = &world.generator;
     let mut palette = Vec::<BiomeInfo>::new();
     let samples = Grid::region(0, |x, z| {
@@ -227,6 +230,7 @@ impl WatershedLayer {
   /// `noise` must be of the same region.
   pub fn new(world: &World, region: RegionPos, noise: &NoiseLayer) -> WatershedLayer {
     assert!(noise.region == region, "noise is of another region");
+    world.enter();
     let g = &world.generator;
     let samples = Grid::region(0, |x, z| {
       let pos = sample_pos(region, x, z);

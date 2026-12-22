@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, Vec2};
 use rgen_biome::{DrainageVector, TerrainNoise};
 
-use crate::{map::MapView, pool::Pool};
+use crate::{map::MapView, pool::Pool, world::World};
 
 /// Left, top, right and bottom, in whole blocks.
 type Bounds = [i32; 4];
@@ -15,13 +17,14 @@ pub struct VectorOverlay {
 }
 
 impl VectorOverlay {
-  pub fn new(ctx: &egui::Context, seed: u64) -> Self {
-    let terrain = TerrainNoise::new(seed);
-    let pool = Pool::new(ctx, 1, move |&[x, z, right, bottom]: &Bounds| {
-      let (x, z) = (f64::from(x), f64::from(z));
-      terrain.drainage_vectors(x, z, f64::from(right) - x, f64::from(bottom) - z)
-    });
-    Self { pool, bounds: None, segments: Vec::new() }
+  pub fn new(ctx: &egui::Context, world: &Arc<World>) -> Self {
+    Self { pool: new_pool(ctx, world), bounds: None, segments: Vec::new() }
+  }
+
+  /// Plans another world from now on.
+  pub fn set_world(&mut self, ctx: &egui::Context, world: &Arc<World>) {
+    self.pool = new_pool(ctx, world);
+    self.bounds = None;
   }
 
   pub fn draw(&mut self, painter: &Painter, rect: Rect, view: &MapView) {
@@ -84,4 +87,14 @@ impl VectorOverlay {
       }
     }
   }
+}
+
+fn new_pool(ctx: &egui::Context, world: &Arc<World>) -> Pool<Bounds, Vec<DrainageVector>> {
+  let world = world.clone();
+  let terrain = TerrainNoise::new(world.seed);
+  Pool::new(ctx, 1, move |&[x, z, right, bottom]: &Bounds| {
+    world.enter();
+    let (x, z) = (f64::from(x), f64::from(z));
+    terrain.drainage_vectors(x, z, f64::from(right) - x, f64::from(bottom) - z)
+  })
 }

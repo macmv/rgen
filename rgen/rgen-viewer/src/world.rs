@@ -1,13 +1,19 @@
+use std::sync::Arc;
+
 use rgen_base::Pos;
-use rgen_biome::WorldBiomes;
+use rgen_biome::{
+  WorldBiomes,
+  config::{Config, Settings},
+};
 use rgen_world::Context;
 
 pub const SEA_LEVEL: f64 = 64.0;
 
-/// The generator for one seed.
+/// The generator for one seed, and what it generates with.
 pub struct World {
   pub seed:      u64,
-  pub generator: WorldBiomes,
+  pub generator: Arc<WorldBiomes>,
+  settings:      Arc<Settings>,
 }
 
 /// The top of one column.
@@ -19,10 +25,28 @@ pub struct Surface {
 }
 
 impl World {
-  pub fn new(seed: u64) -> World {
+  /// The world of this seed, as the game generates it.
+  #[cfg(test)]
+  pub fn new(seed: u64) -> World { World::with_config(seed, Config::game()) }
+
+  pub fn with_config(seed: u64, config: Config) -> World {
     let context = Context::new_test(seed);
-    World { seed, generator: WorldBiomes::new(&context.blocks, context.seed) }
+    let generator = Arc::new(WorldBiomes::new(&context.blocks, context.seed));
+    World { seed, generator, settings: Settings::new(config) }
   }
+
+  /// The same world, generated with other settings.
+  pub fn reconfigured(&self, config: Config) -> World {
+    World {
+      seed:      self.seed,
+      generator: self.generator.clone(),
+      settings:  Settings::new(config),
+    }
+  }
+
+  /// Makes this thread generate with the settings of this world. Call this
+  /// before using the generator.
+  pub fn enter(&self) { self.settings.enter(); }
 
   /// The top of the column at `pos`. An accurate surface includes the 3D noise,
   /// but is much slower.

@@ -2034,11 +2034,13 @@ version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "eframe",
+ "egui_plot",
  "parking_lot",
  "rand",
  "rgen-base",
  "rgen-biome",
  "rgen-placer",
+ "rgen-spline",
  "rgen-world",
 ]
 

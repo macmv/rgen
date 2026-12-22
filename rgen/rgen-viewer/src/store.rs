@@ -8,9 +8,10 @@
 //! generated region by region, from the center of the screen outwards, so that
 //! regions are completed one after another by all of the threads at once.
 //!
-//! A [`Store`] is made once. A change that makes every layer stale, such as of
-//! the seed, is a new generation, see [`Store::set_world`]. The store holds no
-//! stale layers, so [`Tiles`](crate::tiles::Tiles) holds on to its textures,
+//! A [`Store`] is made once. A change that makes layers stale, such as of the
+//! seed or the generator's settings, is a new generation, see
+//! [`Store::set_world`] and [`Store::reconfigure`]. The store holds no stale
+//! layers, so [`Tiles`](crate::tiles::Tiles) holds on to its textures,
 //! and only replaces one once [`Store::facts`] returns the new facts of its
 //! region.
 
@@ -73,6 +74,27 @@ fn slot(kind: LayerKind) -> usize {
   }
 }
 
+const ALL_KINDS: [LayerKind; KINDS] = [
+  LayerKind::Noise,
+  LayerKind::Surface { accurate: false },
+  LayerKind::Surface { accurate: true },
+  LayerKind::Biomes,
+  LayerKind::Watershed,
+];
+
+/// The number of kinds of layer, counting their settings.
+const KINDS: usize = 5;
+
+fn kind_index(kind: LayerKind) -> usize {
+  match kind {
+    LayerKind::Noise => 0,
+    LayerKind::Surface { accurate: false } => 1,
+    LayerKind::Surface { accurate: true } => 2,
+    LayerKind::Biomes => 3,
+    LayerKind::Watershed => 4,
+  }
+}
+
 type Key = (RegionPos, LayerKind);
 
 struct Entry<L> {
@@ -93,7 +115,10 @@ struct Task<L> {
 
 /// The bookkeeping of a [`Store`], apart from its threads. `L` is a layer.
 struct Cache<L> {
+  /// Counts the changes of the world.
   generation: u64,
+  /// The generation that the layers of each kind last became stale in.
+  stale:      [u64; KINDS],
   demand:     Option<Demand>,
   /// The layers that the demand is for. These are never dropped.
   wanted:     HashSet<Key>,
@@ -110,6 +135,7 @@ impl<L: Clone> Cache<L> {
   fn new(budget: usize) -> Cache<L> {
     Cache {
       generation: 0,
+      stale: [0; KINDS],
       demand: None,
       wanted: HashSet::new(),
       entries: HashMap::new(),
@@ -120,12 +146,26 @@ impl<L: Clone> Cache<L> {
     }
   }
 
-  /// Drops every layer, as they are all stale.
-  fn next_generation(&mut self) {
+  /// Drops the layers of the kinds that are stale.
+  fn next_generation(&mut self, stale: impl Fn(LayerKind) -> bool) {
     self.generation += 1;
-    self.entries.clear();
-    self.bytes = 0;
+    for kind in ALL_KINDS {
+      if stale(kind) {
+        self.stale[kind_index(kind)] = self.generation;
+      }
+    }
+    let bytes = &mut self.bytes;
+    self.entries.retain(|&(_, kind), entry| {
+      let keep = !stale(kind);
+      if !keep {
+        *bytes -= entry.bytes;
+      }
+      keep
+    });
   }
+
+  /// The generation that a layer of this kind has to be of, at least.
+  fn since(&self, kind: LayerKind) -> u64 { self.stale[kind_index(kind)] }
 
   /// Returns whether this is another demand than the last one.
   fn set_demand(&mut self, demand: Demand) -> bool {
@@ -158,7 +198,7 @@ impl<L: Clone> Cache<L> {
   fn insert(&mut self, generation: u64, key: Key, layer: L, bytes: usize) -> bool {
     // A layer that is cached already is the same data, so keeping it saves
     // repainting.
-    if generation != self.generation || self.entries.contains_key(&key) {
+    if generation < self.since(key.1) || self.entries.contains_key(&key) {
       return false;
     }
     self.serial += 1;
@@ -219,6 +259,9 @@ impl<L: Clone> Cache<L> {
     tasks
   }
 
+  /// Whether everything that is wanted is cached.
+  fn complete(&self) -> bool { self.wanted.iter().all(|key| self.entries.contains_key(key)) }
+
   /// The layers of these kinds, and their stamp, if all of them are cached.
   fn get(&self, region: RegionPos, kinds: &[LayerKind]) -> Option<(Vec<&L>, Stamp)> {
     let mut stamp = [0; SLOTS];
@@ -235,53 +278,71 @@ impl<L: Clone> Cache<L> {
 }
 
 /// A [`Task`] as it is given to the threads. Jobs are the same if they make the
-/// same layer of the same generation, whatever noise they were given.
+/// same layer and neither is stale, whatever noise they were given.
 #[derive(Clone)]
 struct Job {
+  /// See [`Cache::since`].
+  since:      u64,
+  /// The generation of `world`.
   generation: u64,
+  world:      Arc<World>,
   key:        Key,
   noise:      Option<Arc<NoiseLayer>>,
 }
 
 impl PartialEq for Job {
-  fn eq(&self, other: &Job) -> bool { (self.generation, self.key) == (other.generation, other.key) }
+  fn eq(&self, other: &Job) -> bool { (self.since, self.key) == (other.since, other.key) }
 }
 
 impl Eq for Job {}
 
 impl Hash for Job {
-  fn hash<H: Hasher>(&self, state: &mut H) { (self.generation, self.key).hash(state) }
+  fn hash<H: Hasher>(&self, state: &mut H) { (self.since, self.key).hash(state) }
 }
 
-fn new_pool(ctx: &egui::Context, world: Arc<World>) -> Pool<Job, Vec<Layer>> {
+fn new_pool(ctx: &egui::Context) -> Pool<Job, Vec<Layer>> {
   Pool::new(ctx, THREADS, move |job: &Job| {
     let (region, kind) = job.key;
-    facts::generate(&world, kind, region, job.noise.as_deref())
+    facts::generate(&job.world, kind, region, job.noise.as_deref())
   })
 }
 
 pub struct Store {
   cache: Cache<Layer>,
   pool:  Pool<Job, Vec<Layer>>,
+  world: Arc<World>,
   /// Set when the threads haven't been told what to do yet.
   dirty: bool,
 }
 
 impl Store {
   pub fn new(ctx: &egui::Context, world: &Arc<World>) -> Store {
-    Store { cache: Cache::new(CACHE_BYTES), pool: new_pool(ctx, world.clone()), dirty: true }
+    let (cache, pool) = (Cache::new(CACHE_BYTES), new_pool(ctx));
+    Store { cache, pool, world: world.clone(), dirty: true }
   }
 
   /// Starts a new generation: every layer is dropped, and results that are
-  /// still on their way are discarded. Call this when the seed changes, or
-  /// anything else that changes what the generator returns.
+  /// still on their way are discarded. Call this when the seed changes.
   pub fn set_world(&mut self, ctx: &egui::Context, world: &Arc<World>) {
-    self.cache.next_generation();
-    // New threads, as the generator's caches are per thread and are only keyed
-    // by seed. The old ones stop after their current job.
-    self.pool = new_pool(ctx, world.clone());
+    self.cache.next_generation(|_| true);
+    // New threads, so that the new seed doesn't wait for jobs of the old one.
+    // The old ones stop after their current job.
+    self.pool = new_pool(ctx);
+    self.world = world.clone();
     self.dirty = true;
   }
+
+  /// Starts a new generation for the same seed with other settings, in which
+  /// only the layers of the `stale` kinds are dropped. The threads are kept, so
+  /// that changing settings over and over doesn't pile up jobs.
+  pub fn reconfigure(&mut self, world: &Arc<World>, stale: impl Fn(LayerKind) -> bool) {
+    self.cache.next_generation(stale);
+    self.world = world.clone();
+    self.dirty = true;
+  }
+
+  /// Whether everything that is wanted has been generated.
+  pub fn complete(&self) -> bool { self.cache.complete() }
 
   /// Takes the finished layers, and queues the missing ones. This is called
   /// every frame. A repaint is requested whenever a layer finishes.
@@ -292,6 +353,7 @@ impl Store {
     for (job, layers) in self.pool.finished() {
       for layer in layers {
         let bytes = layer.byte_size();
+        // Some may be stale while others aren't, which `insert` checks.
         self.cache.insert(job.generation, (job.key.0, layer.kind()), layer, bytes);
       }
       // Even if nothing was new, layers may be waiting for this one.
@@ -300,13 +362,14 @@ impl Store {
     self.cache.evict();
 
     if std::mem::take(&mut self.dirty) {
-      let generation = self.cache.generation;
-      self.pool.set(self.cache.queue().into_iter().map(|task| {
+      let (cache, world) = (&self.cache, &self.world);
+      self.pool.set(cache.queue().into_iter().map(|task| {
         let noise = match task.noise {
           Some(Layer::Noise(noise)) => Some(noise),
           _ => None,
         };
-        Job { generation, key: task.key, noise }
+        let (since, generation) = (cache.since(task.key.1), cache.generation);
+        Job { since, generation, world: world.clone(), key: task.key, noise }
       }));
     }
   }
@@ -460,7 +523,7 @@ mod tests {
     finish(&mut cache);
     let (_, before) = cache.get(region(0), &[Noise]).unwrap();
 
-    cache.next_generation();
+    cache.next_generation(|_| true);
     assert_eq!(cache.bytes, 0);
     assert_eq!(queued(&cache), [(0, Noise)]);
     assert!(!cache.insert(0, (region(0), Noise), 0, 10));
@@ -468,6 +531,25 @@ mod tests {
 
     insert(&mut cache, 0, Noise);
     assert_ne!(cache.get(region(0), &[Noise]).unwrap().1, before);
+  }
+
+  #[test]
+  fn only_stale_kinds_are_dropped() {
+    let mut cache = Cache::new(1000);
+    cache.set_demand(demand(0, 0, &[Noise, Biomes]));
+    finish(&mut cache);
+    let (_, noise) = cache.get(region(0), &[Noise]).unwrap();
+
+    cache.next_generation(|kind| kind == Biomes);
+    assert_eq!(cache.bytes, 10);
+    assert_eq!(queued(&cache), [(0, Biomes)]);
+    assert_eq!(cache.get(region(0), &[Noise]).unwrap().1, noise);
+    assert!(!cache.complete());
+    // Biomes of before the change are stale, but noise of then is not.
+    assert!(!cache.insert(0, (region(0), Biomes), 0, 10));
+    assert!(cache.insert(0, (region(1), Noise), 0, 10));
+    insert(&mut cache, 0, Biomes);
+    assert!(cache.complete());
   }
 
   #[test]

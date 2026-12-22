@@ -167,6 +167,10 @@ pub struct Tiles {
   /// Counts the worlds. What was painted of an earlier one is only shown until
   /// it is replaced.
   generation: u64,
+  /// Counts the images and lines that have been kept.
+  painted:    u64,
+  /// Whether nothing was out of date as of the last update.
+  settled:    bool,
 
   /// The images to draw this frame, from the bottom up.
   draw_images: Vec<(RenderMode, RegionPos)>,
@@ -186,6 +190,8 @@ impl Tiles {
       bytes:       0,
       frame:       0,
       generation:  0,
+      painted:     0,
+      settled:     false,
       draw_images: vec![],
       draw_lines:  vec![],
     }
@@ -214,6 +220,7 @@ impl Tiles {
     let regions = area.center_out();
     let mut wanted = self.wanted(store, settings, &regions);
     self.upload(ctx, &mut wanted);
+    self.settled = wanted.is_empty() && self.backlog.is_empty();
 
     let waiting: HashSet<(Key, Inputs)> = self.backlog.iter().map(|(job, _)| job.id()).collect();
     wanted.retain(|job| !waiting.contains(&job.id()));
@@ -223,6 +230,12 @@ impl Tiles {
     self.pick_lines(settings, area);
     self.evict();
   }
+
+  /// Whether everything that could be painted was, as of the last update.
+  pub fn settled(&self) -> bool { self.settled }
+
+  /// A count that grows whenever something is painted.
+  pub fn painted(&self) -> u64 { self.painted }
 
   /// What is out of date, in the order to paint it in.
   fn wanted(&self, store: &Store, settings: RenderSettings, regions: &[RegionPos]) -> Vec<Job> {
@@ -287,6 +300,7 @@ impl Tiles {
       if let Some(current) = current {
         wanted.remove(current);
       }
+      self.painted += 1;
 
       match (job.key, painted) {
         (Key::Image(mode, region), Painted::Image(image)) => {
@@ -476,8 +490,10 @@ mod tests {
     time::{Duration, Instant},
   };
 
+  use rgen_biome::config::Config;
+
   use super::*;
-  use crate::{render::RenderOptions, world::World};
+  use crate::{facts::LayerKind, generator::Stale, render::RenderOptions, world::World};
 
   fn area(level: u8) -> Area { Area { level, min: (0, 0), max: (1, 0) } }
 
@@ -586,6 +602,56 @@ mod tests {
     settings.options.contour_lines = true;
     assert!(viewer.tiles.wanted(&viewer.store, settings, &area(0).center_out()).is_empty());
     viewer.finish(settings, area(0));
+  }
+
+  #[test]
+  fn changed_settings_replace_only_what_they_affect() {
+    let mut viewer = Viewer::new();
+    let settings = settings(RenderMode::Height);
+    let noise = self::settings(RenderMode::LandWater);
+    viewer.finish(noise, area(0));
+    viewer.finish(settings, area(0));
+    let ids = |v: &Viewer| v.tiles.images().map(|(_, t, _)| t.id()).collect::<Vec<_>>();
+    let stamp =
+      |v: &Viewer, kind| v.store.facts(RegionPos::new(0, 0, 0), &[kind]).map(|facts| facts.stamp);
+    let surface = LayerKind::Surface { accurate: false };
+    let (before, before_noise) = (ids(&viewer), stamp(&viewer, LayerKind::Noise));
+    assert!(before_noise.is_some());
+
+    let old = Config::game();
+    let new = Config { flat_terrain: false, ..Config::game() };
+    let stale = Stale::between(&old, &new);
+    let world = Arc::new(World::with_config(1234, old).reconfigured(new));
+    viewer.store.reconfigure(&world, |kind| stale.contains(kind));
+
+    // The old images stay until the new surface is there.
+    assert!(stamp(&viewer, surface).is_none());
+    viewer.frame(settings, area(0));
+    assert_eq!(ids(&viewer), before);
+    // `finish` would return early, as nothing is of another world.
+    let start = Instant::now();
+    while !(viewer.store.complete() && viewer.tiles.settled()) {
+      assert!(start.elapsed() < Duration::from_secs(60), "timed out");
+      std::thread::sleep(Duration::from_millis(5));
+      viewer.frame(settings, area(0));
+    }
+    assert!(ids(&viewer).iter().all(|id| !before.contains(id)));
+    assert_eq!(stamp(&viewer, LayerKind::Noise), before_noise);
+
+    // What the store has now is from the new settings.
+    let region = RegionPos::new(0, 0, 0);
+    let facts = viewer.store.facts(region, &[surface]).unwrap();
+    let layer = facts.surface.unwrap();
+    let flat = World::new(1234);
+    let mut differs = false;
+    for x in (0..REGION_SIZE).step_by(9) {
+      let pos = crate::facts::sample_pos(region, x, x);
+      world.enter();
+      assert_eq!(layer.get(x, x).height, world.surface(pos, false).height);
+      flat.enter();
+      differs |= layer.get(x, x).height != flat.surface(pos, false).height;
+    }
+    assert!(differs, "the settings changed nothing");
   }
 
   #[test]

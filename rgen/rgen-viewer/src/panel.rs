@@ -50,6 +50,13 @@ impl App {
     self.mode_options(ui);
 
     ui.separator();
+    // Above the readout, whose height changes as the mouse leaves the map.
+    egui::CollapsingHeader::new(egui::RichText::new("Generator").heading()).show(ui, |ui| {
+      let noise = self.hover_sampler().latest().map(|hover| hover.noise);
+      self.generator.ui(ui, noise);
+    });
+
+    ui.separator();
     self.hover_readout(ui);
   }
 
@@ -72,7 +79,6 @@ impl App {
         .id_source("seed")
         .desired_width(f32::INFINITY),
     );
-    self.seed_focused = field.has_focus();
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     ui.horizontal(|ui| {
       if ui.button("Load").clicked() || entered {

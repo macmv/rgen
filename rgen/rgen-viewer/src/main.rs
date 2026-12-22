@@ -5,6 +5,7 @@ mod app;
 mod color;
 mod contours;
 mod facts;
+mod generator;
 mod hover;
 mod keycap;
 mod legend;
