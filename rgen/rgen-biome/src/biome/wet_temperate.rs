@@ -1,4 +1,5 @@
 use rgen_base::{biome, block};
+use rgen_placer::icing_placer;
 
 use crate::builder::BiomeBuilder;
 
@@ -33,6 +34,17 @@ pub fn fungal_growth(g: &mut BiomeBuilder) {
   g.set_top_block(block![mycelium]);
   g.set_underwater_block(block![dirt]);
   g.add_layer(block![dirt], 2, 5);
+
+  g.place_icing(
+    icing_placer::Clumps {
+      place_above: block![mycelium].into(),
+      place: block![rgen:mushroom_carpet_brown],
+      radius: 4..=10,
+      attempts: 60,
+      avg_per_chunk: 3.0,
+    }
+    .with_random_metadata(),
+  );
 }
 
 pub fn montane_mountain(g: &mut BiomeBuilder) {

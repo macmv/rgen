@@ -25,10 +25,15 @@ import java.util.Random;
 public class LeafLitterBlock extends Block {
   public static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
   public static final PropertyInteger AMOUNT = PropertyInteger.create("amount", 1, 4);
-  private static final AxisAlignedBB OUTLINE = new AxisAlignedBB(0, 0, 0, 1, 1.0 / 16.0, 1);
+  private final AxisAlignedBB outline;
 
   public LeafLitterBlock() {
+    this(1);
+  }
+
+  public LeafLitterBlock(int outlinePixels) {
     super(Material.PLANTS);
+    outline = new AxisAlignedBB(0, 0, 0, 1, outlinePixels / 16.0, 1);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(AMOUNT, 1));
     setHardness(0.1F);
     setSoundType(SoundType.PLANT);
@@ -40,7 +45,7 @@ public class LeafLitterBlock extends Block {
   @Override public boolean isPassable(IBlockAccess world, BlockPos pos) { return true; }
   @Override public boolean isReplaceable(IBlockAccess world, BlockPos pos) { return true; }
   @Override public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) { return NULL_AABB; }
-  @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) { return OUTLINE; }
+  @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) { return outline; }
   @Override public BlockRenderLayer getBlockLayer() { return BlockRenderLayer.CUTOUT; }
 
   @Override
