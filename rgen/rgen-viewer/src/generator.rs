@@ -44,7 +44,7 @@ const GEOGRAPHIES: [GeographicType; 9] = [
   GeographicType::Mountains,
 ];
 
-const MARKER: Color32 = Color32::from_rgb(255, 210, 40);
+const MARKER: Color32 = Color32::from_rgb(200, 75, 0);
 
 /// Which layers a change of settings makes out of date.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -163,7 +163,7 @@ impl Generator {
 
   fn splines(&mut self, ui: &mut egui::Ui, noise: Option<[f64; 3]>) {
     if self.picked.flat_terrain {
-      ui.colored_label(MARKER, "These do nothing while Flat terrain is on.");
+      ui.colored_label(ui.visuals().warn_fg_color, "These do nothing while Flat terrain is on.");
       if ui.button("Turn off Flat terrain").clicked() {
         self.picked.flat_terrain = false;
       }
