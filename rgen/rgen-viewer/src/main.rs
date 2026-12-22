@@ -3,6 +3,7 @@ use eframe::egui;
 mod actions;
 mod app;
 mod color;
+mod facts;
 mod hover;
 mod keycap;
 mod legend;
