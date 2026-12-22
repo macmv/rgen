@@ -40,19 +40,33 @@ where
     threads: usize,
     work: impl Fn(&J) -> R + Send + Sync + 'static,
   ) -> Pool<J, R> {
+    Pool::filtered(ctx, threads, |_, _| true, work)
+  }
+
+  /// Like [`Pool::new`], but thread `i` only takes the jobs for which
+  /// `accepts(i, job)` is true. A thread runs the first job in the list that it
+  /// accepts.
+  pub fn filtered(
+    ctx: &egui::Context,
+    threads: usize,
+    accepts: impl Fn(usize, &J) -> bool + Send + Sync + 'static,
+    work: impl Fn(&J) -> R + Send + Sync + 'static,
+  ) -> Pool<J, R> {
     let (sender, finished) = crossbeam_channel::bounded(64);
     let shared = Arc::new(Shared {
       queue: Mutex::new(Queue { pending: vec![], in_flight: HashSet::new(), stopped: false }),
       wake:  Condvar::new(),
     });
     let work = Arc::new(work);
+    let accepts = Arc::new(accepts);
 
-    for _ in 0..threads {
+    for thread in 0..threads {
       let shared = shared.clone();
       let work = work.clone();
+      let accepts = accepts.clone();
       let sender = sender.clone();
       let ctx = ctx.clone();
-      std::thread::spawn(move || shared.run(&*work, &sender, &ctx));
+      std::thread::spawn(move || shared.run(|job| accepts(thread, job), &*work, &sender, &ctx));
     }
 
     Pool { shared, finished }
@@ -90,14 +104,16 @@ impl<J, R> Drop for Pool<J, R> {
 }
 
 impl<J: Clone + Eq + Hash> Shared<J> {
-  /// Waits for the next job. Returns `None` when stopped.
-  fn next(&self) -> Option<J> {
+  /// Waits for the next job that is accepted. Returns `None` when stopped.
+  fn next(&self, accepts: &impl Fn(&J) -> bool) -> Option<J> {
     let mut queue = self.queue.lock();
     loop {
       if queue.stopped {
         return None;
       }
-      if let Some(job) = queue.pending.pop() {
+      // The next job is at the end.
+      if let Some(index) = queue.pending.iter().rposition(accepts) {
+        let job = queue.pending.remove(index);
         queue.in_flight.insert(job.clone());
         return Some(job);
       }
@@ -105,8 +121,14 @@ impl<J: Clone + Eq + Hash> Shared<J> {
     }
   }
 
-  fn run<R>(&self, work: &impl Fn(&J) -> R, sender: &Sender<(J, R)>, ctx: &egui::Context) {
-    while let Some(job) = self.next() {
+  fn run<R>(
+    &self,
+    accepts: impl Fn(&J) -> bool,
+    work: &impl Fn(&J) -> R,
+    sender: &Sender<(J, R)>,
+    ctx: &egui::Context,
+  ) {
+    while let Some(job) = self.next(&accepts) {
       let result = work(&job);
       if sender.send((job, result)).is_err() {
         return;

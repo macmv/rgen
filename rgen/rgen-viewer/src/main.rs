@@ -13,6 +13,7 @@ mod panel;
 mod pool;
 mod region;
 mod render;
+mod store;
 mod tiles;
 mod vectors;
 mod world;
