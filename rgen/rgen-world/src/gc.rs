@@ -1,72 +1,63 @@
 use rgen_base::ChunkPos;
 
-use crate::{CachedWorld, Stage};
+use crate::{
+  CachedWorld, Stage,
+  cached::{Entry, Job},
+};
+
+/// Chunks that haven't been returned from `generate` are kept for this many GC
+/// passes after they were last needed.
+const KEEP_PASSES: u64 = 3;
 
 impl CachedWorld {
   pub fn gc(&self) {
-    let mut chunks = self.chunks.lock();
-    let mut base_chunks = self.base_chunks.lock();
-    let mut requester_chunks = self.requester.chunks.write();
+    let mut state = self.state.lock();
+    state.gc_pass += 1;
 
-    let chunks = &mut chunks.chunks;
+    let state = &mut *state;
+    let chunks = &state.chunks;
     let mut gc = vec![];
 
-    for (&pos, chunk) in chunks.iter() {
-      match chunk.stage {
+    // Whether `f` matches any chunk in the 3x3 around `pos`.
+    let any_near = |pos: ChunkPos, f: fn(&Entry) -> bool| {
+      (-1..=1).any(|x| (-1..=1).any(|z| chunks.get(&(pos + ChunkPos::new(x, z))).is_some_and(f)))
+    };
+
+    for (&pos, entry) in chunks.iter() {
+      // Never remove a chunk that someone is waiting for, or that is next to a
+      // pending job: the job either is using it, or will need it. Removing
+      // those would have the job generate them again, possibly forever.
+      if entry.callers > 0 || any_near(pos, |n| n.job != Job::Idle) {
+        continue;
+      }
+
+      // Chunks generated ahead of time have decorations from their neighbors,
+      // which would be lost if they were removed and generated again.
+      if !state.delivered.contains(&pos) && state.gc_pass - entry.touched <= KEEP_PASSES {
+        continue;
+      }
+
+      let can_gc = match entry.done {
+        None => true,
+
         // Base chunks: These can be GC'ed if none of the 8 surrounding chunks
         // are decorated.
-        Stage::Base => {
-          let mut can_gc = true;
-          'outer: for rel_x in -1..=1 {
-            for rel_z in -1..=1 {
-              if rel_x == 0 && rel_z == 0 {
-                continue;
-              }
-              let pos = pos + ChunkPos::new(rel_x, rel_z);
-
-              if chunks.get(&pos).map(|c| c.stage == Stage::Decorated).unwrap_or(false) {
-                can_gc = false;
-                break 'outer;
-              }
-            }
-          }
-
-          if can_gc {
-            gc.push(pos);
-          }
-        }
+        Some(Stage::Base) => !any_near(pos, |n| n.done >= Some(Stage::Decorated)),
 
         // Decorated chunks: These can be GC'ed if none of the 8 surrounding
         // chunks are neighbor decorated.
-        Stage::Decorated => {
-          let mut can_gc = true;
-          'outer: for rel_x in -1..=1 {
-            for rel_z in -1..=1 {
-              if rel_x == 0 && rel_z == 0 {
-                continue;
-              }
-              let pos = pos + ChunkPos::new(rel_x, rel_z);
+        Some(Stage::Decorated) => !any_near(pos, |n| n.done == Some(Stage::NeighborDecorated)),
 
-              if chunks.get(&pos).map(|c| c.stage == Stage::NeighborDecorated).unwrap_or(false) {
-                can_gc = false;
-                break 'outer;
-              }
-            }
-          }
+        Some(Stage::NeighborDecorated) => true,
+      };
 
-          if can_gc {
-            gc.push(pos);
-          }
-        }
-
-        Stage::NeighborDecorated => gc.push(pos),
+      if can_gc {
+        gc.push(pos);
       }
     }
 
     for pos in gc {
-      chunks.remove(&pos);
-      base_chunks.remove(&pos);
-      requester_chunks.remove(&pos);
+      state.chunks.remove(&pos);
     }
   }
 }

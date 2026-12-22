@@ -7,7 +7,6 @@ edition = "2024"
 rgen-base.workspace = true
 rgen-llama.workspace = true
 
-crossbeam-channel = "0.5.12"
 parking_lot = "0.12.1"
 log = "0.4.22"
 

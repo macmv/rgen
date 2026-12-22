@@ -1,6 +1,6 @@
 //! All the tools to edit blocks in a world.
 
-use crate::{CachedWorld, PartialWorld, PartialWorldStorage, StagedWorldStorage, UndoFrame};
+use crate::{PartialWorld, PartialWorldStorage, StagedWorldStorage, UndoFrame};
 use rgen_base::{BlockInfo, BlockState, Chunk, ChunkCache, ChunkPos, Pos, StateId};
 use rgen_llama::Structure;
 
@@ -11,15 +11,6 @@ impl StagedWorldStorage {
 
   pub(crate) fn chunk_mut(&mut self, chunk_pos: ChunkPos) -> Option<&mut Chunk> {
     self.chunks.get_mut(&chunk_pos).map(|c| &mut c.chunk)
-  }
-}
-
-impl CachedWorld {
-  /// The cache of a chunk that is already in the world. This never generates
-  /// one, so it is `None` for a chunk that hasn't been built or has been
-  /// collected.
-  pub fn chunk_cache(&self, pos: ChunkPos) -> Option<ChunkCache> {
-    self.chunks.lock().chunk(pos)?.cache().cloned()
   }
 }
 
