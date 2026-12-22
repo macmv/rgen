@@ -1,0 +1,113 @@
+//! Which part of the world is on screen, and the overlays drawn over the tiles.
+
+use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, Vec2};
+use rgen_base::{ChunkPos, Pos};
+
+use crate::{
+  region::{REGION_SIZE, RegionPos},
+  render::RenderMode,
+  tiles::{Area, Tiles},
+};
+
+const MIN_ZOOM: f64 = 0.125;
+const MAX_ZOOM: f64 = 32.0;
+
+#[derive(Clone, Copy)]
+pub struct MapView {
+  /// Points per block.
+  zoom:   f64,
+  /// The block position of the top left corner of the map.
+  origin: (f64, f64),
+}
+
+impl MapView {
+  pub fn new() -> MapView { MapView { zoom: 0.5, origin: (0.0, 0.0) } }
+
+  /// Moves the map along with the mouse.
+  pub fn drag(&mut self, delta: Vec2) {
+    self.origin.0 -= f64::from(delta.x) / self.zoom;
+    self.origin.1 -= f64::from(delta.y) / self.zoom;
+  }
+
+  /// Zooms by one power of two per notch of the wheel, keeping the block at
+  /// `offset` from the corner of the map where it is.
+  pub fn zoom_around(&mut self, offset: Vec2, notches: f64) {
+    let block = self.block_at(offset);
+    self.zoom = (self.zoom * 2.0_f64.powf(notches)).clamp(MIN_ZOOM, MAX_ZOOM);
+    self.origin =
+      (block.0 - f64::from(offset.x) / self.zoom, block.1 - f64::from(offset.y) / self.zoom);
+  }
+
+  /// The fractional block position at `offset` from the corner of the map.
+  pub fn block_at(&self, offset: Vec2) -> (f64, f64) {
+    (
+      self.origin.0 + f64::from(offset.x) / self.zoom,
+      self.origin.1 + f64::from(offset.y) / self.zoom,
+    )
+  }
+
+  /// Where a fractional block position is on screen.
+  pub fn screen(&self, rect: Rect, block: (f64, f64)) -> Pos2 {
+    rect.min
+      + Vec2::new(
+        ((block.0 - self.origin.0) * self.zoom) as f32,
+        ((block.1 - self.origin.1) * self.zoom) as f32,
+      )
+  }
+
+  fn screen_pos(&self, rect: Rect, pos: Pos) -> Pos2 {
+    self.screen(rect, (f64::from(pos.x), f64::from(pos.z)))
+  }
+
+  /// The blocks at the top left and bottom right corners of the map.
+  pub fn corners(&self, rect: Rect) -> ((f64, f64), (f64, f64)) {
+    (self.origin, self.block_at(rect.size()))
+  }
+
+  /// The regions to render, with one extra on each side to make panning
+  /// smoother.
+  pub fn area(&self, rect: Rect) -> Area {
+    let (min, max) = self.corners(rect);
+    let region = |block: (f64, f64)| {
+      RegionPos::from_pos(Pos::new(block.0.floor() as i32, 0, block.1.floor() as i32))
+    };
+    Area { min: region(min) + RegionPos::new(-1, -1), max: region(max) + RegionPos::new(1, 1) }
+  }
+
+  pub fn draw_tiles(&self, painter: &Painter, rect: Rect, tiles: &Tiles, mode: RenderMode) {
+    let area = self.area(rect);
+    let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+    for x in area.min.x..=area.max.x {
+      for z in area.min.z..=area.max.z {
+        let region = RegionPos::new(x, z);
+        let Some(texture) = tiles.get(mode, region) else { continue };
+        let min = region.min_block_pos();
+        let max = min + Pos::new(REGION_SIZE, 0, REGION_SIZE);
+        let tile = Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max));
+        painter.image(texture.id(), tile, uv, Color32::WHITE);
+      }
+    }
+  }
+
+  pub fn draw_block_outline(&self, painter: &Painter, rect: Rect, pos: Pos) {
+    let size = Vec2::splat(self.zoom.max(2.0) as f32);
+    let block = Rect::from_min_size(self.screen_pos(rect, pos), size);
+    painter.rect_stroke(block, 0.0, Stroke::new(1.0_f32, Color32::BLUE));
+  }
+
+  pub fn draw_chunk_borders(&self, painter: &Painter, rect: Rect) {
+    let (min, max) = self.corners(rect);
+    let chunk =
+      |block: (f64, f64)| Pos::new(block.0.floor() as i32, 0, block.1.floor() as i32).chunk();
+    let (min, max) = (chunk(min), chunk(max));
+    let stroke = egui::Stroke::new(1.0_f32, Color32::YELLOW);
+    for x in min.x..=max.x + 1 {
+      let x = self.screen_pos(rect, ChunkPos::new(x, 0).min_block_pos()).x;
+      painter.vline(x, rect.y_range(), stroke);
+    }
+    for z in min.z..=max.z + 1 {
+      let y = self.screen_pos(rect, ChunkPos::new(0, z).min_block_pos()).y;
+      painter.hline(rect.x_range(), y, stroke);
+    }
+  }
+}

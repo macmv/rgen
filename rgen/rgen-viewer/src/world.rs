@@ -1,85 +1,30 @@
-use rgen_base::{Biome, Pos};
-use rgen_biome::{BiomeBuilder, WorldBiomes};
+use rgen_base::Pos;
+use rgen_biome::WorldBiomes;
+use rgen_world::Context;
 
-use crate::color::Color;
+pub const SEA_LEVEL: f64 = 64.0;
 
+/// The generator for one seed.
 pub struct World {
   pub generator: WorldBiomes,
 }
 
+/// The top of one column.
 #[derive(Clone, Copy)]
-pub struct Column {
+pub struct Surface {
   /// The height of this column, in blocks.
   pub height: f64,
-
-  /// The biome at this column.
-  pub biome: BiomeInfo,
+  pub water:  bool,
 }
 
-#[derive(Clone, Copy)]
-pub struct BiomeInfo {
-  #[allow(dead_code)]
-  pub biome: Biome,
-  #[allow(dead_code)]
-  pub name:  &'static str,
-  pub color: Color,
-
-  pub continentalness: f64,
-  pub erosion:         f64,
-  pub peaks_valleys:   f64,
-}
-
-impl Column {
-  const EMPTY: Column = Column { height: 0.0, biome: BiomeInfo::VOID };
-}
-
-impl BiomeInfo {
-  const VOID: BiomeInfo = BiomeInfo {
-    biome:           Biome::Void,
-    name:            "void",
-    color:           Color::BLACK,
-    continentalness: 0.0,
-    erosion:         0.0,
-    peaks_valleys:   0.0,
-  };
-
-  pub fn new(
-    biome: &BiomeBuilder,
-    continentalness: f64,
-    erosion: f64,
-    peaks_valleys: f64,
-  ) -> BiomeInfo {
-    BiomeInfo {
-      biome: biome.id,
-      name: biome.name,
-      color: Color::from_hex(biome.color()),
-      continentalness,
-      erosion,
-      peaks_valleys,
-    }
+impl World {
+  pub fn new(seed: u64) -> World {
+    let context = Context::new_test(seed);
+    World { generator: WorldBiomes::new(&context.blocks, context.seed) }
   }
-}
 
-impl Default for Column {
-  fn default() -> Column { Column::EMPTY }
-}
-
-impl World {
-  pub fn new(generator: WorldBiomes) -> World { World { generator } }
-}
-
-impl World {
-  pub fn column_at(&self, pos: Pos) -> Column {
-    let biome = self.generator.choose_biome(pos);
-
+  pub fn surface(&self, pos: Pos) -> Surface {
     let height = self.generator.sample_height(pos);
-
-    let continentalness = self.generator.sample_continentalness(pos);
-    let erosion = self.generator.sample_erosion(pos);
-    let peaks_valleys = self.generator.sample_peaks_valleys(pos);
-
-    Column { height, biome: BiomeInfo::new(biome, continentalness, erosion, peaks_valleys) }
+    Surface { height, water: height < SEA_LEVEL }
   }
-
-  pub fn height_at(&self, pos: Pos) -> f64 { self.generator.sample_height(pos) }
 }

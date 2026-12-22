@@ -1,95 +1,200 @@
-use sdl2::{pixels::Color, rect::Rect};
+//! Turns one region of the world into an image. This is a pure function of the
+//! world and the settings, and knows nothing about the screen.
 
-pub struct RenderBuffer {
-  // Width and height in pixels.
-  width:  u32,
-  height: u32,
-  buffer: Vec<u8>,
+use eframe::egui::{Color32, ColorImage};
+use rgen_base::Pos;
+
+use crate::{
+  color::Color,
+  legend::{climate_color, geography_color},
+  region::{REGION_SIZE, RegionPos},
+  world::{Surface, World},
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RenderMode {
+  /// Renders biome colors.
+  Biomes,
+
+  /// Renders the continentalness map.
+  Continentalness,
+  Erosion,
+  PeaksValleys,
+
+  /// Renders the height of the surface.
+  Height,
+
+  /// Regions used for weighted biome selection.
+  Voronoi,
+
+  /// Geographic category used for surface biome selection.
+  Geography,
+
+  /// Climate category used for surface biome selection.
+  Climate,
 }
 
-pub struct Render {
-  #[allow(unused)]
-  sdl_context: sdl2::Sdl,
-
-  pub ttf_context: Option<sdl2::ttf::Sdl2TtfContext>,
-  pub events:      sdl2::EventPump,
-  pub canvas:      sdl2::render::Canvas<sdl2::video::Window>,
+/// Settings, other than the mode, that change the pixels of a tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RenderOptions {
+  pub water_hatch: bool,
 }
 
-pub struct FontRender<'a> {
-  pub font:   &'a sdl2::ttf::Font<'a, 'a>,
-  pub render: &'a mut Render,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RenderSettings {
+  pub mode:    RenderMode,
+  pub options: RenderOptions,
 }
 
-impl RenderBuffer {
-  pub fn new(width: u32, height: u32) -> RenderBuffer {
-    let buffer = vec![0; (width * height * 4) as usize];
+/// Columns around a tile that are needed to shade its edges.
+const MARGIN: i32 = 1;
+const GRID_SIZE: i32 = REGION_SIZE + MARGIN * 2;
 
-    RenderBuffer { width, height, buffer }
+/// The surface of every column of a tile, plus the margin around it.
+struct SurfaceGrid(Vec<Surface>);
+
+impl SurfaceGrid {
+  fn new(world: &World, region: RegionPos) -> SurfaceGrid {
+    let min = region.min_block_pos() + Pos::new(-MARGIN, 255, -MARGIN);
+    let surfaces = (0..GRID_SIZE * GRID_SIZE)
+      .map(|i| world.surface(min + Pos::new(i % GRID_SIZE, 0, i / GRID_SIZE)))
+      .collect();
+    SurfaceGrid(surfaces)
   }
 
-  pub fn set(&mut self, x: i32, y: i32, color: Color) {
-    if x < 0 || x >= self.width as i32 || y < 0 || y >= self.height as i32 {
-      return;
+  /// The column at this position, relative to the tile.
+  fn get(&self, x: i32, z: i32) -> Surface {
+    self.0[((z + MARGIN) * GRID_SIZE + x + MARGIN) as usize]
+  }
+}
+
+struct Tile {
+  scale: i32,
+  image: ColorImage,
+}
+
+impl Tile {
+  fn new(scale: i32) -> Tile {
+    let size = (REGION_SIZE * scale) as usize;
+    Tile { scale, image: ColorImage::new([size, size], Color32::BLACK) }
+  }
+
+  fn set(&mut self, x: i32, z: i32, color: Color) {
+    let width = self.image.size[0];
+    self.image.pixels[z as usize * width + x as usize] = color.to_egui();
+  }
+}
+
+pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -> ColorImage {
+  let mode = settings.mode;
+  if mode == RenderMode::Voronoi {
+    return render_voronoi(world, region);
+  }
+
+  let water_hatch = settings.options.water_hatch;
+  let surfaces = SurfaceGrid::new(world, region);
+  let mut tile = Tile::new(if water_hatch { 4 } else { 1 });
+  let scale = tile.scale;
+
+  for rel_x in 0..REGION_SIZE {
+    for rel_z in 0..REGION_SIZE {
+      // Sample at the top of the world for surface biomes.
+      let pos = region.min_block_pos() + Pos::new(rel_x, 255, rel_z);
+      let surface = surfaces.get(rel_x, rel_z);
+
+      let color = match mode {
+        RenderMode::Biomes => {
+          let biome = if surface.water {
+            Color::from_hex(0x009dc4)
+          } else {
+            Color::from_hex(world.generator.choose_biome(pos).color())
+          };
+          shade(&surfaces, rel_x, rel_z).fade(biome, 0.4)
+        }
+        RenderMode::Continentalness => {
+          Color::from_gray(world.generator.sample_continentalness(pos) as f32)
+        }
+        RenderMode::Erosion => Color::from_gray(world.generator.sample_erosion(pos) as f32),
+        RenderMode::PeaksValleys => {
+          Color::from_gray(world.generator.sample_peaks_valleys(pos) as f32)
+        }
+        RenderMode::Height => Color::from_gray(surface.height as f32 / 256.0),
+        RenderMode::Voronoi => unreachable!(),
+        RenderMode::Geography => shade(&surfaces, rel_x, rel_z)
+          .fade(geography_color(world.generator.geographic_type(pos)), 0.4),
+        RenderMode::Climate => {
+          shade(&surfaces, rel_x, rel_z).fade(climate_color(world.generator.climate_type(pos)), 0.4)
+        }
+      };
+
+      // The outline of water, on the sides where it meets land.
+      let shore =
+        |dx, dz| water_hatch && surface.water && !surfaces.get(rel_x + dx, rel_z + dz).water;
+      let border_left = shore(-1, 0);
+      let border_right = shore(1, 0);
+      let border_top = shore(0, -1);
+      let border_bottom = shore(0, 1);
+
+      for sub_x in 0..scale {
+        for sub_z in 0..scale {
+          let on_outline = (border_left && sub_x == 0)
+            || (border_right && sub_x == scale - 1)
+            || (border_top && sub_z == 0)
+            || (border_bottom && sub_z == scale - 1);
+          let on_hatch = water_hatch
+            && surface.water
+            && (pos.x * scale + sub_x + pos.z * scale + sub_z).rem_euclid(12) < 2;
+          let pixel = if on_outline {
+            Color::from_hex(0x073b55)
+          } else if on_hatch {
+            color.fade(Color::from_hex(0x9be5ff), 0.35)
+          } else {
+            color
+          };
+          tile.set(rel_x * scale + sub_x, rel_z * scale + sub_z, pixel);
+        }
+      }
     }
-
-    let index = (y * self.width as i32 + x) as usize * 4;
-
-    self.buffer[index] = color.b;
-    self.buffer[index + 1] = color.g;
-    self.buffer[index + 2] = color.r;
-    self.buffer[index + 3] = color.a;
   }
 
-  pub fn dimensions(&self) -> (u32, u32) { (self.width, self.height) }
-
-  pub fn copy_to_sdl2(&self, texture: &mut sdl2::render::Texture) {
-    // NB: Segfaults if you screw up the buffer size.
-    texture.update(None, &self.buffer, (self.width * 4) as usize).unwrap();
-  }
+  tile.image
 }
 
-impl Render {
-  pub fn new() -> Result<Render, String> {
-    let sdl_context = sdl2::init()?;
-    let ttf_context = sdl2::ttf::init().map_err(|e| e.to_string())?;
-    let video_subsystem = sdl_context.video()?;
-
-    let screen = video_subsystem.current_display_mode(0).unwrap();
-
-    let window = video_subsystem
-      .window("RGen Viewer", (screen.w / 2) as u32, (screen.h / 2) as u32)
-      .position_centered()
-      .resizable()
-      .build()
-      .map_err(|e| e.to_string())?;
-
-    let events = sdl_context.event_pump()?;
-
-    let canvas = window.into_canvas().build().map_err(|e| e.to_string())?;
-
-    Ok(Render { sdl_context, ttf_context: Some(ttf_context), events, canvas })
+fn render_voronoi(world: &World, region: RegionPos) -> ColorImage {
+  let mut tile = Tile::new(1);
+  for rel_x in 0..REGION_SIZE {
+    for rel_z in 0..REGION_SIZE {
+      let pos = region.min_block_pos() + Pos::new(rel_x, 255, rel_z);
+      let roll = world.generator.biome_region_roll(pos);
+      tile.set(rel_x, rel_z, Color::from_hex(roll).fade(Color::from_gray(0.65), 0.75));
+    }
   }
-
-  pub fn clear(&mut self) {
-    self.canvas.set_draw_color(Color::RGB(0, 0, 0));
-    self.canvas.clear();
-  }
-
-  pub fn present(&mut self) { self.canvas.present(); }
+  tile.image
 }
 
-impl FontRender<'_> {
-  pub fn render(&mut self, x: i32, y: i32, text: impl AsRef<str>) {
-    let texture_creator = self.render.canvas.texture_creator();
+/// The brightness of a column: a hillshade of its slope, lightened by height.
+fn shade(surfaces: &SurfaceGrid, x: i32, z: i32) -> Color {
+  let at = |dx, dz| surfaces.get(x + dx, z + dz).height;
 
-    let surface = self.font.render(text.as_ref()).blended(Color::RGB(255, 255, 255)).unwrap();
-    let texture = texture_creator.create_texture_from_surface(&surface).unwrap();
+  // a b c
+  // d e f
+  // g h i
+  let (a, b, c) = (at(-1, 1), at(0, 1), at(1, 1));
+  let (d, f) = (at(-1, 0), at(1, 0));
+  let (g, h, i) = (at(-1, -1), at(0, -1), at(1, -1));
 
-    self
-      .render
-      .canvas
-      .copy(&texture, None, Rect::new(x, y, surface.width(), surface.height()))
-      .unwrap();
-  }
+  let dz_dx = ((c + 2.0 * f + i) * 4.0 - (a + 2.0 * d + g) * 4.0) / 8.0;
+  let dz_dy = ((g + 2.0 * h + i) * 4.0 - (a + 2.0 * b + c) * 4.0) / 8.0;
+
+  let slope = (dz_dx.powi(2) + dz_dy.powi(2)).sqrt().atan();
+  // The direction the column is facing.
+  let aspect = dz_dx.atan2(-dz_dy);
+
+  let azimuth = 315.0_f64.to_radians();
+  let altitude = 45.0_f64.to_radians();
+  let incidence =
+    (altitude.sin() * slope.sin() + altitude.cos() * slope.cos() * (azimuth - aspect).cos()).acos();
+  let brightness = (incidence.cos() + 1.0) / 2.0;
+
+  Color::from_gray(brightness as f32 * 0.2 + (surfaces.get(x, z).height as f32 / 256.0) * 2.0)
 }
