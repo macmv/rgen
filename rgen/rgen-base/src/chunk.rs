@@ -1,6 +1,12 @@
+use std::{any::Any, sync::Arc};
+
 use smallvec::SmallVec;
 
 use crate::{ChunkRelPos, StateId};
+
+/// Data that a generator works out about a chunk in one stage and keeps for
+/// its later ones. Only the generator knows the type.
+pub type ChunkCache = Arc<dyn Any + Send + Sync>;
 
 // Mirrors a ChunkPrimer in minecraft.
 #[derive(Clone)]
@@ -8,6 +14,8 @@ pub struct Chunk {
   data: Box<[u16]>,
 
   surfaces: Box<[[SmallVec<[u8; 2]>; 16]; 16]>,
+
+  cache: Option<ChunkCache>,
 }
 
 fn pos_in_world(pos: ChunkRelPos) -> bool { pos.y() >= 0 && pos.y() < 256 }
@@ -35,8 +43,16 @@ impl Chunk {
       Box::from_raw(slice_ptr)
     };
 
-    Chunk { data, surfaces: Box::new([const { [const { SmallVec::new_const() }; 16] }; 16]) }
+    Chunk {
+      data,
+      surfaces: Box::new([const { [const { SmallVec::new_const() }; 16] }; 16]),
+      cache: None,
+    }
   }
+
+  pub fn set_cache(&mut self, cache: ChunkCache) { self.cache = Some(cache); }
+
+  pub fn cache(&self) -> Option<&ChunkCache> { self.cache.as_ref() }
 
   pub fn set(&mut self, pos: ChunkRelPos, block: StateId) {
     if pos_in_world(pos) {

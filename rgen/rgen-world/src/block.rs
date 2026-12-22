@@ -1,7 +1,7 @@
 //! All the tools to edit blocks in a world.
 
-use crate::{PartialWorld, PartialWorldStorage, StagedWorldStorage, UndoFrame};
-use rgen_base::{BlockInfo, BlockState, Chunk, ChunkPos, Pos, StateId};
+use crate::{CachedWorld, PartialWorld, PartialWorldStorage, StagedWorldStorage, UndoFrame};
+use rgen_base::{BlockInfo, BlockState, Chunk, ChunkCache, ChunkPos, Pos, StateId};
 use rgen_llama::Structure;
 
 impl StagedWorldStorage {
@@ -11,6 +11,15 @@ impl StagedWorldStorage {
 
   pub(crate) fn chunk_mut(&mut self, chunk_pos: ChunkPos) -> Option<&mut Chunk> {
     self.chunks.get_mut(&chunk_pos).map(|c| &mut c.chunk)
+  }
+}
+
+impl CachedWorld {
+  /// The cache of a chunk that is already in the world. This never generates
+  /// one, so it is `None` for a chunk that hasn't been built or has been
+  /// collected.
+  pub fn chunk_cache(&self, pos: ChunkPos) -> Option<ChunkCache> {
+    self.chunks.lock().chunk(pos)?.cache().cloned()
   }
 }
 
@@ -35,6 +44,8 @@ impl PartialWorldStorage for &mut StagedWorldStorage {
   fn surfaces(&self, pos: Pos) -> &[u8] {
     if let Some(chunk) = self.chunk(pos.chunk()) { chunk.surfaces(pos.chunk_rel()) } else { &[] }
   }
+
+  fn chunk_cache(&self, pos: ChunkPos) -> Option<&ChunkCache> { self.chunk(pos)?.cache() }
 }
 
 /// An error that will cause the current placement to be undone.
@@ -83,4 +94,6 @@ impl PartialWorld<'_> {
   }
 
   pub fn surfaces(&mut self, pos: Pos) -> &[u8] { self.storage.surfaces(pos) }
+
+  pub fn chunk_cache(&self, pos: ChunkPos) -> Option<&ChunkCache> { self.storage.chunk_cache(pos) }
 }

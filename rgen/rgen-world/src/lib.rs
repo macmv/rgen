@@ -4,8 +4,8 @@ use std::{collections::HashMap, sync::Arc};
 use crossbeam_channel::{Receiver, Sender};
 use parking_lot::{Mutex, RwLock};
 use rgen_base::{
-  Biome, BiomeId, BlockData, BlockId, BlockKind, Chunk, ChunkPos, Pos, PropMapOwned, PropType,
-  PropValueOwned, StateId, block_kind,
+  Biome, BiomeId, BlockData, BlockId, BlockKind, Chunk, ChunkCache, ChunkPos, Pos, PropMapOwned,
+  PropType, PropValueOwned, StateId, block_kind,
 };
 
 mod block;
@@ -111,6 +111,8 @@ pub trait PartialWorldStorage {
   fn get(&self, pos: Pos) -> StateId;
   fn set(&mut self, pos: Pos, block: StateId);
   fn surfaces(&self, pos: Pos) -> &[u8];
+  /// See `Chunk::cache`. `None` if the storage doesn't keep any.
+  fn chunk_cache(&self, _pos: ChunkPos) -> Option<&ChunkCache> { None }
 }
 
 impl<'a> PartialWorld<'a> {

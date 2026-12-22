@@ -8,7 +8,7 @@ mod prop;
 
 pub use biome::{Biome, BiomeId};
 pub use block::{BlockData, BlockId, BlockInfo, BlockKind, BlockState, StateId, StateOrProps};
-pub use chunk::Chunk;
+pub use chunk::{Chunk, ChunkCache};
 pub use filter::BlockFilter;
 pub use iter::{BlocksIterExclusive, BlocksIterInclusive};
 pub use pos::{ChunkPos, ChunkRelPos, Pos};
