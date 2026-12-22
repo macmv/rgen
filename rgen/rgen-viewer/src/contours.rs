@@ -57,6 +57,8 @@ pub struct Contour {
   slope:  f32,
   /// Block positions.
   points: Vec<(f64, f64)>,
+  /// The least and greatest x and z of the points.
+  bounds: ((f64, f64), (f64, f64)),
 }
 
 /// How the lines are painted.
@@ -80,8 +82,6 @@ impl Style {
 }
 
 impl Contour {
-  pub fn debug(&self) -> String { format!("{} {} {:?}", self.y, self.slope, self.points) }
-
   /// The memory that this line takes up.
   pub fn byte_size(&self) -> usize { size_of::<Contour>() + size_of_val(self.points.as_slice()) }
 }
@@ -195,7 +195,11 @@ pub fn trace(
     for chain in chains(&segments) {
       let points: Vec<_> = chain.into_iter().map(point).collect();
       let slope = 2.0_f32.powf(steepness as f32 / 2.0);
-      contours.push(Contour { y, slope, points: simplify(&points, 0.35 * f64::from(stride)) });
+      let points = simplify(&points, 0.35 * f64::from(stride));
+      let bounds = points.iter().fold((points[0], points[0]), |(min, max), &(x, z)| {
+        ((min.0.min(x), min.1.min(z)), (max.0.max(x), max.1.max(z)))
+      });
+      contours.push(Contour { y, slope, points, bounds });
     }
   }
   contours
@@ -258,10 +262,12 @@ fn simplify(points: &[(f64, f64)], tolerance: f64) -> Vec<(f64, f64)> {
   }
 }
 
-/// Draws the lines of `contours` that are wanted at this interval and zoom.
+/// Draws the lines of `contours` that are wanted at this interval and zoom, and
+/// that reach into `visible`. `rect` is that of the map.
 pub fn draw<'a>(
   painter: &Painter,
   rect: Rect,
+  visible: Rect,
   view: &MapView,
   contours: impl Iterator<Item = &'a Contour> + Clone,
   interval: i32,
@@ -276,7 +282,9 @@ pub fn draw<'a>(
   for index in [false, true] {
     let (color, width) = if index { (index_color, 1.6_f32) } else { (plain_color, 1.0) };
     for contour in contours.clone() {
-      if is_index(contour.y) != index {
+      let (min, max) = contour.bounds;
+      let bounds = Rect::from_min_max(view.screen(rect, min), view.screen(rect, max));
+      if is_index(contour.y) != index || !bounds.intersects(visible) {
         continue;
       }
       let y = contour.y;

@@ -7,7 +7,7 @@
 
 use eframe::egui::Key;
 
-use crate::render::RenderMode;
+use crate::render::{self, RenderMode};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -32,7 +32,7 @@ impl Action {
   /// nothing.
   pub fn applies(self, mode: RenderMode, contour_lines: bool) -> bool {
     match self {
-      Action::WaterHatch => !matches!(mode, RenderMode::Voronoi | RenderMode::Topo),
+      Action::WaterHatch => render::hatched(mode),
       // The topographic map always has them.
       Action::ContourLines => mode != RenderMode::Topo,
       Action::ContourInterval => contour_lines || mode == RenderMode::Topo,

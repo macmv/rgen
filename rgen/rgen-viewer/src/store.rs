@@ -6,12 +6,9 @@
 //!
 //! A [`Store`] is made once. A change that makes every layer stale, such as of
 //! the seed, is a new generation, see [`Store::set_world`]. The store holds no
-//! stale layers, so a caller that wants to keep showing the old image holds on
-//! to its textures, and only replaces one once [`Store::facts`] returns the new
-//! facts of its region.
-
-// Nothing renders from these yet.
-#![allow(dead_code)]
+//! stale layers, so [`Tiles`](crate::tiles::Tiles) holds on to its textures,
+//! and only replaces one once [`Store::facts`] returns the new facts of its
+//! region.
 
 use std::{
   collections::{HashMap, HashSet},

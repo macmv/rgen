@@ -11,7 +11,8 @@ use crate::{
   map::MapView,
   overlay::Overlay,
   render::{RenderMode, RenderOptions, RenderSettings},
-  tiles::Tiles,
+  store::Store,
+  tiles::{self, Tiles},
   vectors::VectorOverlay,
   world::World,
 };
@@ -22,7 +23,6 @@ pub const THRESHOLDS: [u64; 3] = [1, 16, 64];
 /// Everything that belongs to one seed. Replaced as a whole to change seeds.
 struct Session {
   world:   Arc<World>,
-  tiles:   Tiles,
   vectors: VectorOverlay,
   hover:   HoverSampler,
   overlay: Overlay,
@@ -32,7 +32,6 @@ impl Session {
   fn new(ctx: &egui::Context, seed: u64) -> Session {
     let world = Arc::new(World::new(seed));
     Session {
-      tiles: Tiles::new(ctx, &world),
       vectors: VectorOverlay::new(ctx, seed),
       hover: HoverSampler::new(ctx, &world),
       overlay: Overlay::new(ctx, &world),
@@ -44,6 +43,9 @@ impl Session {
 pub struct App {
   session: Session,
   view:    MapView,
+  /// These outlive a session, to keep the map on screen while the seed changes.
+  store:   Store,
+  tiles:   Tiles,
 
   pub seed_text:    String,
   pub seed_error:   Option<String>,
@@ -69,26 +71,29 @@ pub struct App {
 
 impl App {
   pub fn new(ctx: &egui::Context, seed: u64) -> App {
+    let session = Session::new(ctx, seed);
     App {
-      session:          Session::new(ctx, seed),
-      view:             MapView::new(),
-      seed_text:        seed.to_string(),
-      seed_error:       None,
-      seed_focused:     false,
-      mode:             RenderMode::Biomes,
-      options:          RenderOptions {
+      store: Store::new(ctx, &session.world),
+      tiles: Tiles::new(ctx),
+      session,
+      view: MapView::new(),
+      seed_text: seed.to_string(),
+      seed_error: None,
+      seed_focused: false,
+      mode: RenderMode::Biomes,
+      options: RenderOptions {
         water_hatch:     false,
         accurate_height: false,
         contour_lines:   false,
       },
-      vectors:          false,
-      chunk_borders:    false,
-      color_key:        false,
-      threshold:        THRESHOLDS[1],
+      vectors: false,
+      chunk_borders: false,
+      color_key: false,
+      threshold: THRESHOLDS[1],
       watershed_colors: false,
-      sample_points:    false,
-      contours:         None,
-      interval:         contours::interval(None, 1.0),
+      sample_points: false,
+      contours: None,
+      interval: contours::interval(None, 1.0),
     }
   }
 
@@ -113,6 +118,8 @@ impl App {
   fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
     println!("Using seed {seed}");
     self.session = Session::new(ctx, seed);
+    self.store.set_world(ctx, &self.session.world);
+    self.tiles.invalidate();
     self.seed_text = seed.to_string();
     self.seed_error = None;
   }
@@ -231,17 +238,18 @@ impl App {
     self.session.hover.update(ui.ctx(), request);
 
     let settings = self.render_settings();
-    let session = &mut self.session;
     let area = self.view.area(rect, ui.ctx().pixels_per_point());
-    session.tiles.update(ui.ctx(), settings, area);
-    self.view.draw_tiles(&painter, rect, &session.tiles, settings.mode);
+    self.store.update(tiles::demand(settings, area));
+    self.tiles.update(ui.ctx(), &self.store, settings, area);
+    let session = &mut self.session;
+    self.view.draw_tiles(&painter, rect, &self.tiles);
 
     let topo = settings.mode == RenderMode::Topo;
-    if topo || settings.options.contour_lines {
+    if settings.contour_lines() {
       let pixels_per_block = self.view.zoom() * f64::from(ui.ctx().pixels_per_point());
       let interval = contours::interval(self.contours, pixels_per_block);
       let style = if topo { Style::Topo } else { Style::Overlay };
-      self.view.draw_contours(&painter, rect, &session.tiles, settings.mode, interval, style);
+      self.view.draw_contours(&painter, rect, &self.tiles, interval, style);
       if self.interval != interval {
         self.interval = interval;
         // The panel showing it has already been drawn.

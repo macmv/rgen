@@ -1,24 +1,35 @@
-//! The cache of rendered tiles, and the threads that fill it.
+//! The painted images and contour lines of the regions, which are made from
+//! the facts in a [`Store`] by a few threads.
 //!
-//! A [`Tiles`] belongs to one world. Dropping it stops its threads, so a world
-//! is changed by making a new one.
+//! What has been painted is kept until its replacement is ready, so changing
+//! what is shown never blanks the map. Where a region has nothing yet, what was
+//! painted of other levels or modes stands in for it.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+  cmp::Reverse,
+  collections::{HashMap, HashSet, VecDeque},
+  hash::{Hash, Hasher},
+};
 
-use eframe::egui::{self, TextureHandle, TextureOptions};
+use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 
 use crate::{
   contours::Contour,
   pool::Pool,
-  region::RegionPos,
-  render::{RenderMode, RenderOptions, RenderSettings, TileImage, render_tile},
-  world::World,
+  region::{REGION_SIZE, RegionPos},
+  render::{self, RenderMode, RenderSettings},
+  store::{Demand, Facts, Stamp, Store},
 };
 
-const POOL_SIZE: usize = 32;
+/// The most threads that paint. Painting is far quicker than generating facts.
+const MAX_THREADS: usize = 8;
 
-/// The texture memory that tiles may use before the least recently shown ones
-/// are dropped. Tiles that are wanted now are kept even if this is exceeded.
+/// The image data that is uploaded in one frame, so that many images finishing
+/// at once don't stall it.
+const UPLOAD_BYTES: usize = 8 * 1024 * 1024;
+
+/// The memory that images and lines may use before the least recently drawn
+/// ones are dropped. What is on screen is kept even if this is exceeded.
 const CACHE_BYTES: usize = 256 * 1024 * 1024;
 
 /// The regions that are on screen, or nearly so.
@@ -35,130 +46,432 @@ impl Area {
     (self.min.0..=self.max.0)
       .flat_map(move |x| (self.min.1..=self.max.1).map(move |z| RegionPos::new(self.level, x, z)))
   }
-}
 
-struct Entry {
-  texture:  TextureHandle,
-  contours: Vec<Contour>,
-  /// The last frame this was wanted in.
-  used:     u64,
-}
-
-impl Entry {
-  fn bytes(&self) -> usize {
-    self.texture.byte_size() + self.contours.iter().map(Contour::byte_size).sum::<usize>()
+  /// The regions, from the center of the screen outwards.
+  pub fn from_center(self) -> Vec<RegionPos> {
+    let center = ((self.min.0 + self.max.0) / 2, (self.min.1 + self.max.1) / 2);
+    let mut regions: Vec<RegionPos> = self.regions().collect();
+    regions.sort_by_key(|region| (region.x - center.0).pow(2) + (region.z - center.1).pow(2));
+    regions
   }
+}
+
+/// Whether two regions, of any levels, cover some of the same blocks.
+fn overlaps(a: RegionPos, b: RegionPos) -> bool {
+  let (min_a, min_b) = (a.min_block_pos(), b.min_block_pos());
+  min_a.x < min_b.x + b.span()
+    && min_b.x < min_a.x + a.span()
+    && min_a.z < min_b.z + b.span()
+    && min_b.z < min_a.z + a.span()
+}
+
+/// The facts that a view needs of the regions in `area`.
+pub fn demand(settings: RenderSettings, area: Area) -> Demand {
+  let RenderSettings { mode, options } = settings;
+  let mut overlays = vec![];
+  if render::shaded(mode)
+    || (options.water_hatch && render::hatched(mode))
+    || settings.contour_lines()
+  {
+    overlays.push(render::surface_layer(options.accurate_height));
+  }
+  Demand { area, base: render::base_layers(mode, options.accurate_height).to_vec(), overlays }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Key {
+  Image(RenderMode, RegionPos),
+  /// Contour lines are the same in every mode.
+  Lines(RegionPos),
+}
+
+/// Everything that decides what is painted for a [`Key`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Inputs {
+  stamp:       Stamp,
+  water_hatch: bool,
+}
+
+/// One image, or one set of lines, to paint. Jobs are the same if they paint
+/// the same thing.
+#[derive(Clone)]
+struct Job {
+  key:        Key,
+  inputs:     Inputs,
+  /// See [`Tiles::generation`].
+  generation: u64,
+  facts:      Facts,
+}
+
+impl Job {
+  fn id(&self) -> (Key, Inputs) { (self.key, self.inputs) }
+
+  fn paint(&self) -> Painted {
+    match self.key {
+      Key::Image(mode, region) => {
+        Painted::Image(render::paint(mode, region, &self.facts, self.inputs.water_hatch))
+      }
+      Key::Lines(region) => {
+        let surface = self.facts.surface.as_deref().expect("lines are traced from the surface");
+        Painted::Lines(render::contour_lines(region, surface))
+      }
+    }
+  }
+}
+
+impl PartialEq for Job {
+  fn eq(&self, other: &Job) -> bool { self.id() == other.id() }
+}
+
+impl Eq for Job {}
+
+impl Hash for Job {
+  fn hash<H: Hasher>(&self, state: &mut H) { self.id().hash(state) }
+}
+
+enum Painted {
+  Image(ColorImage),
+  Lines(Vec<Contour>),
+}
+
+/// What is kept of anything that was painted.
+struct Entry<T> {
+  value:      T,
+  inputs:     Inputs,
+  generation: u64,
+  /// The last frame that this was on screen for its own region.
+  shown:      u64,
+  /// The last frame that this was on screen at all, including as a stand in.
+  drawn:      u64,
+}
+
+/// Lines to draw.
+pub struct Lines<'a> {
+  /// The region to draw them within, if they stand in for its lines.
+  pub clip:  Option<RegionPos>,
+  pub lines: Vec<&'a [Contour]>,
 }
 
 pub struct Tiles {
-  pool: Pool<(RenderSettings, RegionPos), TileImage>,
+  pool:    Pool<Job, Painted>,
+  /// Painted, but not uploaded yet.
+  backlog: VecDeque<(Job, Painted)>,
 
-  /// Tiles rendered with `options`, per mode and level, so that switching back
-  /// to one is instant.
-  cache:   HashMap<(RenderMode, RegionPos), Entry>,
-  /// The size of the textures in `cache`.
-  bytes:   usize,
-  frame:   u64,
-  options: Option<RenderOptions>,
-  /// What the queue was last built for.
-  wanted:  Option<(RenderSettings, Area)>,
+  images:     HashMap<(RenderMode, RegionPos), Entry<TextureHandle>>,
+  lines:      HashMap<RegionPos, Entry<Vec<Contour>>>,
+  /// The size of what is in `images` and `lines`.
+  bytes:      usize,
+  frame:      u64,
+  /// Counts the worlds. What was painted of an earlier one is only shown until
+  /// it is replaced.
+  generation: u64,
+
+  /// The images to draw this frame, from the bottom up.
+  draw_images: Vec<(RenderMode, RegionPos)>,
+  /// The lines to draw this frame, as the region to clip to and those whose
+  /// lines to draw.
+  draw_lines:  Vec<(Option<RegionPos>, Vec<RegionPos>)>,
 }
 
 impl Tiles {
-  pub fn new(ctx: &egui::Context, world: &Arc<World>) -> Tiles {
-    let world = world.clone();
-    let pool =
-      Pool::new(ctx, POOL_SIZE, move |&(settings, region)| render_tile(&world, settings, region));
-    Tiles { pool, cache: HashMap::new(), bytes: 0, frame: 0, options: None, wanted: None }
+  pub fn new(ctx: &egui::Context) -> Tiles {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(MAX_THREADS);
+    Tiles {
+      pool:        Pool::new(ctx, threads, Job::paint),
+      backlog:     VecDeque::new(),
+      images:      HashMap::new(),
+      lines:       HashMap::new(),
+      bytes:       0,
+      frame:       0,
+      generation:  0,
+      draw_images: vec![],
+      draw_lines:  vec![],
+    }
   }
 
-  /// Takes the finished tiles, and queues the missing ones in `area`. This is
-  /// called every frame.
-  pub fn update(&mut self, ctx: &egui::Context, settings: RenderSettings, area: Area) {
+  /// Marks everything as out of date, such as when the seed changes. It stays
+  /// on screen until it is replaced.
+  pub fn invalidate(&mut self) {
+    self.generation += 1;
+    self.backlog.clear();
+  }
+
+  /// Takes what has been painted, queues what is out of date in `area`, and
+  /// picks what to draw. This is called every frame, after the store is
+  /// updated.
+  pub fn update(
+    &mut self,
+    ctx: &egui::Context,
+    store: &Store,
+    settings: RenderSettings,
+    area: Area,
+  ) {
     self.frame += 1;
-    if self.options != Some(settings.options) {
-      self.options = Some(settings.options);
-      self.cache.clear();
-      self.bytes = 0;
+    self.backlog.extend(self.pool.finished());
+
+    let regions = area.from_center();
+    let mut wanted = self.wanted(store, settings, &regions);
+    self.upload(ctx, &mut wanted);
+
+    let waiting: HashSet<(Key, Inputs)> = self.backlog.iter().map(|(job, _)| job.id()).collect();
+    wanted.retain(|job| !waiting.contains(&job.id()));
+    self.pool.set(wanted);
+
+    self.pick_images(settings.mode, area);
+    self.pick_lines(settings, area);
+    self.evict();
+  }
+
+  /// What is out of date, in the order to paint it in.
+  fn wanted(&self, store: &Store, settings: RenderSettings, regions: &[RegionPos]) -> Vec<Job> {
+    let RenderSettings { mode, options } = settings;
+    let generation = self.generation;
+    let surface = render::surface_layer(options.accurate_height);
+    let base = render::base_layers(mode, options.accurate_height);
+    let water_hatch = options.water_hatch && render::hatched(mode);
+    let mut full = base.to_vec();
+    if (render::shaded(mode) || water_hatch) && !full.contains(&surface) {
+      full.push(surface);
     }
 
-    // Marked before anything is dropped, so what's on screen stays.
-    for region in area.regions() {
-      if let Some(entry) = self.cache.get_mut(&(settings.mode, region)) {
-        entry.used = self.frame;
+    let mut jobs = vec![];
+    for &region in regions {
+      let key = Key::Image(mode, region);
+      let old = self.images.get(&(mode, region));
+      let new = match store.facts(region, &full) {
+        Some(facts) => Some((Inputs { stamp: facts.stamp, water_hatch }, facts)),
+        // Painted without the surface, which is better than nothing, but not
+        // than what is there.
+        None if old.is_none_or(|old| old.generation != generation) && !base.contains(&surface) => {
+          store
+            .facts(region, base)
+            .map(|facts| (Inputs { stamp: facts.stamp, water_hatch: false }, facts))
+        }
+        None => None,
+      };
+      if let Some((inputs, facts)) = new
+        && old.is_none_or(|old| old.inputs != inputs)
+      {
+        jobs.push(Job { key, inputs, generation, facts });
       }
     }
 
-    for ((settings, region), tile) in self.pool.finished() {
-      // Tiles that were in flight while the options changed are stale.
-      if Some(settings.options) == self.options {
-        // The topographic map is smoothed, to go with its smooth contours.
-        let filter = match settings.mode {
-          RenderMode::Topo => TextureOptions::LINEAR,
-          _ => TextureOptions::NEAREST,
-        };
-        let texture = ctx.load_texture("tile", tile.image, filter);
-        let entry = Entry { texture, contours: tile.contours, used: self.frame };
-        self.bytes += entry.bytes();
-        if let Some(old) = self.cache.insert((settings.mode, region), entry) {
-          self.bytes -= old.bytes();
+    if settings.contour_lines() {
+      for &region in regions {
+        if let Some(facts) = store.facts(region, &[surface]) {
+          let inputs = Inputs { stamp: facts.stamp, water_hatch: false };
+          if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
+            jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
+          }
         }
       }
     }
-    self.evict();
-
-    if self.wanted == Some((settings, area)) {
-      return;
-    }
-    self.wanted = Some((settings, area));
-
-    let mut pending: Vec<RegionPos> =
-      area.regions().filter(|&region| !self.cache.contains_key(&(settings.mode, region))).collect();
-    // Render from the center of the screen outwards.
-    let center = ((area.min.0 + area.max.0) / 2, (area.min.1 + area.max.1) / 2);
-    pending.sort_by_key(|region| (region.x - center.0).pow(2) + (region.z - center.1).pow(2));
-
-    self.pool.set(pending.into_iter().map(|region| (settings, region)));
+    jobs
   }
 
-  /// Drops the least recently used tiles until the cache fits its budget.
+  /// Keeps what was painted, up to [`UPLOAD_BYTES`] of images. What is kept is
+  /// removed from `wanted`.
+  fn upload(&mut self, ctx: &egui::Context, wanted: &mut Vec<Job>) {
+    let mut uploaded = 0;
+    while uploaded < UPLOAD_BYTES {
+      let Some((job, painted)) = self.backlog.pop_front() else { return };
+      if job.generation != self.generation {
+        continue;
+      }
+      let current = wanted.iter().position(|w| w.id() == job.id());
+      // Something outdated is only of use where there is nothing else.
+      let missing = match job.key {
+        Key::Image(mode, region) => {
+          self.images.get(&(mode, region)).is_none_or(|old| old.generation != job.generation)
+        }
+        Key::Lines(region) => {
+          self.lines.get(&region).is_none_or(|old| old.generation != job.generation)
+        }
+      };
+      if current.is_none() && !missing {
+        continue;
+      }
+      if let Some(current) = current {
+        wanted.remove(current);
+      }
+
+      match (job.key, painted) {
+        (Key::Image(mode, region), Painted::Image(image)) => {
+          uploaded += image.pixels.len() * 4;
+          // The topographic map is smoothed, to go with its smooth contours.
+          let filter = match mode {
+            RenderMode::Topo => TextureOptions::LINEAR,
+            _ => TextureOptions::NEAREST,
+          };
+          let texture = ctx.load_texture("tile", image, filter);
+          self.bytes += texture.byte_size();
+          let old = self.images.get(&(mode, region));
+          let (shown, drawn) = old.map_or((0, 0), |old| (old.shown, old.drawn));
+          let (inputs, generation) = (job.inputs, job.generation);
+          let entry = Entry { value: texture, inputs, generation, shown, drawn };
+          if let Some(old) = self.images.insert((mode, region), entry) {
+            self.bytes -= old.value.byte_size();
+          }
+        }
+        (Key::Lines(region), Painted::Lines(lines)) => {
+          self.bytes += lines_bytes(&lines);
+          let old = self.lines.get(&region);
+          let (shown, drawn) = old.map_or((0, 0), |old| (old.shown, old.drawn));
+          let (inputs, generation) = (job.inputs, job.generation);
+          let entry = Entry { value: lines, inputs, generation, shown, drawn };
+          if let Some(old) = self.lines.insert(region, entry) {
+            self.bytes -= lines_bytes(&old.value);
+          }
+        }
+        _ => unreachable!("a job paints what its key is for"),
+      }
+    }
+    if !self.backlog.is_empty() {
+      ctx.request_repaint();
+    }
+  }
+
+  /// Picks the images of `area`, and under them, those that stand in for the
+  /// regions that have none.
+  fn pick_images(&mut self, mode: RenderMode, area: Area) {
+    let missing: Vec<RegionPos> =
+      area.regions().filter(|&region| !self.images.contains_key(&(mode, region))).collect();
+
+    let mut stand_ins: Vec<(RenderMode, RegionPos)> = vec![];
+    if !missing.is_empty() {
+      stand_ins = self
+        .images
+        .iter()
+        // Another mode only stands in if it was just on screen.
+        .filter(|((other, _), entry)| *other == mode || entry.drawn + 1 == self.frame)
+        .map(|(&key, _)| key)
+        .filter(|&(_, region)| missing.iter().any(|&m| overlaps(m, region)))
+        .collect();
+      // The last shown, and then the closest level, go on top.
+      stand_ins.sort_by_key(|key| {
+        let shown = self.images[key].shown;
+        (key.0 == mode, shown, Reverse(key.1.level.abs_diff(area.level)), key.1.x, key.1.z)
+      });
+    }
+
+    self.draw_images = stand_ins;
+    for region in area.regions() {
+      if let Some(entry) = self.images.get_mut(&(mode, region)) {
+        entry.shown = self.frame;
+        self.draw_images.push((mode, region));
+      }
+    }
+    for key in &self.draw_images {
+      if let Some(entry) = self.images.get_mut(key) {
+        entry.drawn = self.frame;
+      }
+    }
+    // Nothing of an old world is kept once it is off screen.
+    self.retain_current_images();
+  }
+
+  fn retain_current_images(&mut self) {
+    let (frame, generation) = (self.frame, self.generation);
+    let bytes = &mut self.bytes;
+    self.images.retain(|_, entry| {
+      let keep = entry.generation == generation || entry.drawn == frame;
+      if !keep {
+        *bytes -= entry.value.byte_size();
+      }
+      keep
+    });
+  }
+
+  /// Picks the lines of `area`. Where a region has none, those of another level
+  /// stand in for them.
+  fn pick_lines(&mut self, settings: RenderSettings, area: Area) {
+    self.draw_lines.clear();
+    if settings.contour_lines() {
+      let mut own = vec![];
+      for region in area.regions() {
+        if let Some(entry) = self.lines.get_mut(&region) {
+          entry.shown = self.frame;
+          own.push(region);
+          continue;
+        }
+        let others = || {
+          self
+            .lines
+            .iter()
+            .filter(|&(&other, _)| other.level != region.level && overlaps(region, other))
+        };
+        // Lines of only one level, as two would be a mess.
+        let best = others()
+          .max_by_key(|(other, entry)| (entry.shown, Reverse(other.level.abs_diff(region.level))));
+        if let Some(level) = best.map(|(other, _)| other.level) {
+          let stand_ins =
+            others().filter(|(other, _)| other.level == level).map(|(&other, _)| other).collect();
+          self.draw_lines.push((Some(region), stand_ins));
+        }
+      }
+      self.draw_lines.push((None, own));
+      for (_, sources) in &self.draw_lines {
+        for region in sources {
+          if let Some(entry) = self.lines.get_mut(region) {
+            entry.drawn = self.frame;
+          }
+        }
+      }
+    }
+
+    let (frame, generation) = (self.frame, self.generation);
+    let bytes = &mut self.bytes;
+    self.lines.retain(|_, entry| {
+      let keep = entry.generation == generation || entry.drawn == frame;
+      if !keep {
+        *bytes -= lines_bytes(&entry.value);
+      }
+      keep
+    });
+  }
+
+  /// Drops the least recently drawn images and lines until the cache fits its
+  /// budget.
   fn evict(&mut self) {
     if self.bytes <= CACHE_BYTES {
       return;
     }
-    let mut old: Vec<(u64, (RenderMode, RegionPos))> = self
-      .cache
-      .iter()
-      .filter(|(_, entry)| entry.used != self.frame)
-      .map(|(&key, entry)| (entry.used, key))
-      .collect();
-    old.sort_unstable_by_key(|&(used, _)| used);
+    let images = self.images.iter().map(|(&(mode, region), e)| (e.drawn, Key::Image(mode, region)));
+    let lines = self.lines.iter().map(|(&region, e)| (e.drawn, Key::Lines(region)));
+    let mut old: Vec<(u64, Key)> =
+      images.chain(lines).filter(|&(drawn, _)| drawn != self.frame).collect();
+    old.sort_unstable_by_key(|&(drawn, _)| drawn);
     // Drop a little extra, so this doesn't run for every new tile.
     for (_, key) in old {
       if self.bytes <= CACHE_BYTES / 10 * 9 {
         break;
       }
-      if let Some(entry) = self.cache.remove(&key) {
-        self.bytes -= entry.bytes();
-      }
+      self.bytes -= match key {
+        Key::Image(mode, region) => {
+          self.images.remove(&(mode, region)).map_or(0, |e| e.value.byte_size())
+        }
+        Key::Lines(region) => self.lines.remove(&region).map_or(0, |e| lines_bytes(&e.value)),
+      };
     }
   }
 
-  pub fn get(&self, mode: RenderMode, region: RegionPos) -> Option<&TextureHandle> {
-    self.cache.get(&(mode, region)).map(|entry| &entry.texture)
+  /// The images to draw, from the bottom up. Each comes with the samples that
+  /// are painted past its edges.
+  pub fn images(&self) -> impl Iterator<Item = (RegionPos, &TextureHandle, i32)> {
+    self.draw_images.iter().filter_map(|&(mode, region)| {
+      let texture = &self.images.get(&(mode, region))?.value;
+      let border = (texture.size()[0] as i32 % REGION_SIZE) / 2;
+      Some((region, texture, border))
+    })
   }
 
-  /// The contour lines of a tile, if it is ready.
-  pub fn contours(&self, mode: RenderMode, region: RegionPos) -> &[Contour] {
-    self.cache.get(&(mode, region)).map_or(&[], |entry| &entry.contours)
-  }
-
-  /// Every cached tile of `mode`.
-  pub fn cached(&self, mode: RenderMode) -> impl Iterator<Item = (RegionPos, &TextureHandle)> {
-    self
-      .cache
-      .iter()
-      .filter(move |((cached, _), _)| *cached == mode)
-      .map(|(&(_, region), entry)| (region, &entry.texture))
+  /// The contour lines to draw.
+  pub fn lines(&self) -> impl Iterator<Item = Lines<'_>> {
+    self.draw_lines.iter().map(|(clip, sources)| Lines {
+      clip:  *clip,
+      lines: sources.iter().filter_map(|r| Some(self.lines.get(r)?.value.as_slice())).collect(),
+    })
   }
 }
+
+fn lines_bytes(lines: &[Contour]) -> usize { lines.iter().map(Contour::byte_size).sum() }

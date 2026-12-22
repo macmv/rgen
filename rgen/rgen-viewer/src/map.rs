@@ -6,7 +6,6 @@ use rgen_base::{ChunkPos, Pos};
 use crate::{
   contours::{self, Style},
   region::{REGION_SIZE, RegionPos},
-  render::{RenderMode, TOPO_BORDER},
   tiles::{Area, Tiles},
 };
 
@@ -84,35 +83,19 @@ impl MapView {
     Area { level, min: (min.x - 1, min.z - 1), max: (max.x + 1, max.z + 1) }
   }
 
-  pub fn draw_tiles(&self, painter: &Painter, rect: Rect, tiles: &Tiles, mode: RenderMode) {
-    let area = self.area(rect, painter.ctx().pixels_per_point());
-    // The border of a topographic tile is only there to smooth its edges.
-    let border = if mode == RenderMode::Topo { TOPO_BORDER } else { 0 };
-    let inset = border as f32 / (REGION_SIZE + border * 2) as f32;
-    let uv = Rect::from_min_max(Pos2::new(inset, inset), Pos2::new(1.0 - inset, 1.0 - inset));
-    let tile = |region: RegionPos| {
-      let min = region.min_block_pos();
-      let max = min + Pos::new(region.span(), 0, region.span());
-      Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max))
-    };
+  /// Where a region is on screen.
+  fn region_rect(&self, rect: Rect, region: RegionPos) -> Rect {
+    let min = region.min_block_pos();
+    let max = min + Pos::new(region.span(), 0, region.span());
+    Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max))
+  }
 
-    // Until every tile is ready, show those of other levels underneath, with
-    // the closest level on top.
-    if area.regions().any(|region| tiles.get(mode, region).is_none()) {
-      let mut others: Vec<_> = tiles
-        .cached(mode)
-        .filter(|&(region, _)| region.level != area.level && tile(region).intersects(rect))
-        .collect();
-      others.sort_by_key(|(region, _)| std::cmp::Reverse(region.level.abs_diff(area.level)));
-      for (region, texture) in others {
-        painter.image(texture.id(), tile(region), uv, Color32::WHITE);
-      }
-    }
-
-    for region in area.regions() {
-      if let Some(texture) = tiles.get(mode, region) {
-        painter.image(texture.id(), tile(region), uv, Color32::WHITE);
-      }
+  pub fn draw_tiles(&self, painter: &Painter, rect: Rect, tiles: &Tiles) {
+    for (region, texture, border) in tiles.images() {
+      // What is past the edges of an image is only there to smooth them.
+      let inset = border as f32 / (REGION_SIZE + border * 2) as f32;
+      let uv = Rect::from_min_max(Pos2::new(inset, inset), Pos2::new(1.0 - inset, 1.0 - inset));
+      painter.image(texture.id(), self.region_rect(rect, region), uv, Color32::WHITE);
     }
   }
 
@@ -122,21 +105,26 @@ impl MapView {
     painter: &Painter,
     rect: Rect,
     tiles: &Tiles,
-    mode: RenderMode,
     interval: i32,
     style: Style,
   ) {
-    let area = self.area(rect, painter.ctx().pixels_per_point());
-    let visible = area.regions().filter(|region| {
-      let min = region.min_block_pos();
-      // Lines reach up to a sample past the east and south edges.
-      let size = region.span() + region.stride();
-      let max = min + Pos::new(size, 0, size);
-      Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max)).intersects(rect)
-    });
-    let visible: Vec<_> = visible.collect();
-    let lines = visible.iter().flat_map(|&region| tiles.contours(mode, region));
-    contours::draw(painter, rect, self, lines, interval, style);
+    for group in tiles.lines() {
+      let clipped;
+      let painter = match group.clip {
+        Some(region) => {
+          let clip = self.region_rect(rect, region).intersect(rect);
+          if !clip.is_positive() {
+            continue;
+          }
+          clipped = painter.with_clip_rect(clip);
+          &clipped
+        }
+        None => painter,
+      };
+      let lines = group.lines.iter().flat_map(|&lines| lines);
+      let visible = painter.clip_rect().intersect(rect);
+      contours::draw(painter, rect, visible, self, lines, interval, style);
+    }
   }
 
   /// Highlights exactly the physical pixels that the block's texel colors, or a

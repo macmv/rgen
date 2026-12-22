@@ -5,9 +5,6 @@
 //! layer is a pure function of the world, the region (which includes the zoom
 //! level) and its [`LayerKind`].
 
-// Nothing renders from these yet.
-#![allow(dead_code)]
-
 use std::{ops::Range, sync::Arc};
 
 use rgen_base::Pos;
