@@ -1,4 +1,5 @@
 use cave::CaveCarver;
+use columns::{ChunkBiomes, ChunkHeights};
 use rgen_base::{Chunk, ChunkPos, ChunkRelPos, Pos, StateId, block};
 use rgen_placer::{
   BiomeCachedChunk, BiomeColumn, ChunkPlacer, Rng, TemporaryBiome, chunk_placer,
@@ -8,6 +9,7 @@ use rgen_placer::{
 };
 use rgen_spline::Spline;
 use rgen_world::{BlockInfoSupplier, Context, Generator, PartialWorld};
+use std::sync::Arc;
 use structure::StructureGenerator;
 use table::CompositionLookup;
 
@@ -42,6 +44,7 @@ macro_rules! placer_enabled {
 mod biome;
 mod builder;
 mod cave;
+mod columns;
 mod continents;
 mod drainage;
 pub use continents::ELEVATION_SPACING;
@@ -476,15 +479,19 @@ impl Generator for WorldBiomes {
       return;
     }
 
-    self.generate_stone(ctx, chunk, chunk_pos);
+    let (heights, biomes) = self.base_columns(chunk_pos);
+
+    self.generate_stone(ctx, chunk, chunk_pos, &heights);
 
     if !feature::FLAT_TERRAIN {
       self.cave.carve(self, chunk, chunk_pos);
     }
 
-    self.generate_top_layer(&ctx.blocks, chunk, chunk_pos);
+    self.generate_top_layer(&ctx.blocks, chunk, chunk_pos, &heights, &biomes);
 
-    self.generate_chunk_placers(&ctx.blocks, chunk, chunk_pos);
+    self.generate_chunk_placers(&ctx.blocks, chunk, chunk_pos, &heights, &biomes);
+
+    chunk.set_cache(Arc::new(biomes));
 
     if feature::VILLAGES {
       self.structure.generate(&ctx.blocks, chunk, chunk_pos);
@@ -506,6 +513,7 @@ impl Generator for WorldBiomes {
       return;
     }
 
+    let biomes = self.chunk_biomes(chunk.cache(), chunk_pos);
     let mut biome_set = TemporaryBiomeSet::new();
     let mut chunk = BiomeCachedChunk::new(&ctx.blocks, chunk);
 
@@ -514,7 +522,7 @@ impl Generator for WorldBiomes {
 
       for x in 0..16 {
         for z in 0..16 {
-          let biome = self.choose_surface_biome(chunk_pos.min_block_pos() + Pos::new(x, 0, z));
+          let biome = self.choose_surface_biome_from_key(biomes.0[x as usize][z as usize].key);
 
           // Icing only cares about the surface, so there is no need to work out
           // where the caves are. A `min_height` of 0 makes every
@@ -553,6 +561,7 @@ impl Generator for WorldBiomes {
       self.structure.decorate(world, chunk_pos);
     }
 
+    let biomes = self.chunk_biomes(world.chunk_cache(chunk_pos), chunk_pos);
     let mut biome_names = [[""; 16]; 16];
     // The length of this list is how many total biomes we support in a single
     // chunk. If there are more biomes than this, the extra ones will not be
@@ -562,9 +571,10 @@ impl Generator for WorldBiomes {
 
     for x in 0..16 {
       for z in 0..16 {
-        // Check at Y=255, to get all the surface biomes.
-        let pos = chunk_pos.min_block_pos() + Pos::new(x, 255, z);
-        let biome = self.choose_biome(pos);
+        // Surface biomes only. `choose_biome` picks a cave biome for ground
+        // that is solid above Y=255, which flat terrain never is: its height
+        // is at most 254.
+        let biome = self.choose_surface_biome_from_key(biomes.0[x as usize][z as usize].key);
         biome_names[x as usize][z as usize] = biome.name;
 
         // `biome_set` acts like a set, so we need to check if this is a new
@@ -593,7 +603,13 @@ impl Generator for WorldBiomes {
 }
 
 impl WorldBiomes {
-  fn generate_stone(&self, ctx: &Context, chunk: &mut Chunk, chunk_pos: ChunkPos) {
+  fn generate_stone(
+    &self,
+    ctx: &Context,
+    chunk: &mut Chunk,
+    chunk_pos: ChunkPos,
+    heights: &ChunkHeights,
+  ) {
     profile_function!();
 
     let stone = ctx.blocks.encode(block![stone]);
@@ -605,7 +621,7 @@ impl WorldBiomes {
 
         // let height = self.height_at(pos) as i32;
         // let biome = self.choose_biome(seed, pos);
-        let mut info = self.height_info(pos);
+        let mut info = self.height_info_from(pos, heights[rel_x as usize][rel_z as usize]);
 
         if info.max_height() < 64.0 {
           for y in 0..=63 {
@@ -650,6 +666,8 @@ impl WorldBiomes {
     block_info: &BlockInfoSupplier,
     chunk: &mut Chunk,
     chunk_pos: ChunkPos,
+    heights: &ChunkHeights,
+    biomes: &ChunkBiomes,
   ) {
     profile_function!();
 
@@ -661,7 +679,7 @@ impl WorldBiomes {
         let pos = chunk_pos.min_block_pos() + Pos::new(x, 0, z);
         let sub_layer_depth = self.sample_sub_layer_depth(pos);
 
-        let mut info = self.height_info(pos);
+        let mut info = self.height_info_from(pos, heights[x as usize][z as usize]);
 
         let mut depth = 0;
         let mut layer = 0;
@@ -670,7 +688,7 @@ impl WorldBiomes {
         // TODO: Fix.
         let mut underwater = false;
 
-        let biome = self.choose_surface_biome(pos);
+        let biome = self.choose_surface_biome_from_key(biomes.0[x as usize][z as usize].key);
 
         let min_height = (info.min_height as i32).min(40);
         for y in (min_height..=info.max_height as i32).rev() {
@@ -747,6 +765,8 @@ impl WorldBiomes {
     info: &BlockInfoSupplier,
     chunk: &mut Chunk,
     chunk_pos: ChunkPos,
+    heights: &ChunkHeights,
+    biomes: &ChunkBiomes,
   ) {
     profile_function!();
 
@@ -768,10 +788,13 @@ impl WorldBiomes {
           // can limit ourselves to a single surface biome and a
           // single cave biome per column.
           let surface_biome =
-            self.choose_surface_biome(chunk_pos.min_block_pos() + Pos::new(x, 0, z));
+            self.choose_surface_biome_from_key(biomes.0[x as usize][z as usize].key);
           let cave_biome = self.choose_cave_biome(chunk_pos.min_block_pos() + Pos::new(x, 0, z));
 
-          let info = self.height_info(chunk_pos.min_block_pos() + Pos::new(x, 0, z));
+          let info = self.height_info_from(
+            chunk_pos.min_block_pos() + Pos::new(x, 0, z),
+            heights[x as usize][z as usize],
+          );
 
           let column = BiomeColumn {
             surface:    biome_set.add(surface_biome),
@@ -848,6 +871,11 @@ impl WorldBiomes {
   }
 
   pub fn height_info(&self, pos: Pos) -> HeightInfo<'_> {
+    self.height_info_from(pos, self.height_parts(pos))
+  }
+
+  /// `height_info`, with the `height_parts` of this column already worked out.
+  fn height_info_from(&self, pos: Pos, parts: HeightParts) -> HeightInfo<'_> {
     let mut info = HeightInfo {
       world: self,
       pos,
@@ -856,7 +884,7 @@ impl WorldBiomes {
       density_height: 0.0,
       underground: None,
     };
-    info.change_xz();
+    info.set_parts(parts);
     info
   }
 }
@@ -879,8 +907,9 @@ pub struct HeightInfo<'a> {
 }
 
 impl HeightInfo<'_> {
-  fn change_xz(&mut self) {
-    let parts = self.world.height_parts(self.pos);
+  fn change_xz(&mut self) { self.set_parts(self.world.height_parts(self.pos)); }
+
+  fn set_parts(&mut self, parts: HeightParts) {
     self.max_height = parts.height;
     let natural = if feature::WATERSHEDS || feature::FLAT_TERRAIN {
       parts.natural_height

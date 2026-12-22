@@ -173,10 +173,14 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_build_1biomes(
   Context::run(|ctx| {
     let chunk_pos = ChunkPos::new(chunk_x, chunk_z);
 
+    // The game asks for this just after `build_chunk`, so the chunk and the
+    // biomes worked out for it are nearly always still around.
+    let cache = ctx.world.chunk_cache(chunk_pos);
+    let columns = ctx.generator.chunk_surface_biome_ids(cache.as_ref(), chunk_pos);
+
     for x in 0..16 {
       for z in 0..16 {
-        let pos = chunk_pos.min_block_pos() + Pos::new(x, 0, z);
-        let (biome, mountain) = ctx.generator.surface_biome_ids(pos);
+        let (biome, mountain) = columns[x][z];
         let index = (z << 4 | x) as usize;
         biome_out[index] = ctx.context.biomes.lookup(biome).unwrap_or(BiomeId::VOID).0 as i8;
         if let Some(id) = mountain.and_then(|id| ctx.context.biomes.lookup(id)) {

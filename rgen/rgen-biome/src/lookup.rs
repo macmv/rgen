@@ -7,6 +7,7 @@ use rgen_placer::noise::NoiseGenerator;
 use crate::{
   WorldBiomes,
   builder::BiomeBuilder,
+  columns::ColumnBiome,
   feature,
   table::{CLIMATE_TABLE, ClimateType, GeographicType},
   terrain::{is_canyon, is_delta, is_river, watershed_coast},
@@ -34,10 +35,10 @@ pub enum PeaksValleysCategory {
 // This is a key to lookup any biome quickly. This key is generated from all the
 // noise maps and composition tables.
 #[derive(Clone, Copy)]
-pub struct BiomeKey {
-  geographic: GeographicType,
-  climate:    ClimateType,
-  variance:   u32,
+pub(crate) struct BiomeKey {
+  pub(crate) geographic: GeographicType,
+  climate:               ClimateType,
+  variance:              u32,
 }
 
 impl WorldBiomes {
@@ -59,6 +60,16 @@ impl WorldBiomes {
   }
 
   pub fn geographic_type(&self, pos: Pos) -> GeographicType {
+    self.geographic_type_from(pos, || self.watershed_column(pos).1)
+  }
+
+  /// `geographic_type`, for callers that may already have the geography from
+  /// `watershed_column`. It is only asked for with flat terrain.
+  pub(crate) fn geographic_type_from(
+    &self,
+    pos: Pos,
+    watershed: impl FnOnce() -> Option<GeographicType>,
+  ) -> GeographicType {
     #[cfg(feature = "dev")]
     if let Some(ty) = self.dev_settings.geographic_type_override {
       return ty;
@@ -69,7 +80,7 @@ impl WorldBiomes {
     }
 
     if feature::FLAT_TERRAIN {
-      return self.watershed_column(pos).1.unwrap_or_else(|| self.inland_hilliness(pos));
+      return watershed().unwrap_or_else(|| self.inland_hilliness(pos));
     }
 
     let noise = self.terrain.sample(pos.x as f64, pos.z as f64);
@@ -142,14 +153,13 @@ impl WorldBiomes {
   /// snow.
   pub fn surface_biome_ids(&self, pos: Pos) -> (Biome, Option<Biome>) {
     let key = self.choose_surface_biome_cached(pos);
+    self.column_biome_ids(self.column_biome(pos, key))
+  }
+
+  pub(crate) fn column_biome_ids(&self, column: ColumnBiome) -> (Biome, Option<Biome>) {
+    let key = column.key;
     let current = self.choose_surface_biome_from_key(key).id;
-    let mountain = if matches!(key.geographic, GeographicType::Standard | GeographicType::Hills)
-      && matches!(
-        self.continentalness_category(pos),
-        ContinentalnessCategory::NearInland
-          | ContinentalnessCategory::MidInland
-          | ContinentalnessCategory::FarInland
-      ) {
+    let mountain = if column.inland {
       let id = self
         .choose_surface_biome_from_key(BiomeKey { geographic: GeographicType::Mountains, ..key })
         .id;
@@ -175,7 +185,7 @@ impl WorldBiomes {
     Some(weighted_biome(groups, key.variance).name)
   }
 
-  fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
+  pub(crate) fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
     if !enabled!(Biomes) {
       return &self.composition_lookup.blank[0];
     }
@@ -228,11 +238,11 @@ impl WorldBiomes {
   fn choose_surface_biome_uncached(&self, pos: Pos) -> BiomeKey {
     profile_function!();
 
-    BiomeKey {
-      geographic: self.geographic_type(pos),
-      climate:    self.climate_type(pos),
-      variance:   self.biome_region_roll(pos),
-    }
+    self.biome_key(pos, self.geographic_type(pos))
+  }
+
+  pub(crate) fn biome_key(&self, pos: Pos, geographic: GeographicType) -> BiomeKey {
+    BiomeKey { geographic, climate: self.climate_type(pos), variance: self.biome_region_roll(pos) }
   }
 
   pub fn continentalness_category(&self, pos: Pos) -> ContinentalnessCategory {
