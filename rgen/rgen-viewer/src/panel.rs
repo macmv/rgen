@@ -1,7 +1,7 @@
 //! The side panel. Every control of a keybind is made by [`App::control`], from
 //! the table in `actions.rs`.
 
-use eframe::egui::{self, Color32};
+use eframe::egui::{self, Color32, Sense, Vec2};
 
 use crate::{
   actions::{self, Action, BINDINGS, Binding, MODE_GROUPS},
@@ -9,10 +9,28 @@ use crate::{
   keycap::{KeyControl, Kind},
 };
 
-pub const PANEL_WIDTH: f32 = 300.0;
+const DEFAULT_WIDTH: f32 = 300.0;
+/// How far the panel can be dragged. egui adds its margins to the minimum, so
+/// the narrowest it gets is 296, which the two columns of the mode grid just
+/// fit in.
+const WIDTH_RANGE: std::ops::RangeInclusive<f32> = 280.0..=600.0;
+/// The width of a column of the mode grid, where there is room.
+const MODE_COLUMN_WIDTH: f32 = 130.0;
 
 impl App {
-  pub fn controls(&mut self, ui: &mut egui::Ui) {
+  pub fn side_panel(&mut self, ctx: &egui::Context) {
+    egui::SidePanel::left("controls").default_width(DEFAULT_WIDTH).width_range(WIDTH_RANGE).show(
+      ctx,
+      |ui| {
+        fixed_size(ui, |ui| {
+          // Filling the width keeps short contents from shrinking the panel.
+          egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.controls(ui));
+        });
+      },
+    );
+  }
+
+  fn controls(&mut self, ui: &mut egui::Ui) {
     self.seed_controls(ui);
 
     ui.separator();
@@ -48,8 +66,11 @@ impl App {
 
   fn seed_controls(&mut self, ui: &mut egui::Ui) {
     ui.heading("Seed");
-    let field = ui
-      .add(egui::TextEdit::singleline(&mut self.seed_text).id_source("seed").desired_width(200.0));
+    let field = ui.add(
+      egui::TextEdit::singleline(&mut self.seed_text)
+        .id_source("seed")
+        .desired_width(f32::INFINITY),
+    );
     self.seed_focused = field.has_focus();
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     ui.horizontal(|ui| {
@@ -69,22 +90,29 @@ impl App {
   fn mode_controls(&mut self, ui: &mut egui::Ui) {
     ui.heading("Mode");
     let selected = self.mode_binding().map_or("", |b| b.name);
-    egui::ComboBox::from_id_source("mode").width(200.0).selected_text(selected).show_ui(ui, |ui| {
-      for binding in actions::modes() {
-        self.control(ui, binding);
-      }
-    });
-
-    for (group, modes) in MODE_GROUPS {
-      ui.weak(*group);
-      egui::Grid::new(*group).num_columns(2).min_col_width(130.0).show(ui, |ui| {
-        for row in modes.chunks(2) {
-          for binding in row {
-            self.control(ui, binding);
-          }
-          ui.end_row();
+    egui::ComboBox::from_id_source("mode")
+      .width(ui.available_width())
+      .selected_text(selected)
+      .show_ui(ui, |ui| {
+        for binding in actions::modes() {
+          self.control(ui, binding);
         }
       });
+
+    let column = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
+    for (group, modes) in MODE_GROUPS {
+      ui.weak(*group);
+      egui::Grid::new(*group).num_columns(2).min_col_width(column.min(MODE_COLUMN_WIDTH)).show(
+        ui,
+        |ui| {
+          for row in modes.chunks(2) {
+            for binding in row {
+              self.control(ui, binding);
+            }
+            ui.end_row();
+          }
+        },
+      );
     }
   }
 
@@ -130,18 +158,43 @@ impl App {
       }
     });
     match sampler.latest() {
-      Some(hover) => {
-        egui::Grid::new("hover").num_columns(2).show(ui, |ui| {
-          for (name, value) in &hover.rows {
-            ui.label(*name);
-            ui.monospace(value);
-            ui.end_row();
-          }
-        });
-      }
+      Some(hover) => hover_rows(ui, &hover.rows),
       None => {
         ui.weak("Hover over the map");
       }
     }
   }
+}
+
+/// The hover readout, as a column of names beside a column of values. Long
+/// values wrap, so that they never need more width than the panel has.
+fn hover_rows(ui: &mut egui::Ui, rows: &[(&str, String)]) {
+  let font = egui::TextStyle::Body.resolve(ui.style());
+  let name_width = rows
+    .iter()
+    .map(|(name, _)| {
+      ui.fonts(|f| f.layout_no_wrap((*name).to_owned(), font.clone(), Color32::WHITE).size().x)
+    })
+    .fold(0.0, f32::max);
+
+  for (name, value) in rows {
+    ui.horizontal_top(|ui| {
+      ui.allocate_ui(Vec2::new(name_width, 0.0), |ui| {
+        ui.set_min_width(name_width);
+        ui.label(*name);
+      });
+      ui.add(egui::Label::new(egui::RichText::new(value).monospace()).wrap(true));
+    });
+  }
+}
+
+/// Fills `ui` with contents which can't change its size. egui saves the width
+/// of a panel from what its contents measured, so anything wider than the panel
+/// would otherwise widen it.
+fn fixed_size(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
+  let rect = ui.available_rect_before_wrap();
+  let mut child = ui.child_ui(rect, *ui.layout());
+  child.set_clip_rect(rect.intersect(ui.clip_rect()));
+  add_contents(&mut child);
+  ui.allocate_rect(rect, Sense::hover());
 }

@@ -9,7 +9,6 @@ use crate::{
   legend,
   map::MapView,
   overlay::Overlay,
-  panel::PANEL_WIDTH,
   render::{RenderMode, RenderOptions, RenderSettings},
   tiles::Tiles,
   vectors::VectorOverlay,
@@ -283,9 +282,7 @@ impl eframe::App for App {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
     self.keyboard(ctx);
 
-    egui::SidePanel::left("controls").exact_width(PANEL_WIDTH).show(ctx, |ui| {
-      egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
-    });
+    self.side_panel(ctx);
     egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| self.map(ui));
   }
 }
