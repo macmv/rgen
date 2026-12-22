@@ -28,7 +28,7 @@ pub struct GrassClumps {
 /// Clumps dried grass while varying color, texture variant, and height
 /// independently for each plant in the clump.
 pub struct DriedGrassClumps {
-  pub place_above: BlockFilter,
+  pub place_above:   BlockFilter,
   pub radius:        RangeInclusive<u8>,
   pub attempts:      u32,
   pub avg_per_chunk: f64,
@@ -36,18 +36,18 @@ pub struct DriedGrassClumps {
 
 /// Irregular persistent leaf-only clumps for low, shrub-like canopies.
 pub struct LeafClumps {
-  pub place_above: BlockFilter,
-  pub leaves: BlockState,
+  pub place_above:   BlockFilter,
+  pub leaves:        BlockState,
   pub avg_per_chunk: f64,
 }
 
 /// Four short, downward-growing leaf arms rooted around a center leaf.
 pub struct CreepingLeaves {
-  pub over_water: bool,
+  pub over_water:    bool,
   /// Maximum outward steps per arm, including the first leaf.
-  pub arm_length: u8,
-  pub place_above: BlockFilter,
-  pub leaves: BlockState,
+  pub arm_length:    u8,
+  pub place_above:   BlockFilter,
+  pub leaves:        BlockState,
   pub avg_per_chunk: f64,
 }
 
@@ -226,7 +226,8 @@ impl Placer for LeafClumps {
             core.push(Pos::new(x, 0, z));
           }
         }
-        let mut corners = vec![Pos::new(0, 1, 0), Pos::new(1, 1, 0), Pos::new(0, 1, 1), Pos::new(1, 1, 1)];
+        let mut corners =
+          vec![Pos::new(0, 1, 0), Pos::new(1, 1, 0), Pos::new(0, 1, 1), Pos::new(1, 1, 1)];
         let remove = if rng.range(0..2) == 0 { 1 } else { 2 };
         for _ in 0..remove {
           let index = rng.range(0..corners.len() as i32) as usize;
@@ -242,12 +243,19 @@ impl Placer for LeafClumps {
         let removed_arm = rng.range(0..4) as usize;
         core.extend([Pos::new(0, 0, 0), Pos::new(0, 1, 0)]);
         for (index, arm) in arms.iter().enumerate() {
-          if index != removed_arm { core.push(*arm); }
+          if index != removed_arm {
+            core.push(*arm);
+          }
         }
-        let corners = [Pos::new(-1, 0, -1), Pos::new(1, 0, -1), Pos::new(-1, 0, 1), Pos::new(1, 0, 1)];
+        let corners =
+          [Pos::new(-1, 0, -1), Pos::new(1, 0, -1), Pos::new(-1, 0, 1), Pos::new(1, 0, 1)];
         let corner = corners[rng.range(0..4) as usize];
-        if rng.range(0..4) == 0 { core.push(corner); }
-        if rng.range(0..4) == 0 { core.push(corners[rng.range(0..4) as usize]); }
+        if rng.range(0..4) == 0 {
+          core.push(corner);
+        }
+        if rng.range(0..4) == 0 {
+          core.push(corners[rng.range(0..4) as usize]);
+        }
       }
       3 => {
         let along_x = rng.range(0..2) == 0;
@@ -262,14 +270,21 @@ impl Placer for LeafClumps {
       _ => {
         let arms = [Pos::new(-1, 0, 0), Pos::new(1, 0, 0), Pos::new(0, 0, -1), Pos::new(0, 0, 1)];
         core.push(Pos::new(0, 0, 0));
-        for arm in arms { core.push(arm); }
-        let corners = [Pos::new(-1, 0, -1), Pos::new(1, 0, -1), Pos::new(-1, 0, 1), Pos::new(1, 0, 1)];
+        for arm in arms {
+          core.push(arm);
+        }
+        let corners =
+          [Pos::new(-1, 0, -1), Pos::new(1, 0, -1), Pos::new(-1, 0, 1), Pos::new(1, 0, 1)];
         for corner in corners {
-          if rng.range(0..4) == 0 { core.push(corner); }
+          if rng.range(0..4) == 0 {
+            core.push(corner);
+          }
         }
         core.push(Pos::new(0, 1, 0));
         for arm in arms {
-          if rng.range(0..2) == 0 { core.push(arm + Pos::new(0, 1, 0)); }
+          if rng.range(0..2) == 0 {
+            core.push(arm + Pos::new(0, 1, 0));
+          }
         }
       }
     }
@@ -303,29 +318,41 @@ impl Placer for LeafClumps {
     // separate occasional detail.
     for _ in 0..8 {
       let mut leaf_pos = pos + Pos::new(rng.range(-2..=2), rng.range(0..=1), rng.range(-2..=2));
-      if leaf_clump_replaceable(world.get(leaf_pos)) && leaf_clump_has_neighbor(world, leaf_pos, self.leaves) {
+      if leaf_clump_replaceable(world.get(leaf_pos))
+        && leaf_clump_has_neighbor(world, leaf_pos, self.leaves)
+      {
         let below = world.get(leaf_pos + Pos::new(0, -1, 0));
         if below == block![air] || leaf_clump_is_plant(below) {
           leaf_pos = leaf_clump_settle(world, leaf_pos);
         }
         if !leaf_clump_replaceable(world.get(leaf_pos))
           || world.get(leaf_pos + Pos::new(0, -1, 0)) == block![water]
-        { continue; }
+        {
+          continue;
+        }
         leaf_clump_place(world, leaf_pos, self.leaves);
       }
     }
     if rng.range(0..4) == 0 {
-      let diagonal = Pos::new(if rng.range(0..2) == 0 { -1 } else { 1 }, 0, if rng.range(0..2) == 0 { -1 } else { 1 });
+      let diagonal = Pos::new(
+        if rng.range(0..2) == 0 { -1 } else { 1 },
+        0,
+        if rng.range(0..2) == 0 { -1 } else { 1 },
+      );
       for offset in [Pos::new(0, 0, 0), diagonal] {
         let mut leaf_pos = pos + offset;
-        if leaf_clump_replaceable(world.get(leaf_pos)) && leaf_clump_has_neighbor(world, leaf_pos, self.leaves) {
+        if leaf_clump_replaceable(world.get(leaf_pos))
+          && leaf_clump_has_neighbor(world, leaf_pos, self.leaves)
+        {
           let below = world.get(leaf_pos + Pos::new(0, -1, 0));
           if below == block![air] || leaf_clump_is_plant(below) {
             leaf_pos = leaf_clump_settle(world, leaf_pos);
           }
           if !leaf_clump_replaceable(world.get(leaf_pos))
             || world.get(leaf_pos + Pos::new(0, -1, 0)) == block![water]
-          { continue; }
+          {
+            continue;
+          }
           leaf_clump_place(world, leaf_pos, self.leaves);
         }
       }
@@ -352,12 +379,7 @@ impl Placer for CreepingLeaves {
     if world.get(above_heart) == block![air] {
       creeping_leaf_place(world, above_heart, self.leaves, self.over_water);
     }
-    let directions = [
-      Pos::new(0, 0, -1),
-      Pos::new(1, 0, 0),
-      Pos::new(0, 0, 1),
-      Pos::new(-1, 0, 0),
-    ];
+    let directions = [Pos::new(0, 0, -1), Pos::new(1, 0, 0), Pos::new(0, 0, 1), Pos::new(-1, 0, 0)];
 
     for direction in directions {
       let first = pos + direction;
@@ -390,9 +412,8 @@ impl Placer for CreepingLeaves {
           tip + direction + side + Pos::new(0, -1, 0),
           tip + direction - side + Pos::new(0, -1, 0),
         ];
-        let available: Vec<Pos> = down_sides.into_iter()
-          .filter(|candidate| world.get(*candidate) == block![air])
-          .collect();
+        let available: Vec<Pos> =
+          down_sides.into_iter().filter(|candidate| world.get(*candidate) == block![air]).collect();
         if !available.is_empty() {
           tip = *rng.choose(&available);
           if creeping_leaf_place(world, tip, self.leaves, self.over_water) {
@@ -402,9 +423,8 @@ impl Placer for CreepingLeaves {
         }
 
         let side_steps = [tip + direction + side, tip + direction - side];
-        let available: Vec<Pos> = side_steps.into_iter()
-          .filter(|candidate| world.get(*candidate) == block![air])
-          .collect();
+        let available: Vec<Pos> =
+          side_steps.into_iter().filter(|candidate| world.get(*candidate) == block![air]).collect();
         if !available.is_empty() {
           let end = *rng.choose(&available);
           creeping_leaf_place(world, end, self.leaves, self.over_water);
@@ -418,7 +438,12 @@ impl Placer for CreepingLeaves {
 }
 
 /// End the arm at water or after placing its hanging leaf.
-fn creeping_leaf_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState, over_water: bool) -> bool {
+fn creeping_leaf_place(
+  world: &mut PartialWorld,
+  pos: Pos,
+  leaves: BlockState,
+  over_water: bool,
+) -> bool {
   if world.get(pos) != block![air] {
     return false;
   }
@@ -441,7 +466,9 @@ fn creeping_leaf_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState, o
 
 fn leaf_clump_settle(world: &PartialWorld, mut pos: Pos) -> Pos {
   loop {
-    if pos.y <= 1 { break; }
+    if pos.y <= 1 {
+      break;
+    }
     let below = pos + Pos::new(0, -1, 0);
     let below_state = world.get(below);
     if below_state == block![air] || leaf_clump_is_plant(below_state) {
@@ -456,11 +483,8 @@ fn leaf_clump_settle(world: &PartialWorld, mut pos: Pos) -> Pos {
 fn leaf_clump_place(world: &mut PartialWorld, pos: Pos, leaves: BlockState) {
   let current = world.get(pos);
   if current.block_kind() == block![double_plant].block {
-    let other_half = if current.meta() >= 8 {
-      pos + Pos::new(0, -1, 0)
-    } else {
-      pos + Pos::new(0, 1, 0)
-    };
+    let other_half =
+      if current.meta() >= 8 { pos + Pos::new(0, -1, 0) } else { pos + Pos::new(0, 1, 0) };
     if world.get(other_half).block_kind() == block![double_plant].block {
       world.set(other_half, block![air]);
     }

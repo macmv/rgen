@@ -1,8 +1,7 @@
 use rgen_base::{BlockFilter, BlockInfo, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
 pub struct AcaciaTree {
   pub place_above:   BlockFilter,
@@ -39,9 +38,9 @@ impl Default for FloodedAcaciaTree {
 impl Default for TallStump {
   fn default() -> Self {
     TallStump {
-      place_above: block![grass].into(),
-      log: block![log2[variant = "acacia", axis = "y"]],
-      covered_log: block![rgen:covered_acacia_log[axis = "y"]],
+      place_above:   block![grass].into(),
+      log:           block![log2[variant = "acacia", axis = "y"]],
+      covered_log:   block![rgen:covered_acacia_log[axis = "y"]],
       avg_per_chunk: 0.9,
     }
   }
@@ -101,173 +100,168 @@ fn place_acacia_tree(
   cover_all_exposed_logs: bool,
   place_leaves: bool,
 ) -> Result {
-    let vertical_log = block![log2[variant = "acacia", axis = "y"]];
+  let vertical_log = block![log2[variant = "acacia", axis = "y"]];
 
-    if !place_above.contains(world.get(pos + Pos::new(0, -1, 0))) || pos.y <= 1 {
+  if !place_above.contains(world.get(pos + Pos::new(0, -1, 0))) || pos.y <= 1 {
+    return Err(UndoError);
+  }
+
+  let directions = [Pos::new(1, 0, 0), Pos::new(-1, 0, 0), Pos::new(0, 0, 1), Pos::new(0, 0, -1)];
+  let has_surface_in_plus =
+    directions.iter().any(|direction| world.get(pos + *direction) != block![air]);
+
+  // The base block is always present; this height is the offset of the top
+  // block above it. Nearby surface blocks require a taller trunk to lift the
+  // diagonal branches clear of the ground.
+  // The selected value counts the trunk's base block, so the stored offset
+  // to its top is one less.
+  let mut trunk_height = rng.range(i32::from(min_trunk_blocks)..=i32::from(max_trunk_blocks)) - 1;
+  if has_surface_in_plus {
+    trunk_height = trunk_height.max(3);
+  }
+  if trunk_height > 9 || pos.y + 10 >= 255 {
+    return Err(UndoError);
+  }
+
+  let mut pieces = Vec::new();
+  for y in 0..=trunk_height {
+    if !queue_piece(&mut pieces, pos + Pos::new(0, y, 0), vertical_log) {
       return Err(UndoError);
     }
+  }
+  let trunk_top = pos + Pos::new(0, trunk_height, 0);
 
-    let directions = [
-      Pos::new(1, 0, 0),
-      Pos::new(-1, 0, 0),
-      Pos::new(0, 0, 1),
-      Pos::new(0, 0, -1),
-    ];
-    let has_surface_in_plus = directions.iter().any(|direction| {
-      world.get(pos + *direction) != block![air]
-    });
-
-    // The base block is always present; this height is the offset of the top
-    // block above it. Nearby surface blocks require a taller trunk to lift the
-    // diagonal branches clear of the ground.
-    // The selected value counts the trunk's base block, so the stored offset
-    // to its top is one less.
-    let mut trunk_height = rng.range(i32::from(min_trunk_blocks)..=i32::from(max_trunk_blocks)) - 1;
-    if has_surface_in_plus {
-      trunk_height = trunk_height.max(3);
+  // Branch A always grows diagonally upward for one to three blocks. Short
+  // trunks use its maximum diagonal and the full two-block upshoot.
+  let direction_a = *rng.choose(&directions);
+  let maximize_a = trunk_height <= 1;
+  let a_diagonal = if maximize_a { 3 } else { rng.range(1..=3) };
+  let mut a_height = trunk_height;
+  let mut a_end = trunk_top;
+  for _ in 0..a_diagonal {
+    let next = a_end + direction_a + Pos::new(0, 1, 0);
+    if next.y - pos.y > 9 {
+      break;
     }
-    if trunk_height > 9 || pos.y + 10 >= 255 {
+    if !queue_piece(&mut pieces, next, vertical_log) {
       return Err(UndoError);
     }
+    a_height = next.y - pos.y;
+    a_end = next;
+  }
 
-    let mut pieces = Vec::new();
-    for y in 0..=trunk_height {
-      if !queue_piece(&mut pieces, pos + Pos::new(0, y, 0), vertical_log) {
-        return Err(UndoError);
-      }
-    }
-    let trunk_top = pos + Pos::new(0, trunk_height, 0);
-
-    // Branch A always grows diagonally upward for one to three blocks. Short
-    // trunks use its maximum diagonal and the full two-block upshoot.
-    let direction_a = *rng.choose(&directions);
-    let maximize_a = trunk_height <= 1;
-    let a_diagonal = if maximize_a { 3 } else { rng.range(1..=3) };
-    let mut a_height = trunk_height;
-    let mut a_end = trunk_top;
-    for _ in 0..a_diagonal {
-      let next = a_end + direction_a + Pos::new(0, 1, 0);
-      if next.y - pos.y > 9 {
+  if a_diagonal > 1 && (maximize_a || rng.range(0..=99) < 30) {
+    for _ in 0..2 {
+      let next = a_end + Pos::new(0, 1, 0);
+      if a_height + 1 > 9 {
         break;
       }
       if !queue_piece(&mut pieces, next, vertical_log) {
         return Err(UndoError);
       }
-      a_height = next.y - pos.y;
+      a_height += 1;
       a_end = next;
     }
+  }
 
-    if a_diagonal > 1 && (maximize_a || rng.range(0..=99) < 30) {
-      for _ in 0..2 {
-        let next = a_end + Pos::new(0, 1, 0);
-        if a_height + 1 > 9 {
-          break;
-        }
-        if !queue_piece(&mut pieces, next, vertical_log) {
-          return Err(UndoError);
-        }
-        a_height += 1;
-        a_end = next;
+  // Ensure branch A rises at least three blocks above its trunk start.
+  // This minimum-height extension is independent of the random upshoot.
+  if a_height - trunk_height < 3 {
+    for _ in 0..2 {
+      let next = a_end + Pos::new(0, 1, 0);
+      if a_height + 1 > 9 {
+        break;
       }
+      if !queue_piece(&mut pieces, next, vertical_log) {
+        return Err(UndoError);
+      }
+      a_height += 1;
+      a_end = next;
+    }
+  }
+  // Branch B is omitted 30% of the time and never grows from a short trunk.
+  let mut b_end_point = None;
+  if trunk_height > 1 && rng.range(0..=99) >= 30 {
+    let other_directions: Vec<Pos> =
+      directions.iter().copied().filter(|d| *d != direction_a).collect();
+    let direction_b = *rng.choose(&other_directions);
+    let b_diagonal = rng.range(1..=2);
+    let start_y = rng.range(1..=trunk_height - 1);
+    let mut b_height = start_y;
+    let mut b_end = pos + Pos::new(0, start_y, 0);
+
+    for _ in 0..b_diagonal {
+      let next = b_end + direction_b + Pos::new(0, 1, 0);
+      if b_height + 1 > 9 {
+        break;
+      }
+      if !queue_piece(&mut pieces, next, vertical_log) {
+        return Err(UndoError);
+      }
+      b_height += 1;
+      b_end = next;
     }
 
-    // Ensure branch A rises at least three blocks above its trunk start.
-    // This minimum-height extension is independent of the random upshoot.
-    if a_height - trunk_height < 3 {
-      for _ in 0..2 {
-        let next = a_end + Pos::new(0, 1, 0);
-        if a_height + 1 > 9 {
-          break;
-        }
-        if !queue_piece(&mut pieces, next, vertical_log) {
-          return Err(UndoError);
-        }
-        a_height += 1;
-        a_end = next;
-      }
-    }
-    // Branch B is omitted 30% of the time and never grows from a short trunk.
-    let mut b_end_point = None;
-    if trunk_height > 1 && rng.range(0..=99) >= 30 {
-      let other_directions: Vec<Pos> = directions.iter().copied().filter(|d| *d != direction_a).collect();
-      let direction_b = *rng.choose(&other_directions);
-      let b_diagonal = rng.range(1..=2);
-      let start_y = rng.range(1..=trunk_height - 1);
-      let mut b_height = start_y;
-      let mut b_end = pos + Pos::new(0, start_y, 0);
-
-      for _ in 0..b_diagonal {
-        let next = b_end + direction_b + Pos::new(0, 1, 0);
-        if b_height + 1 > 9 {
-          break;
-        }
+    if b_diagonal > 1 && rng.range(0..=99) < 25 {
+      let next = b_end + Pos::new(0, 1, 0);
+      if b_height + 1 <= 9 {
         if !queue_piece(&mut pieces, next, vertical_log) {
           return Err(UndoError);
         }
         b_height += 1;
         b_end = next;
       }
-
-      if b_diagonal > 1 && rng.range(0..=99) < 25 {
-        let next = b_end + Pos::new(0, 1, 0);
-        if b_height + 1 <= 9 {
-          if !queue_piece(&mut pieces, next, vertical_log) {
-            return Err(UndoError);
-          }
-          b_height += 1;
-          b_end = next;
-        }
-      }
-      b_end_point = Some(b_end);
     }
+    b_end_point = Some(b_end);
+  }
 
-    if cover_all_exposed_logs {
-      let exposed_log_ends: Vec<Pos> = pieces.iter()
-        .filter_map(|(piece_pos, _)| {
-          let above = *piece_pos + Pos::new(0, 1, 0);
-          let generated_log_above = pieces.iter().any(|(candidate, _)| *candidate == above);
-          (!generated_log_above && !is_log_block(world.get(above))).then_some(*piece_pos)
-        })
-        .collect();
-      let covered_log = block![rgen:covered_acacia_log[axis = "y"]];
-      for (piece_pos, state) in &mut pieces {
-        if exposed_log_ends.contains(piece_pos) {
-          *state = covered_log;
-        }
-      }
-    } else if grass_pants {
-      let covered_log = block![rgen:covered_acacia_log[axis = "y"]];
-      let trunk_pos = pos;
-      let above = trunk_pos + Pos::new(0, 1, 0);
-      let tree_above = pieces.iter().any(|(piece_pos, _)| *piece_pos == above);
-      if !tree_above && world.get(above) == block![air] {
-        if let Some((_, state)) = pieces.iter_mut().find(|(piece_pos, _)| *piece_pos == trunk_pos) {
-          *state = covered_log;
-        }
+  if cover_all_exposed_logs {
+    let exposed_log_ends: Vec<Pos> = pieces
+      .iter()
+      .filter_map(|(piece_pos, _)| {
+        let above = *piece_pos + Pos::new(0, 1, 0);
+        let generated_log_above = pieces.iter().any(|(candidate, _)| *candidate == above);
+        (!generated_log_above && !is_log_block(world.get(above))).then_some(*piece_pos)
+      })
+      .collect();
+    let covered_log = block![rgen:covered_acacia_log[axis = "y"]];
+    for (piece_pos, state) in &mut pieces {
+      if exposed_log_ends.contains(piece_pos) {
+        *state = covered_log;
       }
     }
-
-    // Validate every trunk and branch before writing anything. The
-    // tree may replace existing leaves or trunk blocks, but nothing else.
-    if pieces.iter().any(|(piece_pos, _)| {
-      !is_replaceable_tree_block(world.get(*piece_pos))
-        || any_wood_adjacent(world, *piece_pos)
-    }) {
-      return Err(UndoError);
-    }
-    for (piece_pos, state) in pieces {
-      world.set(piece_pos, state);
-    }
-
-    if place_leaves {
-      let leaves = block![leaves2[variant = "acacia", check_decay = false]];
-      build_branch_a_crown(world, a_end, leaves);
-      if let Some(end_point) = b_end_point {
-        build_branch_b_crown(world, end_point, leaves);
+  } else if grass_pants {
+    let covered_log = block![rgen:covered_acacia_log[axis = "y"]];
+    let trunk_pos = pos;
+    let above = trunk_pos + Pos::new(0, 1, 0);
+    let tree_above = pieces.iter().any(|(piece_pos, _)| *piece_pos == above);
+    if !tree_above && world.get(above) == block![air] {
+      if let Some((_, state)) = pieces.iter_mut().find(|(piece_pos, _)| *piece_pos == trunk_pos) {
+        *state = covered_log;
       }
     }
+  }
 
-    Ok(())
+  // Validate every trunk and branch before writing anything. The
+  // tree may replace existing leaves or trunk blocks, but nothing else.
+  if pieces.iter().any(|(piece_pos, _)| {
+    !is_replaceable_tree_block(world.get(*piece_pos)) || any_wood_adjacent(world, *piece_pos)
+  }) {
+    return Err(UndoError);
+  }
+  for (piece_pos, state) in pieces {
+    world.set(piece_pos, state);
+  }
+
+  if place_leaves {
+    let leaves = block![leaves2[variant = "acacia", check_decay = false]];
+    build_branch_a_crown(world, a_end, leaves);
+    if let Some(end_point) = b_end_point {
+      build_branch_b_crown(world, end_point, leaves);
+    }
+  }
+
+  Ok(())
 }
 
 fn build_branch_a_crown(world: &mut PartialWorld, end_point: Pos, leaves: BlockState) {
@@ -287,12 +281,7 @@ fn build_branch_a_crown(world: &mut PartialWorld, end_point: Pos, leaves: BlockS
       place_leaf_if_air(world, end_point + Pos::new(x, 1, z), leaves);
     }
   }
-  for edge in [
-    Pos::new(-2, 1, 0),
-    Pos::new(2, 1, 0),
-    Pos::new(0, 1, -2),
-    Pos::new(0, 1, 2),
-  ] {
+  for edge in [Pos::new(-2, 1, 0), Pos::new(2, 1, 0), Pos::new(0, 1, -2), Pos::new(0, 1, 2)] {
     place_leaf_if_air(world, end_point + edge, leaves);
   }
 }

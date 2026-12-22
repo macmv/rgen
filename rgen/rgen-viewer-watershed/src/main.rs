@@ -15,9 +15,9 @@ mod color;
 mod queue;
 mod region;
 mod render;
+mod vectors;
 mod view;
 mod world;
-mod vectors;
 
 use world::World;
 
@@ -54,7 +54,8 @@ enum RenderMode {
   Climate,
 }
 
-// Lower bound, stroke color, and legend label. Width grows by one pixel per band.
+// Lower bound, stroke color, and legend label. Width grows by one pixel per
+// band.
 const RUNOFF_BANDS: &[(u64, u32, &str)] = &[
   (1, 0x497975, "1–3"),
   (4, 0x58aaae, "4–15"),
@@ -121,8 +122,12 @@ pub fn main() -> Result<(), String> {
 
   let mut show_points = false;
   let point_colors = [
-    Color::RGB(70, 211, 255), Color::RGB(81, 241, 155), Color::RGB(244, 223, 70),
-    Color::RGB(255, 155, 49), Color::RGB(242, 78, 49), Color::RGB(155, 36, 112),
+    Color::RGB(70, 211, 255),
+    Color::RGB(81, 241, 155),
+    Color::RGB(244, 223, 70),
+    Color::RGB(255, 155, 49),
+    Color::RGB(242, 78, 49),
+    Color::RGB(155, 36, 112),
   ];
   let mut sample_points = point_colors.map(|_| Vec::new());
   let mut point_view = None;
@@ -172,7 +177,9 @@ pub fn main() -> Result<(), String> {
           world_view.set_mode(RenderMode::Runoff);
           redraw = true;
         }
-        Event::KeyDown { keycode: Some(Keycode::F), repeat: false, .. } if world_view.mode.lock().is_channels() => {
+        Event::KeyDown { keycode: Some(Keycode::F), repeat: false, .. }
+          if world_view.mode.lock().is_channels() =>
+        {
           threshold_index = (threshold_index + 1) % thresholds.len();
         }
         Event::KeyDown { keycode: Some(Keycode::Num5), .. } => {
@@ -203,11 +210,21 @@ pub fn main() -> Result<(), String> {
           settings.vectors = !settings.vectors;
           println!("Drainage vectors: {}", if settings.vectors { "on" } else { "off" });
         }
-        Event::KeyDown { keycode: Some(Keycode::P), repeat: false, .. } => show_points = !show_points,
-        Event::KeyDown { keycode: Some(Keycode::K | Keycode::I), repeat: false, .. } => settings.show_key = !settings.show_key,
+        Event::KeyDown { keycode: Some(Keycode::P), repeat: false, .. } => {
+          show_points = !show_points
+        }
+        Event::KeyDown { keycode: Some(Keycode::K | Keycode::I), repeat: false, .. } => {
+          settings.show_key = !settings.show_key
+        }
 
-        Event::KeyDown { keycode: Some(Keycode::W), repeat: false, .. } if world_view.mode.lock().is_channels() => {
-          channel_mode = if channel_mode == RenderMode::Channels { RenderMode::WatershedChannels } else { RenderMode::Channels };
+        Event::KeyDown { keycode: Some(Keycode::W), repeat: false, .. }
+          if world_view.mode.lock().is_channels() =>
+        {
+          channel_mode = if channel_mode == RenderMode::Channels {
+            RenderMode::WatershedChannels
+          } else {
+            RenderMode::Channels
+          };
           world_view.set_mode(channel_mode);
           redraw = true;
         }
@@ -337,54 +354,79 @@ pub fn main() -> Result<(), String> {
         }
       }
 
-      if matches!(*world_view.mode.lock(), RenderMode::Channels | RenderMode::WatershedChannels | RenderMode::Runoff) {
+      if matches!(
+        *world_view.mode.lock(),
+        RenderMode::Channels | RenderMode::WatershedChannels | RenderMode::Runoff
+      ) {
         let step = rgen_biome::ELEVATION_SPACING;
         let span = 8 * step;
-        let left = (view_coords.0.floor() as i32 - 2*step).div_euclid(span);
-        let top = (view_coords.1.floor() as i32 - 2*step).div_euclid(span);
-        let right = ((view_coords.0 + screen_width as f64 / zoom) as i32 + 2*step).div_euclid(span);
-        let bottom = ((view_coords.1 + screen_height as f64 / zoom) as i32 + 2*step).div_euclid(span);
+        let left = (view_coords.0.floor() as i32 - 2 * step).div_euclid(span);
+        let top = (view_coords.1.floor() as i32 - 2 * step).div_euclid(span);
+        let right =
+          ((view_coords.0 + screen_width as f64 / zoom) as i32 + 2 * step).div_euclid(span);
+        let bottom =
+          ((view_coords.1 + screen_height as f64 / zoom) as i32 + 2 * step).div_euclid(span);
         let curved = world_view.mode.lock().is_channels();
         let minimum = if curved { thresholds[threshold_index] } else { 1 };
-        runoff_tiles.retain(|&(x,z,_),_| (left..=right).contains(&x) && (top..=bottom).contains(&z));
-        let project = |x:i32,z:i32| Point::new(((x as f64-view_coords.0)*zoom).round() as i32,
-          ((z as f64-view_coords.1)*zoom).round() as i32);
+        runoff_tiles
+          .retain(|&(x, z, _), _| (left..=right).contains(&x) && (top..=bottom).contains(&z));
+        let project = |x: i32, z: i32| {
+          Point::new(
+            ((x as f64 - view_coords.0) * zoom).round() as i32,
+            ((z as f64 - view_coords.1) * zoom).round() as i32,
+          )
+        };
         for tz in top..=bottom {
           for tx in left..=right {
-            let edges = runoff_tiles.entry((tx,tz,curved)).or_insert_with(|| {
+            let edges = runoff_tiles.entry((tx, tz, curved)).or_insert_with(|| {
               let mut edges = Vec::new();
               for gz in 0..8 {
                 for gx in 0..8 {
-                  let x = tx*span+gx*step;
-                  let z = tz*span+gz*step;
-                  let node = Pos::new(x,0,z);
-                  if !world.generator.is_continent_land(node) { continue; }
-                  let (dx,dz) = world.generator.drainage(node).direction;
-                  if (dx,dz) == (0,0) { continue; }
+                  let x = tx * span + gx * step;
+                  let z = tz * span + gz * step;
+                  let node = Pos::new(x, 0, z);
+                  if !world.generator.is_continent_land(node) {
+                    continue;
+                  }
+                  let (dx, dz) = world.generator.drainage(node).direction;
+                  if (dx, dz) == (0, 0) {
+                    continue;
+                  }
                   let count = world.generator.runoff(node);
                   if curved {
-                    for pair in world.generator.channel_path(node,(dx,dz)).windows(2) {
-                      edges.push((pair[0].0,pair[0].1,pair[1].0,pair[1].1,count));
+                    for pair in world.generator.channel_path(node, (dx, dz)).windows(2) {
+                      edges.push((pair[0].0, pair[0].1, pair[1].0, pair[1].1, count));
                     }
                   } else {
-                    edges.push((x,z,x+i32::from(dx)*step,z+i32::from(dz)*step,count));
+                    edges.push((x, z, x + i32::from(dx) * step, z + i32::from(dz) * step, count));
                   }
                 }
               }
               edges
             });
-            for &(x,z,ex,ez,count) in edges.iter() {
-              if count < minimum { continue; }
-              let band = RUNOFF_BANDS.partition_point(|&(min, _, _)| min <= count).saturating_sub(1);
+            for &(x, z, ex, ez, count) in edges.iter() {
+              if count < minimum {
+                continue;
+              }
+              let band =
+                RUNOFF_BANDS.partition_point(|&(min, _, _)| min <= count).saturating_sub(1);
               let color = RUNOFF_BANDS[band].1;
               let width = band as i32 + 1;
-              let a = project(x,z);
-              let b = project(ex,ez);
-              render.canvas.set_draw_color(Color::RGB((color>>16) as u8,(color>>8) as u8,color as u8));
+              let a = project(x, z);
+              let b = project(ex, ez);
+              render.canvas.set_draw_color(Color::RGB(
+                (color >> 16) as u8,
+                (color >> 8) as u8,
+                color as u8,
+              ));
               for i in 0..width {
-                let shift = i-width/2;
-                let offset = if (ex-x).abs()>=(ez-z).abs() {Point::new(0,shift)} else {Point::new(shift,0)};
-                render.canvas.draw_line(a+offset,b+offset)?;
+                let shift = i - width / 2;
+                let offset = if (ex - x).abs() >= (ez - z).abs() {
+                  Point::new(0, shift)
+                } else {
+                  Point::new(shift, 0)
+                };
+                render.canvas.draw_line(a + offset, b + offset)?;
               }
             }
           }
@@ -398,14 +440,17 @@ pub fn main() -> Result<(), String> {
         let spacing = f64::from(rgen_biome::ELEVATION_SPACING);
         let viewport = (view_coords, zoom, screen_width, screen_height);
         if point_view != Some(viewport) {
-          for batch in &mut sample_points { batch.clear(); }
+          for batch in &mut sample_points {
+            batch.clear();
+          }
           let first_x = (view_coords.0 / spacing).ceil() as i32;
           let first_z = (view_coords.1 / spacing).ceil() as i32;
           let end_x = ((view_coords.0 + f64::from(screen_width) / zoom) / spacing).ceil() as i32;
           let end_z = ((view_coords.1 + f64::from(screen_height) / zoom) / spacing).ceil() as i32;
           for gz in first_z..end_z {
             for gx in first_x..end_x {
-              let pos = Pos::new(gx * rgen_biome::ELEVATION_SPACING, 0, gz * rgen_biome::ELEVATION_SPACING);
+              let pos =
+                Pos::new(gx * rgen_biome::ELEVATION_SPACING, 0, gz * rgen_biome::ELEVATION_SPACING);
               let height = world.generator.broad_elevation(pos);
               let band = [64.0, 80.0, 96.0, 112.0, 128.0].partition_point(|&edge| height >= edge);
               let x = ((f64::from(pos.x) - view_coords.0) * zoom).round() as i32;
@@ -423,17 +468,21 @@ pub fn main() -> Result<(), String> {
         }
       }
 
-      if matches!(*world_view.mode.lock(),RenderMode::Drainage | RenderMode::Runoff) {
+      if matches!(*world_view.mode.lock(), RenderMode::Drainage | RenderMode::Runoff) {
         let d = world.generator.drainage(hover_pos);
         let step = rgen_biome::ELEVATION_SPACING;
-        let x = (hover_pos.x + step/2).div_euclid(step)*step;
-        let z = (hover_pos.z + step/2).div_euclid(step)*step;
-        let screen = |x:i32,z:i32| Point::new(((x as f64-view_coords.0)*zoom) as i32,
-          ((z as f64-view_coords.1)*zoom) as i32);
-        let end = screen(x+step*i32::from(d.direction.0),z+step*i32::from(d.direction.1));
+        let x = (hover_pos.x + step / 2).div_euclid(step) * step;
+        let z = (hover_pos.z + step / 2).div_euclid(step) * step;
+        let screen = |x: i32, z: i32| {
+          Point::new(
+            ((x as f64 - view_coords.0) * zoom) as i32,
+            ((z as f64 - view_coords.1) * zoom) as i32,
+          )
+        };
+        let end = screen(x + step * i32::from(d.direction.0), z + step * i32::from(d.direction.1));
         render.canvas.set_draw_color(Color::WHITE);
-        render.canvas.draw_line(screen(x,z),end)?;
-        render.canvas.fill_rect(Rect::new(end.x-2,end.y-2,5,5))?;
+        render.canvas.draw_line(screen(x, z), end)?;
+        render.canvas.fill_rect(Rect::new(end.x - 2, end.y - 2, 5, 5))?;
       }
       let meter_height = world.height_at(hover_pos);
 
@@ -449,19 +498,40 @@ pub fn main() -> Result<(), String> {
         let surface = if world.generator.is_continent_land(hover_pos) { "Land" } else { "Ocean" };
         let elevation = world.generator.broad_elevation(hover_pos);
 
-
         f.render(0, 72, format!("Continent mask: {surface}"));
         f.render(0, 96, format!("Broad elevation: Y {:.1}", elevation));
         if world_view.mode.lock().is_channels() {
-          f.render(0,144,format!("5  Channel preview   F: minimum runoff {}+   W: watersheds {}", thresholds[threshold_index], if channel_mode == RenderMode::WatershedChannels { "on" } else { "off" }));
+          f.render(
+            0,
+            144,
+            format!(
+              "5  Channel preview   F: minimum runoff {}+   W: watersheds {}",
+              thresholds[threshold_index],
+              if channel_mode == RenderMode::WatershedChannels { "on" } else { "off" }
+            ),
+          );
         }
-        if matches!(*world_view.mode.lock(), RenderMode::Channels | RenderMode::WatershedChannels | RenderMode::Runoff) {
+        if matches!(
+          *world_view.mode.lock(),
+          RenderMode::Channels | RenderMode::WatershedChannels | RenderMode::Runoff
+        ) {
           let count = world.generator.runoff(hover_pos);
-          f.render(0,120,format!("Runoff: {count} units   Upstream area: {} blocks²",count*4096));
+          f.render(
+            0,
+            120,
+            format!("Runoff: {count} units   Upstream area: {} blocks²", count * 4096),
+          );
         }
         if *world_view.mode.lock() == RenderMode::Drainage {
           let d = world.generator.drainage(hover_pos);
-          f.render(0, 120, format!("Downstream step {:?}   Outlet {:?}   Spill Y {:.1}", d.direction, d.outlet, d.spill_y));
+          f.render(
+            0,
+            120,
+            format!(
+              "Downstream step {:?}   Outlet {:?}   Spill Y {:.1}",
+              d.direction, d.outlet, d.spill_y
+            ),
+          );
         }
       }
 
@@ -490,21 +560,54 @@ pub fn main() -> Result<(), String> {
                 .collect(),
             )?,
             RenderMode::Channels | RenderMode::WatershedChannels | RenderMode::Runoff => draw_key(
-              &mut render, font, screen_width, "Upstream cells (64×64 blocks)",
-              RUNOFF_BANDS.iter().map(|&(_, color, label)| (crate::color::Color::from_hex(color), label)).collect(),
+              &mut render,
+              font,
+              screen_width,
+              "Upstream cells (64×64 blocks)",
+              RUNOFF_BANDS
+                .iter()
+                .map(|&(_, color, label)| (crate::color::Color::from_hex(color), label))
+                .collect(),
             )?,
             other => {
               let (title, rows): (_, &[(u32, &str)]) = match other {
-                RenderMode::Biomes => ("B  Biomes", &[(0x70a65b,"Biome surface"),(0x009dc4,"Water")]),
-                RenderMode::LandWater => ("1  Continents", &[(0x70a65b,"Land"),(0x4263a8,"Ocean")]),
-                RenderMode::BroadElevation => ("2  Elevation (P: points)", &[(0x46d3ff,"Ocean"),(0x51f19b,"Y 64-79"),(0xf4df46,"Y 80-95"),(0xff9b31,"Y 96-111"),(0xf24e31,"Y 112-127"),(0x9b2470,"Y 128+")]),
-                RenderMode::Drainage => ("3  Drainage", &[(0x4263a8,"Ocean"),(0xbfa764,"Colors group outlets"),(0xffffff,"Dot: downstream")]),
+                RenderMode::Biomes => {
+                  ("B  Biomes", &[(0x70a65b, "Biome surface"), (0x009dc4, "Water")])
+                }
+                RenderMode::LandWater => {
+                  ("1  Continents", &[(0x70a65b, "Land"), (0x4263a8, "Ocean")])
+                }
+                RenderMode::BroadElevation => (
+                  "2  Elevation (P: points)",
+                  &[
+                    (0x46d3ff, "Ocean"),
+                    (0x51f19b, "Y 64-79"),
+                    (0xf4df46, "Y 80-95"),
+                    (0xff9b31, "Y 96-111"),
+                    (0xf24e31, "Y 112-127"),
+                    (0x9b2470, "Y 128+"),
+                  ],
+                ),
+                RenderMode::Drainage => (
+                  "3  Drainage",
+                  &[
+                    (0x4263a8, "Ocean"),
+                    (0xbfa764, "Colors group outlets"),
+                    (0xffffff, "Dot: downstream"),
+                  ],
+                ),
 
-                RenderMode::Height => ("6  Carved terrain", &[(0,"Low"),(0xffffff,"High")]),
-                RenderMode::Voronoi => ("9  Voronoi", &[(0xff00ff,"Colors identify cells")]),
+                RenderMode::Height => ("6  Carved terrain", &[(0, "Low"), (0xffffff, "High")]),
+                RenderMode::Voronoi => ("9  Voronoi", &[(0xff00ff, "Colors identify cells")]),
                 _ => unreachable!(),
               };
-              draw_key(&mut render,font,screen_width,title,rows.iter().map(|&(c,l)| (crate::color::Color::from_hex(c),l)).collect())?;
+              draw_key(
+                &mut render,
+                font,
+                screen_width,
+                title,
+                rows.iter().map(|&(c, l)| (crate::color::Color::from_hex(c), l)).collect(),
+              )?;
             }
           }
         }
@@ -560,8 +663,11 @@ pub fn main() -> Result<(), String> {
 
     if settings.vectors {
       if let Some(font) = &font {
-        FontRender { font, render: &mut render }.render(8, screen_height as i32 - 30,
-          "V: vectors | cyan: river | orange: valley | arrows: downstream");
+        FontRender { font, render: &mut render }.render(
+          8,
+          screen_height as i32 - 30,
+          "V: vectors | cyan: river | orange: valley | arrows: downstream",
+        );
       }
     }
     render.present();
@@ -579,7 +685,7 @@ pub fn main() -> Result<(), String> {
 
 struct Settings {
   chunk_borders: bool,
-  vectors: bool,
+  vectors:       bool,
   show_key:      bool,
 }
 

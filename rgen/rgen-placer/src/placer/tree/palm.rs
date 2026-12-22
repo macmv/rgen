@@ -3,7 +3,8 @@ use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
 
-// Each frond faces positive Z before rotation. Spaces and start markers are empty.
+// Each frond faces positive Z before rotation. Spaces and start markers are
+// empty.
 const FRONDS: &[&[&str]] = &[
   &[" 2 1", "22*110", " 2 10000", "    0 0"],
   &["   s", "  s s", "   2", "   22", "  22", "  1*2", " 11", "0&1", " 00", "00"],
@@ -69,14 +70,14 @@ pub struct PalmTree {
   pub trunk:         BlockState,
   pub leaves:        BlockState,
   pub avg_per_chunk: f64,
-  pub extra_vines: bool,
+  pub extra_vines:   bool,
 }
 
 impl Default for PalmTree {
   fn default() -> Self {
     PalmTree {
       avg_per_chunk: 2.0,
-      extra_vines: false,
+      extra_vines:   false,
       place_above:   block![sand].into(),
       trunk:         block![rgen:log[variant = "palm", axis = "y"]],
       leaves:        block![rgen:leaves[variant = "palm", check_decay = false, decayable = false]],
@@ -164,7 +165,13 @@ impl Placer for PalmTree {
             _ => continue,
           };
           for &y in layers {
-            crown.push(rotate_leaf(crown_base, col as i32 - center_x, y, row as i32 - center_z, rotation));
+            crown.push(rotate_leaf(
+              crown_base,
+              col as i32 - center_x,
+              y,
+              row as i32 - center_z,
+              rotation,
+            ));
           }
         }
       }
@@ -177,7 +184,11 @@ impl Placer for PalmTree {
         for (col, cell) in cells.bytes().enumerate() {
           if matches!(cell, b'P' | b'C' | b'O' | b'G' | b'R') {
             crown.push(rotate_leaf(
-              crown_base, col as i32 - center_x, layer as i32 + 2, row as i32 - center_z, upper_rotation,
+              crown_base,
+              col as i32 - center_x,
+              layer as i32 + 2,
+              row as i32 - center_z,
+              upper_rotation,
             ));
           }
         }
@@ -197,12 +208,15 @@ impl Placer for PalmTree {
     if self.extra_vines {
       super::basic::hang_jungle_vines(world, rng, &crown, self.leaves);
       for (offset, attachment) in [
-        (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
-        (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+        (Pos::new(1, 0, 0), "west"),
+        (Pos::new(-1, 0, 0), "east"),
+        (Pos::new(0, 0, 1), "north"),
+        (Pos::new(0, 0, -1), "south"),
       ] {
         let start = origin.y + rng.range(1..=3);
         let end = start + rng.range(3..=7);
-        let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+        let mut vine =
+          block![vine[east = false, west = false, north = false, south = false, up = false]];
         vine.set_prop(attachment, true);
         for &support in &trunk {
           let target = support + offset;

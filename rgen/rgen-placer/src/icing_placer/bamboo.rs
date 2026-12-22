@@ -2,12 +2,14 @@ use std::ops::RangeInclusive;
 
 use rgen_base::{BlockFilter, BlockState, ChunkPos, ChunkRelPos};
 
-use crate::{BiomeCachedChunk, ChunkPlacer, IcingPlacer, Random, Rng, chunk_placer::util::for_each_clump_point};
+use crate::{
+  BiomeCachedChunk, ChunkPlacer, IcingPlacer, Random, Rng, chunk_placer::util::for_each_clump_point,
+};
 
 /// A single bamboo stalk.
 pub struct Bamboo {
-  pub stalk:     BlockState,
-  pub pint_size: bool,
+  pub stalk:      BlockState,
+  pub pint_size:  bool,
   pub shorten_by: i32,
 }
 
@@ -48,7 +50,8 @@ impl Default for BambooClump {
 impl Bamboo {
   /// Grows a stalk from `pos`, which must be the (air) block above the ground.
   fn grow(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, pos: ChunkRelPos) {
-    let height = (if self.pint_size { rng.range(8..=14) } else { rng.range(15..=20) }) - self.shorten_by;
+    let height =
+      (if self.pint_size { rng.range(8..=14) } else { rng.range(15..=20) }) - self.shorten_by;
 
     if pos.y() + height + 2 >= 255 || pos.y() <= 1 {
       return;

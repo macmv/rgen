@@ -10,18 +10,22 @@ pub struct TerraceJungleTree {
   cocoa:       BlockState,
 
   avg_per_chunk: f64,
-  epiphytes: Vec<(BlockState, i32)>,
+  epiphytes:     Vec<(BlockState, i32)>,
 }
 
 impl TerraceJungleTree {
-  pub fn new(place_above: BlockFilter, avg_per_chunk: f64, epiphytes: Vec<(BlockState, i32)>) -> Self {
+  pub fn new(
+    place_above: BlockFilter,
+    avg_per_chunk: f64,
+    epiphytes: Vec<(BlockState, i32)>,
+  ) -> Self {
     Self {
       avg_per_chunk,
       epiphytes,
       place_above,
-      trunk:         block![log[3]],
-      leaves:        block![leaves[variant = "jungle", check_decay = false, decayable = false]],
-      cocoa:         block![cocoa[0]],
+      trunk: block![log[3]],
+      leaves: block![leaves[variant = "jungle", check_decay = false, decayable = false]],
+      cocoa: block![cocoa[0]],
     }
   }
 }
@@ -97,8 +101,12 @@ impl Placer for TerraceJungleTree {
 
 impl TerraceJungleTree {
   fn plan_trunk(
-    rng: &mut Rng, base: Pos, height: i32, logs: &mut Vec<Pos>,
-    terraces: &mut Vec<Pos>, tops: &mut Vec<Pos>,
+    rng: &mut Rng,
+    base: Pos,
+    height: i32,
+    logs: &mut Vec<Pos>,
+    terraces: &mut Vec<Pos>,
+    tops: &mut Vec<Pos>,
   ) {
     let sway_x = rng.range(-0.8..=0.8);
     let sway_z = rng.range(-0.8..=0.8);

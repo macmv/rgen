@@ -16,18 +16,22 @@ pub struct Clumps {
 
 /// Clusters of plants that occupy two blocks.
 pub struct DoubleClumps {
-  pub place_above: BlockFilter,
-  pub lower: BlockState,
-  pub upper: BlockState,
-  pub radius: RangeInclusive<u8>,
-  pub attempts: u32,
+  pub place_above:   BlockFilter,
+  pub lower:         BlockState,
+  pub upper:         BlockState,
+  pub radius:        RangeInclusive<u8>,
+  pub attempts:      u32,
   pub avg_per_chunk: f64,
 }
 
 impl IcingPlacer for DoubleClumps {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
     for_each_clump_point(
-      rng.next(), chunk_pos, self.avg_per_chunk, &self.radius, self.attempts,
+      rng.next(),
+      chunk_pos,
+      self.avg_per_chunk,
+      &self.radius,
+      self.attempts,
       |column, _| {
         for i in 0..chunk.chunk.surfaces(column).len() {
           let y = i32::from(chunk.chunk.surfaces(column)[i]);
@@ -77,7 +81,9 @@ impl GrassClumps {
 }
 
 fn for_each_plant_surface(
-  chunk: &mut BiomeCachedChunk, column: ChunkRelPos, filter: &BlockFilter,
+  chunk: &mut BiomeCachedChunk,
+  column: ChunkRelPos,
+  filter: &BlockFilter,
   mut place: impl FnMut(&mut BiomeCachedChunk, ChunkRelPos),
 ) {
   for i in 0..chunk.chunk.surfaces(column).len() {
@@ -120,8 +126,14 @@ impl Clumps {
 
   pub fn with_random_metadata(self) -> impl IcingPlacer { RandomMetadataClumps(self) }
 
-  fn place_with(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
-                near_water: bool, state: impl Fn(u64) -> BlockState) {
+  fn place_with(
+    &self,
+    chunk: &mut BiomeCachedChunk,
+    rng: &mut Rng,
+    chunk_pos: ChunkPos,
+    near_water: bool,
+    state: impl Fn(u64) -> BlockState,
+  ) {
     for_each_clump_point(
       rng.next(),
       chunk_pos,
@@ -155,7 +167,7 @@ impl IcingPlacer for ShorelineClumps {
 }
 
 pub struct MixedGrassClumps {
-  pub grass: GrassClumps,
+  pub grass:  GrassClumps,
   pub flower: BlockState,
 }
 
@@ -183,7 +195,10 @@ impl IcingPlacer for GrassClumps {
 
 impl GrassClumps {
   fn place_with_flower(
-    &self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos,
+    &self,
+    chunk: &mut BiomeCachedChunk,
+    rng: &mut Rng,
+    chunk_pos: ChunkPos,
     flower: Option<BlockState>,
   ) {
     for_each_clump_point(
@@ -270,7 +285,10 @@ impl IcingPlacer for ShortDriedGrassClumps {
 impl DriedGrassClumps {
   pub fn short_only(self, colors: &[DriedGrassColor]) -> impl IcingPlacer + use<> {
     assert!(!colors.is_empty());
-    ShortDriedGrassClumps { clumps: self, colors: colors.iter().map(|&color| color as usize).collect() }
+    ShortDriedGrassClumps {
+      clumps: self,
+      colors: colors.iter().map(|&color| color as usize).collect(),
+    }
   }
 
   /// Keep height and shape variation, but use only brown and yellow plants.
@@ -279,7 +297,14 @@ impl DriedGrassClumps {
   /// Use only short brown and yellow plants.
   pub fn brown_yellow_short_only(self) -> impl IcingPlacer { BrownYellowShortGrassClumps(self) }
 
-  fn place_colors(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos, colors: &[usize], allow_tall: bool) {
+  fn place_colors(
+    &self,
+    chunk: &mut BiomeCachedChunk,
+    rng: &mut Rng,
+    chunk_pos: ChunkPos,
+    colors: &[usize],
+    allow_tall: bool,
+  ) {
     let short = [
       [
         block![rgen:dried_grass[variant = "brown_1"]],

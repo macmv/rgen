@@ -1,8 +1,8 @@
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
 use super::wood_clearance::{any_wood_adjacent, is_wood_log};
+use crate::{Placer, Random, Result, Rng};
 
 /// Places a mossy tree stump and a fallen log, optionally with mushrooms.
 pub struct LogAndStump {
@@ -136,8 +136,7 @@ impl LogAndStump {
       let mut path_clear = world.get(pos + Pos::new(dx, 0, dz)) == block![air];
       for i in 2..=length {
         let path_pos = pos + Pos::new(i * dx, 0, i * dz);
-        if world.get(path_pos) != block![air]
-          || any_wood_adjacent(world, path_pos) {
+        if world.get(path_pos) != block![air] || any_wood_adjacent(world, path_pos) {
           path_clear = false;
           break;
         }
@@ -173,9 +172,9 @@ impl LogAndStump {
 }
 
 pub struct FallenLog {
-  pub log: BlockState,
-  pub covered: Option<BlockState>,
-  pub ground: BlockFilter,
+  pub log:           BlockState,
+  pub covered:       Option<BlockState>,
+  pub ground:        BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -193,8 +192,7 @@ impl Placer for FallenLog {
     let length = rng.range(3..=5);
     let positions = (0..length).map(|i| pos + Pos::new(dx * i, 0, dz * i));
     if !positions.clone().all(|at| {
-      world.get(at) == block![air]
-        && self.ground.contains(world.get(at + Pos::new(0, -1, 0)))
+      world.get(at) == block![air] && self.ground.contains(world.get(at + Pos::new(0, -1, 0)))
     }) {
       return Err(UndoError);
     }
@@ -236,7 +234,7 @@ impl Placer for FallenLog {
 }
 
 pub struct DeadSnag {
-  pub ground: BlockFilter,
+  pub ground:        BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -270,12 +268,12 @@ pub enum DriftwoodSpecies {
 }
 
 pub struct BetterDriftwood {
-  pub species: DriftwoodSpecies,
+  pub species:         DriftwoodSpecies,
   pub allow_polypores: bool,
-  pub allow_cover: bool,
-  pub allow_stump: bool,
-  pub ground: BlockFilter,
-  pub avg_per_chunk: f64,
+  pub allow_cover:     bool,
+  pub allow_stump:     bool,
+  pub ground:          BlockFilter,
+  pub avg_per_chunk:   f64,
 }
 
 impl Placer for BetterDriftwood {
@@ -288,11 +286,19 @@ impl Placer for BetterDriftwood {
     }
 
     let (lengths, mut log, mut covered) = match self.species {
-      DriftwoodSpecies::Fir => (7..=9, block![rgen:log[variant = "fir"]], block![rgen:covered_fir_log]),
-      DriftwoodSpecies::Spruce => (5..=7, block![log[variant = "spruce"]], block![rgen:covered_spruce_log]),
+      DriftwoodSpecies::Fir => {
+        (7..=9, block![rgen:log[variant = "fir"]], block![rgen:covered_fir_log])
+      }
+      DriftwoodSpecies::Spruce => {
+        (5..=7, block![log[variant = "spruce"]], block![rgen:covered_spruce_log])
+      }
       DriftwoodSpecies::Oak => (4..=5, block![log[variant = "oak"]], block![rgen:covered_oak_log]),
-      DriftwoodSpecies::Jungle => (4..=7, block![log[variant = "jungle"]], block![rgen:covered_jungle_log]),
-      DriftwoodSpecies::Palm => (4..=7, block![rgen:log[variant = "palm"]], block![rgen:covered_palm_log]),
+      DriftwoodSpecies::Jungle => {
+        (4..=7, block![log[variant = "jungle"]], block![rgen:covered_jungle_log])
+      }
+      DriftwoodSpecies::Palm => {
+        (4..=7, block![rgen:log[variant = "palm"]], block![rgen:covered_palm_log])
+      }
     };
     let mut directions = [(1, 0), (0, 1), (0, -1), (-1, 0)];
     rng.shuffle(&mut directions);
@@ -307,9 +313,10 @@ impl Placer for BetterDriftwood {
 
     for (dx, dz) in directions.into_iter().take(2) {
       let at = |i| pos + Pos::new(dx * i, 0, dz * i);
-      let endpoints: Vec<_> = lengths.clone().filter(|&length| {
-        self.ground.contains(world.get(at(length - 1) + Pos::new(0, -1, 0)))
-      }).collect();
+      let endpoints: Vec<_> = lengths
+        .clone()
+        .filter(|&length| self.ground.contains(world.get(at(length - 1) + Pos::new(0, -1, 0))))
+        .collect();
       if endpoints.is_empty() {
         continue;
       }
@@ -342,11 +349,15 @@ impl Placer for BetterDriftwood {
         world.set(at(i), if cover.contains(&i) { covered } else { log });
       }
       if self.allow_polypores {
-        let sides = if dx == 0 { [(-1, 0, "west"), (1, 0, "east")] }
-          else { [(0, -1, "north"), (0, 1, "south")] };
-        let mut spots: Vec<_> = (0..length).flat_map(|i| {
-          sides.map(|(sx, sz, facing)| (at(i) + Pos::new(sx, 0, sz), facing))
-        }).filter(|&(point, _)| world.get(point) == block![air]).collect();
+        let sides = if dx == 0 {
+          [(-1, 0, "west"), (1, 0, "east")]
+        } else {
+          [(0, -1, "north"), (0, 1, "south")]
+        };
+        let mut spots: Vec<_> = (0..length)
+          .flat_map(|i| sides.map(|(sx, sz, facing)| (at(i) + Pos::new(sx, 0, sz), facing)))
+          .filter(|&(point, _)| world.get(point) == block![air])
+          .collect();
         rng.shuffle(&mut spots);
         for (point, facing) in spots.into_iter().take((length / 3) as usize) {
           let mut polypore = block![rgen:polypore[type = "one"]];

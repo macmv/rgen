@@ -1,8 +1,7 @@
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
 pub struct BasicDryBush {
   pub place_above:   BlockFilter,
@@ -21,7 +20,13 @@ impl Default for BasicDryBush {
       avg_per_chunk: 1.0,
       place_above:   block![grass].into(),
       ground:        [block![grass], block![dirt]].into(),
-      plants:        [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
+      plants:        [
+        block![tallgrass],
+        block![double_plant],
+        block![red_flower],
+        block![yellow_flower],
+      ]
+      .into(),
       trunk:         block![log[variant = "birch"]],
       leaves:        block![rgen:leaves3],
     }
@@ -88,7 +93,7 @@ impl Placer for BasicDryBush {
 
 /// A short jungle bush with a broad base and three leaf layers.
 pub struct SquatJungleBush {
-  pub place_above: BlockFilter,
+  pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -97,7 +102,8 @@ impl Placer for SquatJungleBush {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
-    if pos.y <= 1 || pos.y + 2 > 255
+    if pos.y <= 1
+      || pos.y + 2 > 255
       || !self.place_above.contains(world.get(pos + Pos::new(0, -1, 0)))
       || world.get(pos) != block![air]
       || (1..=2).any(|y| world.get(pos + Pos::new(0, y, 0)) != block![air])

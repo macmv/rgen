@@ -1,5 +1,5 @@
-use std::{cell::RefCell, num::NonZero};
 use lru::LruCache;
+use std::{cell::RefCell, num::NonZero};
 
 thread_local! {
   // Reused by stone, surface, biome and hilliness queries on the same columns.
@@ -15,7 +15,7 @@ use rgen_spline::{Cosine, Spline, SplineStorage};
 /// out of `WorldBiomes` so that tools can sample terrain without building the
 /// whole generator.
 pub struct TerrainNoise {
-  pub(crate) seed: u64,
+  pub(crate) seed:     u64,
   /// Defines how far inland or how far into the sea any given block is.
   ///
   /// In order:
@@ -57,11 +57,11 @@ pub struct TerrainNoise {
   delta_rarity_map: OctavedNoise<OpenSimplexNoise, 2>,
 
   /// Breaks selected delta flats into raised islands and shallow channels.
-  delta_islands_map: OctavedNoise<OpenSimplexNoise, 4>,
+  delta_islands_map:  OctavedNoise<OpenSimplexNoise, 4>,
   /// Adds small-scale height variation to the floor of the main river channel.
-  river_bed_map: OctavedNoise<OpenSimplexNoise, 2>,
-  river_style_map: OctavedNoise<OpenSimplexNoise, 2>,
-  river_bank_map: OctavedNoise<OpenSimplexNoise, 3>,
+  river_bed_map:      OctavedNoise<OpenSimplexNoise, 2>,
+  river_style_map:    OctavedNoise<OpenSimplexNoise, 2>,
+  river_bank_map:     OctavedNoise<OpenSimplexNoise, 3>,
   /// Selects longer river stretches where the channel walls become rounded.
   river_rounding_map: OctavedNoise<OpenSimplexNoise, 2>,
 }
@@ -72,21 +72,25 @@ impl TerrainNoise {
       seed,
       continentalness_map: OctavedNoise::new(seed, 1.0 / 1024.0),
       highlands_map: OctavedNoise::new(seed.wrapping_add(0xD317_A007), 1.0 / 1536.0),
-      peaks_valleys_map:   OctavedNoise::new(seed, 1.0 / 256.0),
-      erosion_map:         OctavedNoise::new(seed, 1.0 / 2048.0),
-      delta_rarity_map:    OctavedNoise::new(seed.wrapping_add(0xD317_A001), 1.0 / 512.0),
+      peaks_valleys_map: OctavedNoise::new(seed, 1.0 / 256.0),
+      erosion_map: OctavedNoise::new(seed, 1.0 / 2048.0),
+      delta_rarity_map: OctavedNoise::new(seed.wrapping_add(0xD317_A001), 1.0 / 512.0),
       // Longer wavelengths create broader, smoother delta islands.
-      delta_islands_map:   OctavedNoise::new(seed.wrapping_add(0xD317_A002), 1.0 / 5.0),
-      river_bed_map:       OctavedNoise::new(seed.wrapping_add(0xD317_A003), 1.0 / 16.0),
+      delta_islands_map: OctavedNoise::new(seed.wrapping_add(0xD317_A002), 1.0 / 5.0),
+      river_bed_map: OctavedNoise::new(seed.wrapping_add(0xD317_A003), 1.0 / 16.0),
       river_style_map: OctavedNoise::new(seed.wrapping_add(0xD317_A008), 1.0 / 256.0),
       river_bank_map: OctavedNoise::new(seed.wrapping_add(0xD317_A009), 1.0 / 32.0),
-      river_rounding_map:  OctavedNoise::new(seed.wrapping_add(0xD317_A004), 1.0 / 64.0),
+      river_rounding_map: OctavedNoise::new(seed.wrapping_add(0xD317_A004), 1.0 / 64.0),
     }
   }
 
-  pub(crate) fn river_texture(&self, x:f64, z:f64) -> (f64,f64,f64,f64) {
-    (self.river_style_map.generate(x,z), self.river_rounding_map.generate(x,z),
-      self.river_bed_map.generate(x,z), self.river_bank_map.generate(x,z))
+  pub(crate) fn river_texture(&self, x: f64, z: f64) -> (f64, f64, f64, f64) {
+    (
+      self.river_style_map.generate(x, z),
+      self.river_rounding_map.generate(x, z),
+      self.river_bed_map.generate(x, z),
+      self.river_bank_map.generate(x, z),
+    )
   }
 
   pub fn sample_continentalness(&self, x: f64, z: f64) -> f64 {
@@ -97,7 +101,9 @@ impl TerrainNoise {
     let detail = self.peaks_valleys_map.generate(x, z);
     let value = if crate::feature::WATERSHEDS {
       self.highlands_map.generate(x, z) * 0.8 + detail * 0.2
-    } else { detail };
+    } else {
+      detail
+    };
     (value * 0.5 + 0.5).clamp(0.0, 1.0)
   }
 
@@ -106,10 +112,10 @@ impl TerrainNoise {
   }
 
   pub(crate) fn sample_unrouted(&self, x: f64, z: f64) -> RawNoise {
-    self.sample_unrouted_with_continentalness(x,z,self.sample_continentalness(x,z))
+    self.sample_unrouted_with_continentalness(x, z, self.sample_continentalness(x, z))
   }
 
-  pub(crate) fn sample_unrouted_with_continentalness(&self,x:f64,z:f64,c:f64) -> RawNoise {
+  pub(crate) fn sample_unrouted_with_continentalness(&self, x: f64, z: f64, c: f64) -> RawNoise {
     RawNoise {
       continentalness: c,
       peaks_valleys:   self.sample_peaks_valleys(x, z),
@@ -118,21 +124,25 @@ impl TerrainNoise {
       delta_islands:   0.0,
       river_bed:       0.0,
       river_rounding:  0.0,
-      watershed: None,
+      watershed:       None,
     }
   }
 
   pub fn sample(&self, x: f64, z: f64) -> RawNoise {
-    if cfg!(feature = "inspector") { return self.sample_uncached(x,z); }
-    let key = (self.seed,x.to_bits(),z.to_bits());
-    if let Some(value) = COLUMN_NOISE.with(|c| c.borrow_mut().get(&key).copied()) { return value; }
+    if cfg!(feature = "inspector") {
+      return self.sample_uncached(x, z);
+    }
+    let key = (self.seed, x.to_bits(), z.to_bits());
+    if let Some(value) = COLUMN_NOISE.with(|c| c.borrow_mut().get(&key).copied()) {
+      return value;
+    }
     // Don't hold the cache borrow while building a drainage plan.
-    let value = self.sample_uncached(x,z);
-    COLUMN_NOISE.with(|c| c.borrow_mut().put(key,value));
+    let value = self.sample_uncached(x, z);
+    COLUMN_NOISE.with(|c| c.borrow_mut().put(key, value));
     value
   }
 
-  fn sample_uncached(&self, x:f64,z:f64) -> RawNoise {
+  fn sample_uncached(&self, x: f64, z: f64) -> RawNoise {
     let mut noise = self.sample_unrouted(x, z);
     if crate::feature::WATERSHEDS {
       noise.watershed = Some(self.watershed_sample(x, z));
@@ -166,7 +176,7 @@ pub struct RawNoise {
   pub river_bed:       f64,
   /// Long-wave variation that selects rounded river sections.
   pub river_rounding:  f64,
-  pub watershed: Option<crate::watershed::RiverSample>,
+  pub watershed:       Option<crate::watershed::RiverSample>,
 }
 
 // Lower gate and wider coastal/valley bands make suitable river mouths more
@@ -181,8 +191,9 @@ const DELTA_TERRAIN_BLEND_START: f64 = 0.35;
 /// become deltas.
 pub fn is_delta_mouth_candidate(noise: RawNoise) -> bool {
   (0.22..0.54).contains(&noise.continentalness)
-    && noise.watershed.map_or((noise.peaks_valleys - 0.5).abs() < 0.22,
-      |r| r.valley_weight() == 0.0 && r.mouth_factor > 0.35 && r.distance < 100.0)
+    && noise.watershed.map_or((noise.peaks_valleys - 0.5).abs() < 0.22, |r| {
+      r.valley_weight() == 0.0 && r.mouth_factor > 0.35 && r.distance < 100.0
+    })
     && noise.erosion >= 0.45
 }
 
@@ -201,15 +212,17 @@ pub fn delta_strength(noise: RawNoise) -> f64 {
   }
 
   if let Some(r) = noise.watershed {
-    if r.valley_weight() > 0.0 || r.mouth_factor <= 0.35 { return 0.0; }
+    if r.valley_weight() > 0.0 || r.mouth_factor <= 0.35 {
+      return 0.0;
+    }
     let base = natural_height(noise);
     // Only the shallow mouth shelf, never high inland banks or deep ocean.
-    let shelf = smoothstep(55.0,60.0,base)*(1.0-smoothstep(65.0,69.0,base));
-    let mouth = smoothstep(0.35,0.8,r.mouth_factor);
-    let footprint = 1.0-smoothstep(r.half_width+12.0,
-      (r.half_width+55.0).min(100.0),r.distance);
-    let rarity = smoothstep(DELTA_RARITY_THRESHOLD,0.65,noise.delta_rarity);
-    return shelf*mouth*footprint*rarity;
+    let shelf = smoothstep(55.0, 60.0, base) * (1.0 - smoothstep(65.0, 69.0, base));
+    let mouth = smoothstep(0.35, 0.8, r.mouth_factor);
+    let footprint =
+      1.0 - smoothstep(r.half_width + 12.0, (r.half_width + 55.0).min(100.0), r.distance);
+    let rarity = smoothstep(DELTA_RARITY_THRESHOLD, 0.65, noise.delta_rarity);
+    return shelf * mouth * footprint * rarity;
   }
   let coastal_band = band_strength(noise.continentalness, 0.22, 0.54, 0.05);
   let valley = noise.watershed.map_or_else(
@@ -222,14 +235,14 @@ pub fn delta_strength(noise: RawNoise) -> f64 {
   coastal_band * valley * flatness * rarity
 }
 
-pub fn is_delta(noise: RawNoise) -> bool {
-  delta_strength(noise) >= DELTA_GEOGRAPHY_THRESHOLD
-}
+pub fn is_delta(noise: RawNoise) -> bool { delta_strength(noise) >= DELTA_GEOGRAPHY_THRESHOLD }
 
 /// Continuous river-channel and bank mask shared by terrain and geography.
 /// The inner half is the water channel; the outer half forms dry banks.
 pub fn river_strength(noise: RawNoise) -> f64 {
-  if let Some(river) = noise.watershed { return river.bank_weight(); }
+  if let Some(river) = noise.watershed {
+    return river.bank_weight();
+  }
   let distance = river_distance(noise);
   const CHANNEL_RADIUS: f64 = 0.0125;
   // Keep the dry River-classified bank roughly 7-8 blocks wide beyond the
@@ -256,9 +269,7 @@ fn river_distance(noise: RawNoise) -> f64 {
   let across = (noise.peaks_valleys - 0.5).abs();
   // Carry the full channel across the beach (0.32..0.37), tapering only
   // offshore where the natural seabed is already below the river floor.
-  let beyond_end = (0.26 - noise.continentalness)
-    .max(noise.continentalness - 0.60)
-    .max(0.0) * 2.0;
+  let beyond_end = (0.26 - noise.continentalness).max(noise.continentalness - 0.60).max(0.0) * 2.0;
   across.hypot(beyond_end)
 }
 
@@ -266,9 +277,13 @@ fn river_distance(noise: RawNoise) -> f64 {
 /// into the sea, but keeps Ocean geography instead of extending River offshore.
 pub fn is_river(noise: RawNoise) -> bool {
   if let Some(river) = noise.watershed {
-    if river.offshore || noise.continentalness < 0.32 { return false; }
-    let bank = (7.0+river.bank_detail*2.0).clamp(5.0,9.0);
-    if river.distance > river.half_width+bank { return false; }
+    if river.offshore || noise.continentalness < 0.32 {
+      return false;
+    }
+    let bank = (7.0 + river.bank_detail * 2.0).clamp(5.0, 9.0);
+    if river.distance > river.half_width + bank {
+      return false;
+    }
     let base = natural_height(noise);
     let mut center = river;
     center.distance = 0.0;
@@ -278,31 +293,41 @@ pub fn is_river(noise: RawNoise) -> bool {
   noise.continentalness >= 0.32 && river_distance(noise) <= RIVER_WATERLINE_RADIUS
 }
 
-fn natural_height(noise:RawNoise) -> f64 {
-  unrouted_height(&crate::CONTINENTALNESS,&crate::EROSION,
-    &crate::PEAKS_VALLEYS,&crate::HEIGHT_IMPACT,noise).height
+fn natural_height(noise: RawNoise) -> f64 {
+  unrouted_height(
+    &crate::CONTINENTALNESS,
+    &crate::EROSION,
+    &crate::PEAKS_VALLEYS,
+    &crate::HEIGHT_IMPACT,
+    noise,
+  )
+  .height
 }
 
-pub fn is_canyon(noise:RawNoise) -> bool {
+pub fn is_canyon(noise: RawNoise) -> bool {
   noise.watershed.is_some_and(|r| {
     let base = natural_height(noise);
     let mut center = r;
     center.distance = 0.0;
-    let drop = (base-center.channel_floor(base)).max(0.0);
-    let run = (r.bank_span-r.half_width).max(8.0);
-    r.inlandness >= 0.56 && drop >= 8.0 && drop/run >= 0.6
-      && r.carving_weight(base) > 0.05
+    let drop = (base - center.channel_floor(base)).max(0.0);
+    let run = (r.bank_span - r.half_width).max(8.0);
+    r.inlandness >= 0.56 && drop >= 8.0 && drop / run >= 0.6 && r.carving_weight(base) > 0.05
   })
 }
 
 /// Ocean/beach selection follows the natural shallow shelf, before river cuts.
 /// A beach can extend at most two blocks below sea level in watershed mode.
-pub fn watershed_coast(noise:RawNoise) -> Option<crate::GeographicType> {
-  if noise.watershed.is_none() { return None; }
+pub fn watershed_coast(noise: RawNoise) -> Option<crate::GeographicType> {
+  if noise.watershed.is_none() {
+    return None;
+  }
   let base = natural_height(noise);
   if noise.continentalness < 0.37 {
-    return Some(if base < 62.0 { crate::GeographicType::Ocean }
-      else { crate::GeographicType::Beach });
+    return Some(if base < 62.0 {
+      crate::GeographicType::Ocean
+    } else {
+      crate::GeographicType::Beach
+    });
   }
   None
 }
@@ -314,18 +339,18 @@ const RIVER_SLOPE_RADIUS: f64 = 0.16;
 #[derive(Debug, Clone, Copy)]
 pub struct HeightParts {
   /// Continentalness after its spline, in blocks.
-  pub c:      f64,
+  pub c:              f64,
   /// How much peaks and erosion apply, from `0.0` (ocean) to `1.0` (inland).
-  pub impact: f64,
+  pub impact:         f64,
   /// Peaks and valleys after its spline and the impact blend.
-  pub p:      f64,
+  pub p:              f64,
   /// Erosion after its spline and the impact blend.
-  pub e:      f64,
-  pub height: f64,
+  pub e:              f64,
+  pub height:         f64,
   /// Uncarved density envelope. Lowering a ceiling must not fill natural air.
   pub natural_height: f64,
   /// Intentional delta deposition only; river/canyon excavation never fills.
-  pub solid_weight: f64,
+  pub solid_weight:   f64,
 }
 
 /// Combines the splines and noise into a height. This is the one definition of
@@ -357,8 +382,11 @@ pub(crate) fn unrouted_height<S: SplineStorage + ?Sized>(
 }
 
 pub fn height_parts<S: SplineStorage + ?Sized>(
-  continentalness: &Spline<S>, erosion: &Spline<S>, peaks_valleys: &Spline<S>,
-  height_impact: &Spline<S>, noise: RawNoise,
+  continentalness: &Spline<S>,
+  erosion: &Spline<S>,
+  peaks_valleys: &Spline<S>,
+  height_impact: &Spline<S>,
+  noise: RawNoise,
 ) -> HeightParts {
   fn lerp(a: f64, b: f64, t: f64) -> f64 { a * (1.0 - t) + b * t }
   let mut parts = unrouted_height(continentalness, erosion, peaks_valleys, height_impact, noise);
@@ -372,7 +400,6 @@ pub fn height_parts<S: SplineStorage + ?Sized>(
       let floor = river.channel_floor(height);
       height = height.min(lerp(height, floor, weight));
       // Keep the original density field: this is excavation, not fill.
-
     }
   } else {
     let river = river_strength(noise);
@@ -395,8 +422,8 @@ pub fn height_parts<S: SplineStorage + ?Sized>(
         height = height.min(64.0);
       } else if river_distance < RIVER_SLOPE_RADIUS {
         // Blend the shelf into the natural terrain over a broad, smooth bank.
-        let t = (river_distance - RIVER_WATERLINE_RADIUS)
-          / (RIVER_SLOPE_RADIUS - RIVER_WATERLINE_RADIUS);
+        let t =
+          (river_distance - RIVER_WATERLINE_RADIUS) / (RIVER_SLOPE_RADIUS - RIVER_WATERLINE_RADIUS);
         let slope = smoothstep(0.0, 1.0, t);
         let bank_height = 64.0 + (height - 64.0).max(0.0) * slope;
         height = height.min(bank_height);
@@ -412,28 +439,29 @@ pub fn height_parts<S: SplineStorage + ?Sized>(
   if noise.watershed.is_some() {
     // A Delta-classified column reaches the low island/channel target fully.
     // Do not carry the original upland height into the delta platform.
-    let blend = smoothstep(DELTA_TERRAIN_BLEND_START,DELTA_GEOGRAPHY_THRESHOLD,delta);
+    let blend = smoothstep(DELTA_TERRAIN_BLEND_START, DELTA_GEOGRAPHY_THRESHOLD, delta);
     if blend > 0.0 {
       let target = if noise.delta_islands >= 0.68 {
-        64.0+(noise.delta_islands-0.68)*(0.6/0.32)
-      } else { 60.5+noise.delta_islands*(2.5/0.68) };
-      height = lerp(height,target,blend);
+        64.0 + (noise.delta_islands - 0.68) * (0.6 / 0.32)
+      } else {
+        60.5 + noise.delta_islands * (2.5 / 0.68)
+      };
+      height = lerp(height, target, blend);
       parts.solid_weight = parts.solid_weight.max(blend);
     }
   } else {
-  let blend = smoothstep(DELTA_TERRAIN_BLEND_START, 0.85, delta);
-  if blend > 0.0 {
-    let basin_height = lerp(terrain_height, 64.0, delta);
-    let delta_height = if noise.delta_islands >= 0.68 {
-      64.5 + (noise.delta_islands - 0.68) * 2.0
-    } else {
-      60.5 + noise.delta_islands * (4.0 / 0.68)
-    };
-    let island_detail = smoothstep(0.25, 0.85, delta);
-    let target = lerp(basin_height, delta_height, island_detail);
-    height = lerp(height, target, blend);
-  }
-
+    let blend = smoothstep(DELTA_TERRAIN_BLEND_START, 0.85, delta);
+    if blend > 0.0 {
+      let basin_height = lerp(terrain_height, 64.0, delta);
+      let delta_height = if noise.delta_islands >= 0.68 {
+        64.5 + (noise.delta_islands - 0.68) * 2.0
+      } else {
+        60.5 + noise.delta_islands * (4.0 / 0.68)
+      };
+      let island_detail = smoothstep(0.25, 0.85, delta);
+      let target = lerp(basin_height, delta_height, island_detail);
+      height = lerp(height, target, blend);
+    }
   }
 
   // Delta deposits must not refill the offshore continuation of the mouth.
@@ -455,7 +483,8 @@ mod tests {
       &crate::PEAKS_VALLEYS,
       &crate::HEIGHT_IMPACT,
       noise,
-    ).height
+    )
+    .height
   }
 
   fn sample(peaks_valleys: f64, rarity: f64) -> RawNoise {
@@ -479,8 +508,10 @@ mod tests {
         before.continentalness = boundary - 0.0000001;
         let mut after = before;
         after.continentalness = boundary + 0.0000001;
-        assert!((height(before) - height(after)).abs() < 0.001,
-          "height jump at continentalness {boundary}, peaks {peaks}");
+        assert!(
+          (height(before) - height(after)).abs() < 0.001,
+          "height jump at continentalness {boundary}, peaks {peaks}"
+        );
       }
     }
   }
@@ -540,8 +571,10 @@ mod tests {
       let before = sample(peaks, low - 0.000001);
       let after = sample(peaks, high + 0.000001);
       assert_eq!(height(before), height(sample(peaks, 0.0)));
-      assert!((height(before) - height(after)).abs() < 0.0001,
-        "delta activation jumps at peaks {peaks}");
+      assert!(
+        (height(before) - height(after)).abs() < 0.0001,
+        "delta activation jumps at peaks {peaks}"
+      );
     }
   }
 
@@ -550,11 +583,8 @@ mod tests {
     let mut noise = sample(0.5, 0.78);
     for islands in [0.2, 0.75] {
       noise.delta_islands = islands;
-      let target = if islands >= 0.68 {
-        64.5 + (islands - 0.68) * 2.0
-      } else {
-        60.5 + islands * (4.0 / 0.68)
-      };
+      let target =
+        if islands >= 0.68 { 64.5 + (islands - 0.68) * 2.0 } else { 60.5 + islands * (4.0 / 0.68) };
       assert!((height(noise) - target).abs() < 0.0001);
     }
   }
@@ -565,7 +595,11 @@ mod tests {
     let (mut low, mut high) = (DELTA_RARITY_THRESHOLD, 0.78);
     for _ in 0..50 {
       let mid = (low + high) * 0.5;
-      if is_delta(sample(0.5, mid)) { high = mid; } else { low = mid; }
+      if is_delta(sample(0.5, mid)) {
+        high = mid;
+      } else {
+        low = mid;
+      }
     }
     let outside = sample(0.5, low - 0.000001);
     let inside = sample(0.5, high + 0.000001);

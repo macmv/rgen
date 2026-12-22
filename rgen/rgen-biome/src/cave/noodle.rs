@@ -21,9 +21,9 @@ struct NoodleCave<'a> {
   pos:    (f64, f64, f64),
   origin: (f64, f64, f64),
 
-  // Note that this is re-created for every chunk that this cave could appear in, so it must be
-  // fast to create. This is why it still uses perlin noise, as the creation time for open simplex
-  // noise is too slow.
+  // Note that this is re-created for every chunk that this cave could appear
+  // in, so it must be fast to create. This is why it still uses perlin noise,
+  // as the creation time for open simplex noise is too slow.
   radius_map:  OctavedNoise<PerlinNoise, 2>,
   delta_x_map: OctavedNoise<PerlinNoise, 2>,
   delta_y_map: OctavedNoise<PerlinNoise, 2>,

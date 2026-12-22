@@ -4,22 +4,22 @@ use rgen_world::{PartialWorld, UndoError};
 use crate::{Placer, Random, Result, Rng};
 
 pub struct Cactus {
-  pub place_above:   BlockFilter,
-  pub body:          BlockState,
-  pub arms:          BlockState,
-  pub avg_per_chunk: f64,
-  pub arm_flower_chance: i32,
+  pub place_above:         BlockFilter,
+  pub body:                BlockState,
+  pub arms:                BlockState,
+  pub avg_per_chunk:       f64,
+  pub arm_flower_chance:   i32,
   pub trunk_flower_chance: i32,
 }
 
 impl Default for Cactus {
   fn default() -> Self {
     Cactus {
-      place_above:   block![sand].into(),
-      body:          block![rgen:cactus],
-      arms:          block![rgen:cactus_arm],
-      avg_per_chunk: 1.0,
-      arm_flower_chance: 4,
+      place_above:         block![sand].into(),
+      body:                block![rgen:cactus],
+      arms:                block![rgen:cactus_arm],
+      avg_per_chunk:       1.0,
+      arm_flower_chance:   4,
       trunk_flower_chance: 5,
     }
   }
@@ -43,7 +43,8 @@ impl Placer for Cactus {
     }
 
     // Check the whole body and its four horizontal neighbors before writing.
-    // Reject slopes/obstacles touching the column rather than burying the cactus.
+    // Reject slopes/obstacles touching the column rather than burying the
+    // cactus.
     for y in 0..=height {
       for (x, z) in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] {
         if world.get(pos + Pos::new(x, y, z)) != block![air] {

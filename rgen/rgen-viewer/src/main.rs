@@ -15,9 +15,9 @@ mod color;
 mod queue;
 mod region;
 mod render;
+mod vectors;
 mod view;
 mod world;
-mod vectors;
 
 use world::World;
 
@@ -388,8 +388,11 @@ pub fn main() -> Result<(), String> {
 
     if settings.vectors {
       if let Some(font) = &font {
-        FontRender { font, render: &mut render }.render(8, screen_height as i32 - 30,
-          "V: vectors | cyan: river | orange: valley | arrows: downstream");
+        FontRender { font, render: &mut render }.render(
+          8,
+          screen_height as i32 - 30,
+          "V: vectors | cyan: river | orange: valley | arrows: downstream",
+        );
       }
     }
     render.present();
@@ -407,7 +410,7 @@ pub fn main() -> Result<(), String> {
 
 struct Settings {
   chunk_borders: bool,
-  vectors: bool,
+  vectors:       bool,
   show_key:      bool,
 }
 

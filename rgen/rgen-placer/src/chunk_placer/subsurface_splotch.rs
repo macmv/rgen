@@ -81,8 +81,8 @@ impl ChunkPlacer for SubsurfaceSplotch {
             chunk.set(layer_pos, self.place);
           }
 
-          // Turn the remaining dirt column beneath the deposit into the supplied
-          // stone palette, stopping when the natural dirt layer ends.
+          // Turn the remaining dirt column beneath the deposit into the
+          // supplied stone palette, stopping when the natural dirt layer ends.
           let mut layer = deposit_depth;
           loop {
             if surface_y - layer <= 0 {

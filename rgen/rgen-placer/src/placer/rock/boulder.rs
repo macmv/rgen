@@ -7,16 +7,16 @@ use crate::{Placer, Random, Result, Rng};
 /// materials.
 pub struct MossBoulder {
   /// Allowed ground directly beneath the starting core.
-  pub place_above: BlockFilter,
+  pub place_above:                BlockFilter,
   /// Material beneath and around the boulder arms.
-  pub footing: BlockState,
-  pub structure_mix: Vec<BlockState>,
-  pub slab_mix:      Vec<BlockState>,
-  pub stair_mix:     Vec<BlockState>,
-  pub small_weight:  u8,
-  pub medium_weight: u8,
-  pub medium_plus_weight: u8,
-  pub avg_per_chunk: f64,
+  pub footing:                    BlockState,
+  pub structure_mix:              Vec<BlockState>,
+  pub slab_mix:                   Vec<BlockState>,
+  pub stair_mix:                  Vec<BlockState>,
+  pub small_weight:               u8,
+  pub medium_weight:              u8,
+  pub medium_plus_weight:         u8,
+  pub avg_per_chunk:              f64,
   /// Reject sites with sand beneath the boulder's possible footprint.
   pub avoid_sand_under_footprint: bool,
 }
@@ -24,21 +24,23 @@ pub struct MossBoulder {
 impl Default for MossBoulder {
   fn default() -> Self {
     Self {
-      place_above: BlockFilter::All,
-      footing: block![gravel],
-      structure_mix: vec![
+      place_above:                BlockFilter::All,
+      footing:                    block![gravel],
+      structure_mix:              vec![
         block![stone],
         block![stone[variant = "andesite"]],
         block![cobblestone],
         block![mossy_cobblestone],
         block![rgen:mossy_stone],
       ],
-      slab_mix: vec![block![stone_slab[variant = "cobblestone", half = "bottom"]]],
-      stair_mix: vec![block![stone_stairs[half = "bottom", shape = "straight"]]],
-      small_weight: 50,
-      medium_weight: 35,
-      medium_plus_weight: 15,
-      avg_per_chunk: 2.0,
+      slab_mix:                   vec![
+        block![stone_slab[variant = "cobblestone", half = "bottom"]],
+      ],
+      stair_mix:                  vec![block![stone_stairs[half = "bottom", shape = "straight"]]],
+      small_weight:               50,
+      medium_weight:              35,
+      medium_plus_weight:         15,
+      avg_per_chunk:              2.0,
       avoid_sand_under_footprint: false,
     }
   }
@@ -55,7 +57,8 @@ impl Placer for MossBoulder {
       || self.structure_mix.is_empty()
       || self.slab_mix.is_empty()
       || self.stair_mix.is_empty()
-      || (self.small_weight as u16 + self.medium_weight as u16 + self.medium_plus_weight as u16) == 0
+      || (self.small_weight as u16 + self.medium_weight as u16 + self.medium_plus_weight as u16)
+        == 0
       || !self.place_above.contains(world.get(pos + Pos::new(0, -1, 0)))
       || world.get(pos) != block![air]
       || world.get(pos + Pos::new(0, -1, 0)) == block![air]
@@ -86,7 +89,8 @@ impl Placer for MossBoulder {
       }
     }
 
-    let total = self.small_weight as i32 + self.medium_weight as i32 + self.medium_plus_weight as i32;
+    let total =
+      self.small_weight as i32 + self.medium_weight as i32 + self.medium_plus_weight as i32;
     let shape_roll = rng.range(0..total);
     let small = shape_roll < self.small_weight as i32;
     let medium = !small && shape_roll < self.small_weight as i32 + self.medium_weight as i32;
@@ -118,11 +122,8 @@ impl Placer for MossBoulder {
     } else {
       // A is an arm and C is a core. The medium shape has two cores;
       // medium-plus adds a third core and its surrounding arms.
-      let rows: &[&str] = if medium {
-        &[" aa ", "acca", " aa "]
-      } else {
-        &[" aa ", "acca", " aca", "  a "]
-      };
+      let rows: &[&str] =
+        if medium { &[" aa ", "acca", " aa "] } else { &[" aa ", "acca", " aca", "  a "] };
       let rotation = rng.range(0..4);
       for (z, row) in rows.iter().enumerate() {
         for (x, cell) in row.chars().enumerate() {
@@ -154,10 +155,34 @@ impl Placer for MossBoulder {
     for &(x, z) in &stair_corners {
       let mut stair = *rng.choose(&self.stair_mix);
       let facing = match (x, z) {
-        (-1, -1) => if rng.range(0..2) == 0 { "east" } else { "south" },
-        (-1, 1) => if rng.range(0..2) == 0 { "east" } else { "north" },
-        (1, -1) => if rng.range(0..2) == 0 { "west" } else { "south" },
-        (1, 1) => if rng.range(0..2) == 0 { "west" } else { "north" },
+        (-1, -1) => {
+          if rng.range(0..2) == 0 {
+            "east"
+          } else {
+            "south"
+          }
+        }
+        (-1, 1) => {
+          if rng.range(0..2) == 0 {
+            "east"
+          } else {
+            "north"
+          }
+        }
+        (1, -1) => {
+          if rng.range(0..2) == 0 {
+            "west"
+          } else {
+            "south"
+          }
+        }
+        (1, 1) => {
+          if rng.range(0..2) == 0 {
+            "west"
+          } else {
+            "north"
+          }
+        }
         _ => unreachable!(),
       };
       // The stair rises toward the core. Its open front is on the
@@ -178,9 +203,12 @@ impl Placer for MossBoulder {
       arm_positions.push(Pos::new(x, 0, z));
     }
 
-    arm_positions.extend(first_layer.iter().copied().filter(|offset| {
-      offset.y == 0 && !core_positions.contains(offset)
-    }));
+    arm_positions.extend(
+      first_layer
+        .iter()
+        .copied()
+        .filter(|offset| offset.y == 0 && !core_positions.contains(offset)),
+    );
     let mut footings = Vec::new();
     for arm in &arm_positions {
       let footing = Pos::new(arm.x, -1, arm.z);
@@ -188,7 +216,8 @@ impl Placer for MossBoulder {
         continue;
       }
       footings.push(footing);
-      let three_air_below = (1..=3).all(|depth| world.get(pos + *arm + Pos::new(0, -depth, 0)) == block![air]);
+      let three_air_below =
+        (1..=3).all(|depth| world.get(pos + *arm + Pos::new(0, -depth, 0)) == block![air]);
       if three_air_below {
         world.set(pos + footing, *rng.choose(&self.structure_mix));
       } else {
@@ -213,7 +242,8 @@ impl Placer for MossBoulder {
       {
         continue;
       }
-      let material = if rng.range(0..5) == 0 { *rng.choose(&self.structure_mix) } else { self.footing };
+      let material =
+        if rng.range(0..5) == 0 { *rng.choose(&self.structure_mix) } else { self.footing };
       place_footing_column(world, rng, pos + offset, material, self.footing);
     }
 
@@ -261,7 +291,13 @@ impl Placer for MossBoulder {
   }
 }
 
-fn place_footing_column(world: &mut PartialWorld, rng: &mut Rng, top: Pos, top_material: BlockState, below_material: BlockState) {
+fn place_footing_column(
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  top: Pos,
+  top_material: BlockState,
+  below_material: BlockState,
+) {
   let depth = rng.range(2..=3);
   world.set(top, top_material);
   for step in 1..depth {

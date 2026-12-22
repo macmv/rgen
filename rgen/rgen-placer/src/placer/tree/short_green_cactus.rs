@@ -3,24 +3,25 @@ use rgen_world::{PartialWorld, UndoError};
 
 use crate::{Placer, Random, Result, Rng};
 
-/// Places short green cactus trunks, with an occasional branched flowering form.
+/// Places short green cactus trunks, with an occasional branched flowering
+/// form.
 pub struct ShortGreenCactus {
-  pub place_above: BlockFilter,
-  pub body: BlockState,
-  pub arms: BlockState,
-  pub large_flower: BlockState,
-  pub small_flower: BlockState,
+  pub place_above:   BlockFilter,
+  pub body:          BlockState,
+  pub arms:          BlockState,
+  pub large_flower:  BlockState,
+  pub small_flower:  BlockState,
   pub avg_per_chunk: f64,
 }
 
 impl Default for ShortGreenCactus {
   fn default() -> Self {
     Self {
-      place_above: block![sand].into(),
-      body: block![rgen:cactus],
-      arms: block![rgen:cactus_arm],
-      large_flower: block![rgen:large_cactus_flower],
-      small_flower: block![rgen:small_cactus_flower],
+      place_above:   block![sand].into(),
+      body:          block![rgen:cactus],
+      arms:          block![rgen:cactus_arm],
+      large_flower:  block![rgen:large_cactus_flower],
+      small_flower:  block![rgen:small_cactus_flower],
       avg_per_chunk: 3.0,
     }
   }

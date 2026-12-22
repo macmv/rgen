@@ -14,8 +14,9 @@ pub struct BiomeCachedChunk<'a> {
   info:      &'a BlockInfoSupplier,
   pub chunk: &'a mut Chunk,
 
-  // The "active" biome. This chunk will be passed to various chunk placers, which will check if a
-  // given position is "active". This is the active ID that gets checked against that block.
+  // The "active" biome. This chunk will be passed to various chunk placers,
+  // which will check if a given position is "active". This is the active ID
+  // that gets checked against that block.
   active: TemporaryBiome,
   biomes: Box<[[BiomeColumn; 16]; 16]>,
 }
@@ -67,8 +68,9 @@ impl<'a> BiomeCachedChunk<'a> {
     }
   }
 
-  /// Checks the column's surface biome, including exposed beds below the cave cutoff.
-  /// Callers must first establish that the target is an exposed surface.
+  /// Checks the column's surface biome, including exposed beds below the cave
+  /// cutoff. Callers must first establish that the target is an exposed
+  /// surface.
   pub fn is_surface_active(&self, pos: ChunkRelPos) -> bool {
     self.active == self.biomes[pos.z() as usize][pos.x() as usize].surface
   }

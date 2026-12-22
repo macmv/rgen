@@ -1,9 +1,12 @@
 use rgen_base::{BlockFilter, ChunkPos, ChunkRelPos};
 
-use crate::{BiomeCachedChunk, IcingPlacer, Random, Rng, chunk_placer::util::{chunk_rng, count}};
+use crate::{
+  BiomeCachedChunk, IcingPlacer, Random, Rng,
+  chunk_placer::util::{chunk_rng, count},
+};
 
 pub struct ScatteredMountainSnow {
-  pub solid_ground: BlockFilter,
+  pub solid_ground:  BlockFilter,
   pub avg_per_chunk: f64,
 }
 

@@ -9,12 +9,12 @@ const UPPER_BRANCH_LENGTH: i32 = 3;
 const UPPER_STEM_HEIGHT: i32 = 4;
 
 pub struct JungleTreeV3 {
-  pub ground: BlockFilter,
-  pub avg_per_chunk: f64,
-  pub epiphytes: Vec<(BlockState, i32)>,
+  pub ground:            BlockFilter,
+  pub avg_per_chunk:     f64,
+  pub epiphytes:         Vec<(BlockState, i32)>,
   pub lean_toward_water: bool,
-  pub thicket: bool,
-  pub extra_vines: bool,
+  pub thicket:           bool,
+  pub extra_vines:       bool,
 }
 
 impl Placer for JungleTreeV3 {
@@ -24,13 +24,13 @@ impl Placer for JungleTreeV3 {
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
     let trunk_top = if self.thicket { rng.range(10..=13) } else { UPPER_SPLIT_Y };
     let branch_y = if self.thicket { trunk_top - 4 } else { LOWER_BRANCH_Y };
-    let crown_clearance = if self.thicket { 1 } else { UPPER_STEM_HEIGHT.max(UPPER_BRANCH_LENGTH) + 2 };
+    let crown_clearance =
+      if self.thicket { 1 } else { UPPER_STEM_HEIGHT.max(UPPER_BRANCH_LENGTH) + 2 };
     if pos.y < 2 || pos.y + trunk_top + crown_clearance > 255 {
       return Err(UndoError);
     }
 
-    let flower = (rng.range(0..4) == 0)
-      .then(|| *rng.choose(&["white", "pink", "red", "orange"]));
+    let flower = (rng.range(0..4) == 0).then(|| *rng.choose(&["white", "pink", "red", "orange"]));
     let up = Pos::new(0, 1, 0);
     let log = block![log[variant = "jungle", axis = "y"]];
     let trunk_height = trunk_top + 1;
@@ -47,7 +47,9 @@ impl Placer for JungleTreeV3 {
     let mut notches = Vec::new();
     if !candidates.is_empty() && rng.range(0..10) != 0 {
       let separated = |(a, b), (c, d)| b + 1 < c || d + 1 < a;
-      let paired: Vec<_> = candidates.iter().copied()
+      let paired: Vec<_> = candidates
+        .iter()
+        .copied()
         .filter(|&first| candidates.iter().any(|&second| separated(first, second)))
         .collect();
       let first = *rng.choose(if paired.is_empty() { &candidates } else { &paired });
@@ -59,13 +61,14 @@ impl Placer for JungleTreeV3 {
         notches.push((other % 2, other / 2, *rng.choose(&candidates)));
       }
     }
-    let (x_lean, z_lean) = if let Some((dx, dz)) = self.lean_toward_water.then(|| nearest_water(world, pos)).flatten() {
-      let strength = rng.range(10..=15);
-      let reach = dx.abs().max(dz.abs());
-      (dx * strength / reach, dz * strength / reach)
-    } else {
-      (rng.range(-15..=15), rng.range(-15..=15))
-    };
+    let (x_lean, z_lean) =
+      if let Some((dx, dz)) = self.lean_toward_water.then(|| nearest_water(world, pos)).flatten() {
+        let strength = rng.range(10..=15);
+        let reach = dx.abs().max(dz.abs());
+        (dx * strength / reach, dz * strength / reach)
+      } else {
+        (rng.range(-15..=15), rng.range(-15..=15))
+      };
     let lean_at = |y: i32| {
       let offset = |percent: i32| (y * percent + 50 * percent.signum()) / 100;
       Pos::new(offset(x_lean), 0, offset(z_lean))
@@ -90,7 +93,10 @@ impl Placer for JungleTreeV3 {
           return Err(UndoError);
         }
         for y in 0..=trunk_top {
-          if !notches.iter().any(|&(nx, nz, (start, end))| nx == x && nz == z && (start..=end).contains(&y)) {
+          if !notches
+            .iter()
+            .any(|&(nx, nz, (start, end))| nx == x && nz == z && (start..=end).contains(&y))
+          {
             logs.push((base + up * y + lean_at(y), log));
           }
         }
@@ -152,11 +158,8 @@ impl Placer for JungleTreeV3 {
 
       for (edge, forward) in arms {
         let column = rng.range(0..2);
-        let edge = if forward.x != 0 {
-          Pos::new(edge.x, 0, column)
-        } else {
-          Pos::new(column, 0, edge.z)
-        };
+        let edge =
+          if forward.x != 0 { Pos::new(edge.x, 0, column) } else { Pos::new(column, 0, edge.z) };
         let start = pos + edge + up * UPPER_SPLIT_Y;
         for step in 1..=UPPER_BRANCH_LENGTH {
           let corner = start + forward * step + up * (step - 1);
@@ -186,7 +189,6 @@ impl Placer for JungleTreeV3 {
       }
       let top = UPPER_SPLIT_Y + UPPER_STEM_HEIGHT;
       upper_tips.push(pos + up * top);
-
     }
 
     if logs.iter().any(|&(p, _)| world.get(p) != BlockState::AIR) {
@@ -286,9 +288,11 @@ impl Placer for JungleTreeV3 {
       (Pos::new(0, 0, 1), Pos::new(1, 0, 0), Pos::new(0, 0, 1), "north"),
     ] {
       let patch_bottom = rng.range(2..=8);
-      let patch_top = patch_bottom + if self.extra_vines { rng.range(6..=9) } else { rng.range(4..=6) };
+      let patch_top =
+        patch_bottom + if self.extra_vines { rng.range(6..=9) } else { rng.range(4..=6) };
       let edge_lane = rng.range(0..=1);
-      let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+      let mut vine =
+        block![vine[east = false, west = false, north = false, south = false, up = false]];
       vine.set_prop(attachment, true);
       for y in 2..=trunk_top {
         for lane in 0..=1 {
@@ -297,7 +301,8 @@ impl Placer for JungleTreeV3 {
           if world.get(support) != log || world.get(target) != BlockState::AIR {
             continue;
           }
-          if y >= branch_y && !crate::placer::wood_clearance::is_wood_log(world.get(target - up))
+          if y >= branch_y
+            && !crate::placer::wood_clearance::is_wood_log(world.get(target - up))
             && rng.range(0..28) == 0
           {
             let mut cocoa = block![cocoa[age = 0, facing = "north"]];
@@ -333,7 +338,8 @@ impl Placer for JungleTreeV3 {
     for p in lower_logs {
       let above = world.get(p + up);
       if (0..8).contains(&(p.y - pos.y))
-        && (above == BlockState::AIR || above.block_kind() == block![vine].block
+        && (above == BlockState::AIR
+          || above.block_kind() == block![vine].block
           || above.block_kind() == block![rgen:hanging_vines].block)
         && !cocoa_supports.contains(&p)
         && rng.range(0..10) < 9
@@ -345,9 +351,7 @@ impl Placer for JungleTreeV3 {
   }
 }
 
-fn is_water(state: BlockInfo<'_>) -> bool {
-  state.block_kind() == block![water].block
-}
+fn is_water(state: BlockInfo<'_>) -> bool { state.block_kind() == block![water].block }
 
 fn nearest_water(world: &PartialWorld, pos: Pos) -> Option<(i32, i32)> {
   let mut best = None;
@@ -360,7 +364,10 @@ fn nearest_water(world: &PartialWorld, pos: Pos) -> Option<(i32, i32)> {
       }
       for dy in -6..=1 {
         let water = pos + Pos::new(dx, dy, dz);
-        if water.y >= 0 && is_water(world.get(water)) && world.get(water + Pos::new(0, 1, 0)) == BlockState::AIR {
+        if water.y >= 0
+          && is_water(world.get(water))
+          && world.get(water + Pos::new(0, 1, 0)) == BlockState::AIR
+        {
           best = Some((dx, dz));
           best_distance = distance;
           break;
@@ -371,17 +378,20 @@ fn nearest_water(world: &PartialWorld, pos: Pos) -> Option<(i32, i32)> {
   best
 }
 
-fn side_root_open(state: BlockInfo<'_>) -> bool {
-  state == BlockState::AIR || is_water(state)
-}
+fn side_root_open(state: BlockInfo<'_>) -> bool { state == BlockState::AIR || is_water(state) }
 
 fn extend_exposed_root_end(
-  world: &mut PartialWorld, pos: Pos, ground: &BlockFilter, log: BlockState, logs: &mut Vec<Pos>,
+  world: &mut PartialWorld,
+  pos: Pos,
+  ground: &BlockFilter,
+  log: BlockState,
+  logs: &mut Vec<Pos>,
 ) {
   let sides = [Pos::new(1, 0, 0), Pos::new(-1, 0, 0), Pos::new(0, 0, 1), Pos::new(0, 0, -1)];
   for depth in 0..=1 {
     let block = pos + Pos::new(0, -depth, 0);
-    if block.y < 0 || !ground.contains(world.get(block))
+    if block.y < 0
+      || !ground.contains(world.get(block))
       || !sides.iter().any(|&offset| side_root_open(world.get(block + offset)))
     {
       break;
@@ -392,7 +402,12 @@ fn extend_exposed_root_end(
 }
 
 fn place_roots(
-  world: &mut PartialWorld, rng: &mut Rng, pos: Pos, log: BlockState, ground: &BlockFilter, logs: &mut Vec<Pos>,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  pos: Pos,
+  log: BlockState,
+  ground: &BlockFilter,
+  logs: &mut Vec<Pos>,
 ) {
   let up = Pos::new(0, 1, 0);
   // North, west, east, south. Each pair runs west to east or north to south.
@@ -482,7 +497,10 @@ fn place_roots(
     (Pos::new(-1, 0, 0), 0, 2),
     (Pos::new(1, 0, 0), 1, 3),
     (Pos::new(0, 0, 1), 2, 3),
-  ].into_iter().enumerate() {
+  ]
+  .into_iter()
+  .enumerate()
+  {
     let corner_average = average(corner_starts[left], corner_starts[right]);
     let mut candidates = Vec::new();
     let columns = [corners[left].0, sides[side][0], sides[side][1], corners[right].0];
@@ -495,7 +513,9 @@ fn place_roots(
       if let Some(height) = height {
         let point = pos + offset + outward + up * height;
         let state = world.get(point);
-        if (side_root_open(state) || ground.contains(state)) && side_root_open(world.get(point + up)) {
+        if (side_root_open(state) || ground.contains(state))
+          && side_root_open(world.get(point + up))
+        {
           candidates.push(point);
         }
       }
@@ -503,7 +523,10 @@ fn place_roots(
     rng.shuffle(&mut candidates);
     let mut count = 0;
     for point in candidates {
-      if tendrils.iter().any(|(other, _)| (other.x - point.x).abs() + (other.z - point.z).abs() <= 1) {
+      if tendrils
+        .iter()
+        .any(|(other, _)| (other.x - point.x).abs() + (other.z - point.z).abs() <= 1)
+      {
         continue;
       }
       tendrils.push((point, outward));
@@ -526,8 +549,10 @@ fn place_roots(
     if let Some(end) = grow_root_tendril(world, rng, start, forward, ground) {
       let stem = end + up;
       let crown = stem + up;
-      if rng.range(0..8) == 0 && crown.y + 4 <= 255
-        && world.get(stem) == BlockState::AIR && world.get(crown) == BlockState::AIR
+      if rng.range(0..8) == 0
+        && crown.y + 4 <= 255
+        && world.get(stem) == BlockState::AIR
+        && world.get(crown) == BlockState::AIR
       {
         world.set(stem, log);
         bush.place_shape(world, rng, crown);
@@ -537,7 +562,11 @@ fn place_roots(
 }
 
 fn grow_root_tendril(
-  world: &mut PartialWorld, rng: &mut Rng, mut tip: Pos, forward: Pos, ground: &BlockFilter,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  mut tip: Pos,
+  forward: Pos,
+  ground: &BlockFilter,
 ) -> Option<Pos> {
   let up = Pos::new(0, 1, 0);
   let side = Pos::new(-forward.z, 0, forward.x);
@@ -567,7 +596,10 @@ fn grow_root_tendril(
       }
       if starts_in_air && below.y >= 0 && ground.contains(world.get(below)) {
         tip = below;
-      } else if !starts_in_air && ground.contains(world.get(above)) && world.get(above + up) == BlockState::AIR {
+      } else if !starts_in_air
+        && ground.contains(world.get(above))
+        && world.get(above + up) == BlockState::AIR
+      {
         tip = above;
       } else if starts_in_air || world.get(above) != BlockState::AIR {
         return end;
@@ -642,7 +674,12 @@ fn finish_tendril_in_water(world: &mut PartialWorld, first: Pos) {
   }
 }
 
-fn place_tendril_log(world: &mut PartialWorld, rng: &mut Rng, pos: Pos, covered_remaining: &mut i32) {
+fn place_tendril_log(
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  pos: Pos,
+  covered_remaining: &mut i32,
+) {
   let mut log = block![log[variant = "jungle", axis = "none"]];
   if world.get(pos + Pos::new(0, 1, 0)) == BlockState::AIR {
     if *covered_remaining > 0 {
@@ -657,7 +694,10 @@ fn place_tendril_log(world: &mut PartialWorld, rng: &mut Rng, pos: Pos, covered_
 }
 
 fn place_thicket_canopy(
-  world: &mut PartialWorld, pos: Pos, trunk_top: i32, lean_pos: impl Fn(Pos) -> Pos,
+  world: &mut PartialWorld,
+  pos: Pos,
+  trunk_top: i32,
+  lean_pos: impl Fn(Pos) -> Pos,
 ) -> Vec<Pos> {
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
   let mut rims = Vec::new();
@@ -684,7 +724,12 @@ fn place_thicket_canopy(
   rims
 }
 
-fn place_upper_crowns(world: &mut PartialWorld, rng: &mut Rng, tips: &[Pos], lean_pos: impl Fn(Pos) -> Pos) -> Vec<Pos> {
+fn place_upper_crowns(
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  tips: &[Pos],
+  lean_pos: impl Fn(Pos) -> Pos,
+) -> Vec<Pos> {
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];
   let mut edges = Vec::new();
   for &tip in tips {
@@ -765,7 +810,14 @@ fn place_upper_crowns(world: &mut PartialWorld, rng: &mut Rng, tips: &[Pos], lea
   vine_anchors
 }
 
-fn place_lower_crown(world: &mut PartialWorld, rng: &mut Rng, tip: Pos, forward: Pos, rims: &mut Vec<Pos>, lean_pos: impl Fn(Pos) -> Pos) {
+fn place_lower_crown(
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  tip: Pos,
+  forward: Pos,
+  rims: &mut Vec<Pos>,
+  lean_pos: impl Fn(Pos) -> Pos,
+) {
   let up = Pos::new(0, 1, 0);
   let side = Pos::new(-forward.z, 0, forward.x);
   let leaves = block![leaves[variant = "jungle", check_decay = false, decayable = false]];

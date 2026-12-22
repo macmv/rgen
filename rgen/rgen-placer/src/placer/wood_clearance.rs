@@ -3,26 +3,39 @@ use rgen_world::PartialWorld;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum WoodSpecies {
-  Oak, Spruce, Birch, Jungle, Acacia, DarkOak,
-  Fir, Palm, Cherry, Cedar, Mangrove, Lavender, Dead, Burned,
+  Oak,
+  Spruce,
+  Birch,
+  Jungle,
+  Acacia,
+  DarkOak,
+  Fir,
+  Palm,
+  Cherry,
+  Cedar,
+  Mangrove,
+  Lavender,
+  Dead,
+  Burned,
 }
 
-pub(crate) fn different_wood_adjacent(world: &PartialWorld, pos: Pos, species: WoodSpecies) -> bool {
+pub(crate) fn different_wood_adjacent(
+  world: &PartialWorld,
+  pos: Pos,
+  species: WoodSpecies,
+) -> bool {
   [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(x, z)| {
-    wood_species(world.get(pos + Pos::new(x, 0, z)))
-      .is_some_and(|neighbor| neighbor != species)
+    wood_species(world.get(pos + Pos::new(x, 0, z))).is_some_and(|neighbor| neighbor != species)
   })
 }
 
 pub(crate) fn any_wood_adjacent(world: &PartialWorld, pos: Pos) -> bool {
-  [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(x, z)| {
-    is_wood_log(world.get(pos + Pos::new(x, 0, z)))
-  })
+  [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    .iter()
+    .any(|&(x, z)| is_wood_log(world.get(pos + Pos::new(x, 0, z))))
 }
 
-pub(crate) fn is_wood_log(state: BlockInfo<'_>) -> bool {
-  wood_species(state).is_some()
-}
+pub(crate) fn is_wood_log(state: BlockInfo<'_>) -> bool { wood_species(state).is_some() }
 
 fn wood_species(state: BlockInfo<'_>) -> Option<WoodSpecies> {
   use WoodSpecies::*;
@@ -53,7 +66,9 @@ fn wood_species(state: BlockInfo<'_>) -> Option<WoodSpecies> {
     (block![rgen:covered_cedar_log].block, Cedar),
     (block![rgen:covered_dead_log].block, Dead),
   ] {
-    if kind == block { return Some(species); }
+    if kind == block {
+      return Some(species);
+    }
   }
   None
 }

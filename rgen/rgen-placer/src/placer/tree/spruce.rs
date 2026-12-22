@@ -11,22 +11,22 @@ pub enum SpruceStyle {
 }
 
 pub struct SpruceTree {
-  pub place_above:   BlockFilter,
-  pub avg_per_chunk: f64,
-  pub trunk:         BlockState,
-  pub leaves:        BlockState,
-  pub style:         SpruceStyle,
+  pub place_above:     BlockFilter,
+  pub avg_per_chunk:   f64,
+  pub trunk:           BlockState,
+  pub leaves:          BlockState,
+  pub style:           SpruceStyle,
   pub scatter_needles: bool,
 }
 
 impl Default for SpruceTree {
   fn default() -> Self {
     Self {
-      place_above: [block![grass], block![dirt]].into(),
-      avg_per_chunk: 1.0,
-      trunk: block![log[variant = "spruce", axis = "y"]],
-      leaves: block![leaves[variant = "spruce", check_decay = false, decayable = true]],
-      style: SpruceStyle::Rgen,
+      place_above:     [block![grass], block![dirt]].into(),
+      avg_per_chunk:   1.0,
+      trunk:           block![log[variant = "spruce", axis = "y"]],
+      leaves:          block![leaves[variant = "spruce", check_decay = false, decayable = true]],
+      style:           SpruceStyle::Rgen,
       scatter_needles: false,
     }
   }
@@ -89,7 +89,12 @@ impl Placer for SpruceTree {
 
     if self.scatter_needles {
       super::seasonal::scatter_needles(
-        world, rng, pos, &self.place_above, canopy, block![rgen:spruce_leaf_litter],
+        world,
+        rng,
+        pos,
+        &self.place_above,
+        canopy,
+        block![rgen:spruce_leaf_litter],
       );
     }
     Ok(())
@@ -103,9 +108,7 @@ struct Layer {
 }
 
 impl Layer {
-  fn new(radius: i32, center: BlockState) -> Self {
-    Self { radius, center: Some(center) }
-  }
+  fn new(radius: i32, center: BlockState) -> Self { Self { radius, center: Some(center) } }
 }
 
 fn rgen_layers(rng: &mut Rng, log: BlockState, leaves: BlockState) -> Vec<Layer> {

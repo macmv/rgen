@@ -211,7 +211,7 @@ fn reeds_respect_finished_water_depth_soil_and_clearance() {
           }
           let original = chunk.clone();
           let reeds = Reeds {
-            radius: 2..=6,
+            radius:                 2..=6,
             avg_per_chunk:          10.0,
             attempts:               256,
             must_be_one_block_deep: shallow_only,

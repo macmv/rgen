@@ -10,8 +10,8 @@ pub enum SeasonalColor {
 }
 
 pub struct SeasonalTree {
-  pub color: SeasonalColor,
-  pub place_above: BlockFilter,
+  pub color:         SeasonalColor,
+  pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -24,7 +24,8 @@ impl Placer for SeasonalTree {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, base: Pos) -> Result {
-    if base.y < 1 || base.y + 7 > 255
+    if base.y < 1
+      || base.y + 7 > 255
       || !self.place_above.contains(world.get(base + Pos::new(0, -1, 0)))
     {
       return Err(UndoError);
@@ -144,7 +145,10 @@ fn add_main_crown(out: &mut Vec<Pos>, rng: &mut Rng, tip: Pos) {
 }
 
 pub(super) fn scatter_leaf_litter(
-  world: &mut PartialWorld, rng: &mut Rng, leaf: Pos, ground_filter: &BlockFilter,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  leaf: Pos,
+  ground_filter: &BlockFilter,
   seasonal: Option<BlockState>,
 ) {
   scatter_litter(world, rng, leaf, ground_filter, |rng| {
@@ -153,8 +157,12 @@ pub(super) fn scatter_leaf_litter(
 }
 
 pub(super) fn scatter_needles(
-  world: &mut PartialWorld, rng: &mut Rng, base: Pos, ground_filter: &BlockFilter,
-  canopy: [[Option<i32>; 7]; 7], needles: BlockState,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  base: Pos,
+  ground_filter: &BlockFilter,
+  canopy: [[Option<i32>; 7]; 7],
+  needles: BlockState,
 ) {
   for (x, row) in canopy.into_iter().enumerate() {
     for (z, y) in row.into_iter().enumerate() {
@@ -167,7 +175,10 @@ pub(super) fn scatter_needles(
 }
 
 fn scatter_litter(
-  world: &mut PartialWorld, rng: &mut Rng, leaf: Pos, ground_filter: &BlockFilter,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  leaf: Pos,
+  ground_filter: &BlockFilter,
   choose_litter: impl FnOnce(&mut Rng) -> BlockState,
 ) {
   if rng.range(0..4) == 0 {
@@ -197,15 +208,15 @@ type TrunkShape = (&'static [(i32, i32)], Option<(i32, i32)>);
 
 fn trunk_shape(rng: &mut Rng) -> TrunkShape {
   match rng.range(0..4) {
-      0 => (&[(0, 0), (0, 1), (1, 2), (1, 3), (2, 4)], None),
-      1 => (&[(0, 0), (0, 1), (1, 2), (1, 3)], None),
-      2 => (&[(0, 0), (0, 1), (-1, 2), (1, 2), (1, 3), (2, 4)], Some((-1, 2))),
-      _ => (&[(0, 0), (0, 1), (0, 2), (0, 3)], None),
+    0 => (&[(0, 0), (0, 1), (1, 2), (1, 3), (2, 4)], None),
+    1 => (&[(0, 0), (0, 1), (1, 2), (1, 3)], None),
+    2 => (&[(0, 0), (0, 1), (-1, 2), (1, 2), (1, 3), (2, 4)], Some((-1, 2))),
+    _ => (&[(0, 0), (0, 1), (0, 2), (0, 3)], None),
   }
 }
 
 pub struct BurnedSeasonalTree {
-  pub place_above: BlockFilter,
+  pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
 }
 

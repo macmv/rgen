@@ -1,8 +1,10 @@
 use rgen_base::{BlockFilter, BlockState, Pos, block};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::{WoodSpecies, any_wood_adjacent, different_wood_adjacent};
+use crate::{
+  Placer, Random, Result, Rng,
+  placer::wood_clearance::{WoodSpecies, any_wood_adjacent, different_wood_adjacent},
+};
 
 /// Hardcoded Lebanon cedar forms, based on the supplied glass study.
 pub struct CedarTree {
@@ -24,7 +26,13 @@ impl Default for CedarTree {
     Self {
       ground_mix:    [block![grass], block![dirt], block![gravel]].into(),
       growable_mix:  [block![grass], block![dirt]].into(),
-      plant_mix:     [block![tallgrass], block![double_plant], block![red_flower], block![yellow_flower]].into(),
+      plant_mix:     [
+        block![tallgrass],
+        block![double_plant],
+        block![red_flower],
+        block![yellow_flower],
+      ]
+      .into(),
       trunk:         block![rgen:log[variant = "cedar"]],
       leaves:        block![rgen:leaves[variant = "cedar", check_decay = false, decayable = true]],
       roots:         true,
@@ -46,12 +54,26 @@ impl Placer for CedarTree {
     let roll = rng.range(0..100) as u8;
     let small = (roll as u16) >= self.large_chance as u16 + self.medium_chance as u16;
     let medium = !small && roll >= self.large_chance;
-    if (roll as u16) >= self.large_chance as u16 + self.medium_chance as u16 + self.small_chance as u16 {
+    if (roll as u16)
+      >= self.large_chance as u16 + self.medium_chance as u16 + self.small_chance as u16
+    {
       return Err(UndoError);
     }
 
-    let height = if small { rng.range(5..=6) } else if medium { rng.range(7..=9) } else { rng.range(10..=12) };
-    let head_layer = if medium { height - 1 } else if height <= 11 { 9 } else { 10 };
+    let height = if small {
+      rng.range(5..=6)
+    } else if medium {
+      rng.range(7..=9)
+    } else {
+      rng.range(10..=12)
+    };
+    let head_layer = if medium {
+      height - 1
+    } else if height <= 11 {
+      9
+    } else {
+      10
+    };
     if pos.y + 18 >= 255 || pos.y <= 1 {
       return Err(UndoError);
     }
@@ -80,22 +102,16 @@ impl Placer for CedarTree {
       let trunk_pos = pos + Pos::new(0, y, 0);
       let current = world.get(trunk_pos);
       if (current != block![air] && !self.plant_mix.contains(current))
-        || any_wood_adjacent(world, trunk_pos) {
+        || any_wood_adjacent(world, trunk_pos)
+      {
         return Err(UndoError);
       }
     }
 
     // One 5x5 base with three leaves centered along each side.
     // The trunk occupies the center cell.
-    const BASE: [&str; 7] = [
-      "  LLL  ",
-      " LLLLL ",
-      "LLLLLLL",
-      "LLLXLLL",
-      "LLLLLLL",
-      " LLLLL ",
-      "  LLL  ",
-    ];
+    const BASE: [&str; 7] =
+      ["  LLL  ", " LLLLL ", "LLLLLLL", "LLLXLLL", "LLLLLLL", " LLLLL ", "  LLL  "];
     for y in 0..trunk_height {
       world.set(pos + Pos::new(0, y, 0), self.trunk);
     }
@@ -216,8 +232,7 @@ impl Placer for CedarTree {
             if dx == 0 && dz == 0 {
               continue;
             }
-            if dx.abs() == 1 && dz.abs() == 1
-              && layer_y == head_layer && rng.range(0..100) < 15 {
+            if dx.abs() == 1 && dz.abs() == 1 && layer_y == head_layer && rng.range(0..100) < 15 {
               continue;
             }
             let leaf_pos = pos + Pos::new(dx, layer_y, dz);
@@ -529,7 +544,13 @@ fn supported_small_leaf(tree: &CedarTree, world: &mut PartialWorld, pos: Pos) ->
   small_leaf(tree, world, pos)
 }
 
-fn place_small_cedar(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, pos: Pos, height: i32) {
+fn place_small_cedar(
+  tree: &CedarTree,
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  pos: Pos,
+  height: i32,
+) {
   const SIDES: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
   // Layer 0 is a solid 3x3 around the third log, with four optional
@@ -633,7 +654,10 @@ fn place_cedar_roots(tree: &CedarTree, world: &mut PartialWorld, rng: &mut Rng, 
       || below == block![air]
       || below == block![water]
       || different_wood_adjacent(world, root_pos, WoodSpecies::Cedar)
-      || (!buried && world.get(root_pos) != block![air] && !tree.plant_mix.contains(world.get(root_pos))) {
+      || (!buried
+        && world.get(root_pos) != block![air]
+        && !tree.plant_mix.contains(world.get(root_pos)))
+    {
       continue;
     }
 

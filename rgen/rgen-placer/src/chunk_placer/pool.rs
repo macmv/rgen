@@ -148,8 +148,8 @@ impl Pool {
 
 /// One-block-deep pools containing one to three water blocks.
 pub struct BogPools {
-  pub lining: Option<BlockState>,
-  pub ground: BlockFilter,
+  pub lining:        Option<BlockState>,
+  pub ground:        BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -171,7 +171,8 @@ impl ChunkPlacer for BogPools {
       let footprint = [(0, 0), directions[0], directions[1]];
       let at = |dx, dz, dy| ChunkRelPos::new((x + dx) as u8, y + dy, (z + dz) as u8);
 
-      // Validate the entire footprint and its same-height banks before writing water.
+      // Validate the entire footprint and its same-height banks before writing
+      // water.
       if !footprint[..size].iter().all(|&(dx, dz)| {
         let surface = at(dx, dz, 0);
         let bed = at(dx, dz, -1);
@@ -182,9 +183,9 @@ impl ChunkPlacer for BogPools {
           && self.ground.contains(chunk.get(at(dx, dz, -2)))
           && self.ground.contains(chunk.get(at(dx, dz, -2)))
           && chunk.get(at(dx, dz, 1)) == block![air]
-          && directions.iter().all(|&(sx, sz)| {
-            self.ground.contains(chunk.get(at(dx + sx, dz + sz, 0)))
-          })
+          && directions
+            .iter()
+            .all(|&(sx, sz)| self.ground.contains(chunk.get(at(dx + sx, dz + sz, 0))))
       }) {
         continue;
       }

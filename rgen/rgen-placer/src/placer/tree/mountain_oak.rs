@@ -1,14 +1,16 @@
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
-pub enum MountainOakShape { Stressed, Starved }
+pub enum MountainOakShape {
+  Stressed,
+  Starved,
+}
 
 pub struct MountainOak {
-  pub shape: MountainOakShape,
-  pub place_above: BlockFilter,
+  pub shape:         MountainOakShape,
+  pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -17,10 +19,12 @@ impl Placer for MountainOak {
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
-    if pos.y <= 1 || pos.y + 8 >= 255
+    if pos.y <= 1
+      || pos.y + 8 >= 255
       || !self.place_above.contains(world.get(pos + Pos::new(0, -1, 0)))
       || super::basic::trunk_in_3x3(world, pos, block![log[variant = "oak", axis = "y"]])
-      || super::basic::boulder_in_3x3(world, pos) {
+      || super::basic::boulder_in_3x3(world, pos)
+    {
       return Err(UndoError);
     }
     let log = block![log[variant = "oak", axis = "y"]];
@@ -37,7 +41,9 @@ impl Placer for MountainOak {
       plan.push((pos + Pos::new(0, base, 0), log));
       for layer in 1..=3 {
         add_square(&mut plan, pos, base + layer, leaves, 25, rng);
-        if layer <= 2 { plan.push((pos + Pos::new(0, base + layer, 0), log)); }
+        if layer <= 2 {
+          plan.push((pos + Pos::new(0, base + layer, 0), log));
+        }
       }
       add_plus(&mut plan, pos, base + 4, leaves, 0, rng);
       for x in [-1, 1] {
@@ -57,37 +63,60 @@ impl Placer for MountainOak {
           plan.push((pos + Pos::new(x, base + 1, z), leaves));
         }
       }
-      for layer in 2..=3 { add_square(&mut plan, pos, base + layer, leaves, 25, rng); }
+      for layer in 2..=3 {
+        add_square(&mut plan, pos, base + layer, leaves, 25, rng);
+      }
       add_plus(&mut plan, pos, base + 4, leaves, 0, rng);
       plan.push((pos + Pos::new(0, base + 5, 0), leaves));
     }
 
     plan.sort_by_key(|(p, state)| (p.x, p.y, p.z, state.block != log.block));
     plan.dedup_by_key(|(p, _)| (p.x, p.y, p.z));
-    if plan.iter().any(|&(p, state)| state.block == log.block
-      && any_wood_adjacent(world, p)) {
+    if plan.iter().any(|&(p, state)| state.block == log.block && any_wood_adjacent(world, p)) {
       return Err(UndoError);
     }
     let blocked = plan.iter().filter(|(p, _)| world.get(*p) != block![air]).count();
-    if blocked * 100 >= plan.len() * 5 { return Err(UndoError); }
+    if blocked * 100 >= plan.len() * 5 {
+      return Err(UndoError);
+    }
     for (p, state) in plan {
-      if world.get(p) == block![air] { world.set(p, state); }
+      if world.get(p) == block![air] {
+        world.set(p, state);
+      }
     }
     Ok(())
   }
 }
 
-fn add_plus(plan: &mut Vec<(Pos, BlockState)>, pos: Pos, y: i32, leaf: BlockState, remove: i32, rng: &mut Rng) {
+fn add_plus(
+  plan: &mut Vec<(Pos, BlockState)>,
+  pos: Pos,
+  y: i32,
+  leaf: BlockState,
+  remove: i32,
+  rng: &mut Rng,
+) {
   plan.push((pos + Pos::new(0, y, 0), leaf));
   for (x, z) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-    if rng.range(0..100) >= remove { plan.push((pos + Pos::new(x, y, z), leaf)); }
+    if rng.range(0..100) >= remove {
+      plan.push((pos + Pos::new(x, y, z), leaf));
+    }
   }
 }
 
-fn add_square(plan: &mut Vec<(Pos, BlockState)>, pos: Pos, y: i32, leaf: BlockState, corner_remove: i32, rng: &mut Rng) {
+fn add_square(
+  plan: &mut Vec<(Pos, BlockState)>,
+  pos: Pos,
+  y: i32,
+  leaf: BlockState,
+  corner_remove: i32,
+  rng: &mut Rng,
+) {
   for x in -1_i32..=1 {
     for z in -1_i32..=1 {
-      if x.abs() == 1 && z.abs() == 1 && rng.range(0..100) < corner_remove { continue; }
+      if x.abs() == 1 && z.abs() == 1 && rng.range(0..100) < corner_remove {
+        continue;
+      }
       plan.push((pos + Pos::new(x, y, z), leaf));
     }
   }

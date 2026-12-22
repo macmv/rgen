@@ -88,8 +88,8 @@ pub trait Generator {
 pub struct CachedWorld {
   base_chunks: Mutex<HashMap<ChunkPos, PartialChunk>>,
 
-  // FIXME: Need to clean up this map once it gets full. The cleanup needs to be somewhat
-  // intelligent, so this is kinda tricky.
+  // FIXME: Need to clean up this map once it gets full. The cleanup needs to be
+  // somewhat intelligent, so this is kinda tricky.
   chunks: Mutex<StagedWorldStorage>,
 
   requester: Requester,
@@ -129,8 +129,9 @@ pub struct StagedWorldStorage {
 }
 
 enum PartialChunk {
-  // This is insertted into the `base_chunks` map while the chunk is being generated. Its a sort
-  // of lock that hints to other threads not to generate this chunk.
+  // This is insertted into the `base_chunks` map while the chunk is being
+  // generated. Its a sort of lock that hints to other threads not to generate
+  // this chunk.
   Building,
 }
 

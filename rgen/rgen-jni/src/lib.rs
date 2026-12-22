@@ -161,7 +161,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_reload_1generator(
   world_dir: JString,
 ) -> jint {
   match recompile() {
-    Ok(_) => {},
+    Ok(_) => {}
     Err(m) => {
       print_errors(&mut env, &m);
       return 1;
@@ -290,11 +290,7 @@ fn recompile() -> Result<(), String> {
     .output()
     .map_err(|err| format!("Could not run cargo: {err}"))?;
 
-  if res.status.success() {
-    Ok(())
-  } else {
-    Err(String::from_utf8_lossy(&res.stderr).into_owned())
-  }
+  if res.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&res.stderr).into_owned()) }
 }
 
 fn print_errors(env: &mut JNIEnv, m: &str) {

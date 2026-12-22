@@ -13,7 +13,8 @@ impl CachedWorld {
 
     for (&pos, chunk) in chunks.iter() {
       match chunk.stage {
-        // Base chunks: These can be GC'ed if none of the 8 surrounding chunks are decorated.
+        // Base chunks: These can be GC'ed if none of the 8 surrounding chunks
+        // are decorated.
         Stage::Base => {
           let mut can_gc = true;
           'outer: for rel_x in -1..=1 {
@@ -35,8 +36,8 @@ impl CachedWorld {
           }
         }
 
-        // Decorated chunks: These can be GC'ed if none of the 8 surrounding chunks are neighbor
-        // decorated.
+        // Decorated chunks: These can be GC'ed if none of the 8 surrounding
+        // chunks are neighbor decorated.
         Stage::Decorated => {
           let mut can_gc = true;
           'outer: for rel_x in -1..=1 {

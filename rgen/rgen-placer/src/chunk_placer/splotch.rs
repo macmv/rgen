@@ -52,13 +52,22 @@ impl ChunkPlacer for GroupedSplotch {
       let count = group_rng.range(i32::from(*self.count.start())..=i32::from(*self.count.end()));
       for _ in 0..count {
         let blob = Blob {
-          x: center.x + group_rng.range(-spread..=spread),
-          z: center.z + group_rng.range(-spread..=spread),
+          x:    center.x + group_rng.range(-spread..=spread),
+          z:    center.z + group_rng.range(-spread..=spread),
           seed: group_rng.next(),
         };
         place_blob_shaped(
-          chunk, chunk_pos, &blob, &p.replace, &p.below_replace,
-          &[p.place], &p.radius, &p.depth, None, 0.7, None,
+          chunk,
+          chunk_pos,
+          &blob,
+          &p.replace,
+          &p.below_replace,
+          &[p.place],
+          &p.radius,
+          &p.depth,
+          None,
+          0.7,
+          None,
         );
       }
     }
@@ -76,10 +85,21 @@ impl ChunkPlacer for BelowHeightSplotch {
     if patch.radius.is_empty() || patch.depth.is_empty() || *patch.depth.end() == 0 {
       return;
     }
-    for blob in blobs_near_radius(rng.next(), chunk_pos, patch.avg_per_chunk, i32::from(*patch.radius.end())) {
+    for blob in
+      blobs_near_radius(rng.next(), chunk_pos, patch.avg_per_chunk, i32::from(*patch.radius.end()))
+    {
       place_blob_shaped(
-        chunk, chunk_pos, &blob, &patch.replace, &patch.below_replace,
-        &[patch.place], &patch.radius, &patch.depth, None, 1.0, Some(self.max_y),
+        chunk,
+        chunk_pos,
+        &blob,
+        &patch.replace,
+        &patch.below_replace,
+        &[patch.place],
+        &patch.radius,
+        &patch.depth,
+        None,
+        1.0,
+        Some(self.max_y),
       );
     }
   }
@@ -96,10 +116,19 @@ impl ChunkPlacer for StartHeightSplotch {
     if patch.radius.is_empty() || patch.depth.is_empty() || *patch.depth.end() == 0 {
       return;
     }
-    for blob in blobs_near_radius(rng.next(), chunk_pos, patch.avg_per_chunk, i32::from(*patch.radius.end())) {
+    for blob in
+      blobs_near_radius(rng.next(), chunk_pos, patch.avg_per_chunk, i32::from(*patch.radius.end()))
+    {
       place_blob_with_start_height(
-        chunk, chunk_pos, &blob, &patch.replace, &patch.below_replace,
-        &[patch.place], &patch.radius, &patch.depth, Some(self.min_y),
+        chunk,
+        chunk_pos,
+        &blob,
+        &patch.replace,
+        &patch.below_replace,
+        &[patch.place],
+        &patch.radius,
+        &patch.depth,
+        Some(self.min_y),
       );
     }
   }
@@ -124,7 +153,7 @@ impl MixedSplotch {
 }
 
 struct ElongatedMixedSplotch {
-  patch: MixedSplotch,
+  patch:       MixedSplotch,
   width_ratio: f64,
 }
 
@@ -134,9 +163,22 @@ impl ChunkPlacer for ElongatedMixedSplotch {
     if p.place.is_empty() || p.radius.is_empty() || p.depth.is_empty() || *p.depth.end() == 0 {
       return;
     }
-    for blob in blobs_near_radius(rng.next(), chunk_pos, p.avg_per_chunk, i32::from(*p.radius.end())) {
-      place_blob_shaped(chunk, chunk_pos, &blob, &p.replace, &p.below_replace,
-      &p.place, &p.radius, &p.depth, None, self.width_ratio, None);
+    for blob in
+      blobs_near_radius(rng.next(), chunk_pos, p.avg_per_chunk, i32::from(*p.radius.end()))
+    {
+      place_blob_shaped(
+        chunk,
+        chunk_pos,
+        &blob,
+        &p.replace,
+        &p.below_replace,
+        &p.place,
+        &p.radius,
+        &p.depth,
+        None,
+        self.width_ratio,
+        None,
+      );
     }
   }
 }
@@ -260,7 +302,17 @@ fn place_blob(
   radius: &RangeInclusive<u8>,
   depth: &RangeInclusive<u8>,
 ) {
-  place_blob_with_start_height(chunk, chunk_pos, blob, replace, below_replace, materials, radius, depth, None);
+  place_blob_with_start_height(
+    chunk,
+    chunk_pos,
+    blob,
+    replace,
+    below_replace,
+    materials,
+    radius,
+    depth,
+    None,
+  );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -275,7 +327,19 @@ fn place_blob_with_start_height(
   depth: &RangeInclusive<u8>,
   min_start_y: Option<i32>,
 ) {
-  place_blob_shaped(chunk, chunk_pos, blob, replace, below_replace, materials, radius, depth, min_start_y, 1.0, None);
+  place_blob_shaped(
+    chunk,
+    chunk_pos,
+    blob,
+    replace,
+    below_replace,
+    materials,
+    radius,
+    depth,
+    min_start_y,
+    1.0,
+    None,
+  );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -333,8 +397,9 @@ fn place_blob_shaped(
         {
           continue;
         }
-        // Check only the first eligible block inside this chunk, before any writes.
-        // Reject this local patch attempt, not individual low columns or other blobs.
+        // Check only the first eligible block inside this chunk, before any
+        // writes. Reject this local patch attempt, not individual low columns
+        // or other blobs.
         if !start_checked {
           if min_start_y.is_some_and(|min_y| y < min_y) {
             return;
@@ -369,9 +434,15 @@ mod tests {
     let blob = Blob { x: -1, z: 8, seed: 42 };
     let render = |chunk: &mut rgen_base::Chunk, min_y| {
       place_blob_with_start_height(
-        &mut BiomeCachedChunk::new(&info, chunk), ChunkPos::new(0, 0), &blob,
-        &block![grass].into(), &block![dirt].into(), &[block![sand]],
-        &(6..=6), &(5..=5), min_y,
+        &mut BiomeCachedChunk::new(&info, chunk),
+        ChunkPos::new(0, 0),
+        &blob,
+        &block![grass].into(),
+        &block![dirt].into(),
+        &[block![sand]],
+        &(6..=6),
+        &(5..=5),
+        min_y,
       );
     };
     let original = terrain(&info, 74);
@@ -381,15 +452,20 @@ mod tests {
     let mut normal = original.clone();
     render(&mut normal, None);
     assert_ne!(normal.data(), original.data());
-    let first = (0..16).flat_map(|x| (0..16).map(move |z| (x, z)))
-      .find(|&(x, z)| normal.get(ChunkRelPos::new(x, 74, z)) == info.encode(block![sand])).unwrap();
+    let first = (0..16)
+      .flat_map(|x| (0..16).map(move |z| (x, z)))
+      .find(|&(x, z)| normal.get(ChunkRelPos::new(x, 74, z)) == info.encode(block![sand]))
+      .unwrap();
 
     let mut sloped = rgen_base::Chunk::new();
     for x in 0..16 {
       for z in 0..16 {
         let height = if (x, z) == first { 75 } else { 74 };
         for y in 0..=height {
-          sloped.set(ChunkRelPos::new(x, y, z), info.encode(if y == height { block![grass] } else { block![dirt] }));
+          sloped.set(
+            ChunkRelPos::new(x, y, z),
+            info.encode(if y == height { block![grass] } else { block![dirt] }),
+          );
         }
         sloped.add_surface(ChunkRelPos::new(x, height, z));
       }

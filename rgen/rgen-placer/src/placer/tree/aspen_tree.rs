@@ -2,8 +2,7 @@ use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_llama::Structure;
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
 pub struct AspenTree {
   pub place_above:   BlockFilter,
@@ -50,7 +49,8 @@ impl Placer for AspenTree {
     let below_pos = pos + Pos::new(0, -1, 0);
     if !self.place_above.contains(world.get(below_pos))
       || world.get(pos) != block![air]
-      || super::basic::trunk_in_3x3(world, pos, self.trunk) {
+      || super::basic::trunk_in_3x3(world, pos, self.trunk)
+    {
       return Err(UndoError);
     }
 

@@ -1,8 +1,10 @@
 use rgen_base::{BlockFilter, BlockState, Pos, block};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::{any_wood_adjacent, is_wood_log};
+use crate::{
+  Placer, Random, Result, Rng,
+  placer::wood_clearance::{any_wood_adjacent, is_wood_log},
+};
 
 /// Concrete test willow with a short core and three rotated branch types.
 pub struct WillowTree {
@@ -20,7 +22,9 @@ impl Placer for WillowTree {
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
     let ground = pos + Pos::new(0, -1, 0);
-    if !self.plantable.contains(world.get(ground)) { return Err(UndoError); }
+    if !self.plantable.contains(world.get(ground)) {
+      return Err(UndoError);
+    }
     for y in 0..4 {
       let trunk_pos = pos + Pos::new(0, y, 0);
       if !self.replaceable(world, trunk_pos) || any_wood_adjacent(world, trunk_pos) {
@@ -28,7 +32,8 @@ impl Placer for WillowTree {
       }
     }
     // Concrete palette for later visualization: lime/green core; pink, brown,
-    // red, orange A/B variants; white, black, blue, lightblue diagonal variants.
+    // red, orange A/B variants; white, black, blue, lightblue diagonal
+    // variants.
     let mut own_logs = Vec::new();
     for y in 0..4 {
       let trunk_pos = pos + Pos::new(0, y, 0);
@@ -44,9 +49,17 @@ impl Placer for WillowTree {
     let mut branch_ends = Vec::new();
     for i in 0..3 {
       let (mut dx, mut dz) = dirs[i];
-      for _ in 0..rotation { (dx, dz) = (-dz, dx); }
+      for _ in 0..rotation {
+        (dx, dz) = (-dz, dx);
+      }
       let origin = pos + Pos::new(0, 3, 0);
-      let variant = if i == 0 { a_variant } else if i == 1 { b_variant } else { rng.range(0..4) };
+      let variant = if i == 0 {
+        a_variant
+      } else if i == 1 {
+        b_variant
+      } else {
+        rng.range(0..4)
+      };
       if i < 2 {
         let color = self.log;
         let start = origin + Pos::new(dx, if variant == 2 { 1 } else { 0 }, dz);
@@ -54,7 +67,9 @@ impl Placer for WillowTree {
         branch_ends.push(start);
         if variant == 3 {
           let (mut other_x, mut other_z) = dirs[1 - i];
-          for _ in 0..rotation { (other_x, other_z) = (-other_z, other_x); }
+          for _ in 0..rotation {
+            (other_x, other_z) = (-other_z, other_x);
+          }
           // Combine our outward direction with the direction away from the
           // other branch: both horizontal coordinates change for a diagonal.
           let away = Pos::new(dx - other_x, 0, dz - other_z);
@@ -98,10 +113,14 @@ impl Placer for WillowTree {
       }
     }
     for end in branch_ends {
-      if world.get(end + Pos::new(0, 1, 0)) != block![air] { continue; }
+      if world.get(end + Pos::new(0, 1, 0)) != block![air] {
+        continue;
+      }
       for (x, z) in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] {
         let leaf = end + Pos::new(x, 0, z);
-        if self.replaceable(world, leaf) { world.set(leaf, self.leaves); }
+        if self.replaceable(world, leaf) {
+          world.set(leaf, self.leaves);
+        }
       }
       for (x, z) in [(-1, -1), (-1, 1), (1, -1), (1, 1)] {
         let corner = end + Pos::new(x, 0, z);
@@ -110,12 +129,22 @@ impl Placer for WillowTree {
         }
       }
       let top = end + Pos::new(0, 1, 0);
-      if self.replaceable(world, top) { world.set(top, self.leaves); }
+      if self.replaceable(world, top) {
+        world.set(top, self.leaves);
+      }
       for (x, z) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-        let hang = match rng.range(0..4) { 0 => 0, 1 | 2 => 1, _ => 3 };
+        let hang = match rng.range(0..4) {
+          0 => 0,
+          1 | 2 => 1,
+          _ => 3,
+        };
         for depth in 1..=hang {
           let leaf = end + Pos::new(x, -depth, z);
-          if self.replaceable(world, leaf) { world.set(leaf, self.leaves); } else { break; }
+          if self.replaceable(world, leaf) {
+            world.set(leaf, self.leaves);
+          } else {
+            break;
+          }
         }
         let upper_arm = end + Pos::new(x, 1, z);
         if rng.range(0..2) == 0 && self.replaceable(world, upper_arm) {
@@ -128,7 +157,13 @@ impl Placer for WillowTree {
 }
 
 impl WillowTree {
-  fn place_branch_log(&self, world: &mut PartialWorld, pos: Pos, log: BlockState, own_logs: &mut Vec<Pos>) {
+  fn place_branch_log(
+    &self,
+    world: &mut PartialWorld,
+    pos: Pos,
+    log: BlockState,
+    own_logs: &mut Vec<Pos>,
+  ) {
     if !self.replaceable(world, pos) {
       return;
     }

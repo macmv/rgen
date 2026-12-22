@@ -18,7 +18,8 @@ impl IcingPlacer for Glasswort {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
     let mut rng = chunk_rng(rng, chunk_pos);
     // Match the other icing scatter placers: old vertical jitter landed on
-    // level ground roughly one attempt in nine; now target the surface directly.
+    // level ground roughly one attempt in nine; now target the surface
+    // directly.
     for _ in 0..count(&mut rng, self.avg_per_chunk * f64::from(self.attempts) / 9.0) {
       let column = ChunkRelPos::new(rng.range(0..16) as u8, 0, rng.range(0..16) as u8);
       for i in 0..chunk.chunk.surfaces(column).len() {
@@ -51,7 +52,8 @@ pub(super) fn water_within_three_blocks(chunk: &BiomeCachedChunk, plant: ChunkRe
         }
         let x = i32::from(plant.x()) + dx;
         let z = i32::from(plant.z()) + dz;
-        // No wrapping or neighbor lookup: water outside the chunk does not count.
+        // No wrapping or neighbor lookup: water outside the chunk does not
+        // count.
         if !(0..16).contains(&x) || !(0..16).contains(&z) {
           continue;
         }

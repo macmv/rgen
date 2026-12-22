@@ -3,7 +3,7 @@ use rgen_base::{BlockInfo, ChunkPos, ChunkRelPos, block};
 
 /// Places fully grown, two-block reeds rooted in water.
 pub struct Reeds {
-  pub radius: std::ops::RangeInclusive<u8>,
+  pub radius:                 std::ops::RangeInclusive<u8>,
   pub avg_per_chunk:          f64,
   pub attempts:               u32,
   /// Default rule: reeds sit above one water block, with ground directly
@@ -12,7 +12,14 @@ pub struct Reeds {
 }
 
 impl Default for Reeds {
-  fn default() -> Self { Reeds { radius: 2..=6, avg_per_chunk: 1.0, attempts: 64, must_be_one_block_deep: true } }
+  fn default() -> Self {
+    Reeds {
+      radius:                 2..=6,
+      avg_per_chunk:          1.0,
+      attempts:               64,
+      must_be_one_block_deep: true,
+    }
+  }
 }
 
 impl IcingPlacer for Reeds {

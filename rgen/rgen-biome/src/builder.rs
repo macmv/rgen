@@ -25,14 +25,16 @@ pub struct BiomeBuilder {
   pub min_height: u32,
   pub max_height: u32,
 
-  // First pass placers. These run on multiple threads, and can only access a single chunk.
+  // First pass placers. These run on multiple threads, and can only access a
+  // single chunk.
   chunk_placers: Vec<Box<dyn ChunkPlacer>>,
 
-  // Last pass placers. These run once a chunk is final (all 8 neighbors are decorated), and can
-  // only access that one chunk.
+  // Last pass placers. These run once a chunk is final (all 8 neighbors are
+  // decorated), and can only access that one chunk.
   icing_placers: Vec<Box<dyn IcingPlacer>>,
 
-  // Second pass placers. These all run on one thread, but can access the 8 surrounding chunks.
+  // Second pass placers. These all run on one thread, but can access the 8
+  // surrounding chunks.
   placers: Vec<PlacerBuilder>,
 }
 

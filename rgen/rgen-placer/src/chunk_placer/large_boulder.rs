@@ -5,8 +5,8 @@ use crate::{BiomeCachedChunk, ChunkPlacer, Random, Rng};
 
 /// A partly buried boulder with uneven sides and a rounded crown.
 pub struct LargeBoulder {
-  pub ground: BlockFilter,
-  pub materials: Vec<BlockState>,
+  pub ground:        BlockFilter,
+  pub materials:     Vec<BlockState>,
   pub avg_per_chunk: f64,
 }
 
@@ -44,10 +44,13 @@ impl ChunkPlacer for LargeBoulder {
             continue;
           }
           let base = ChunkRelPos::new((x + dx) as u8, y, (z + dz) as u8);
-          let top = (0..height).rev().find(|&dy| {
-            let rise = f64::from(dy) / f64::from(height - 1);
-            edge + rise * rise <= roughness || (dx == 0 && dz == 0)
-          }).unwrap_or(0);
+          let top = (0..height)
+            .rev()
+            .find(|&dy| {
+              let rise = f64::from(dy) / f64::from(height - 1);
+              edge + rise * rise <= roughness || (dx == 0 && dz == 0)
+            })
+            .unwrap_or(0);
           let Some(&surface) = chunk.chunk.surfaces(base).first() else { continue };
           let surface = i32::from(surface);
           columns.push((dx, dz, base, surface, top));
@@ -57,10 +60,10 @@ impl ChunkPlacer for LargeBoulder {
       // Follow hillsides down by at most three blocks. Steeper drops count as
       // unsupported, so most of the original footprint must still meet land.
       let supported = |base: ChunkRelPos, surface: i32| {
-        surface >= y - 3
-          && self.ground.contains(chunk.get(base.with_y(surface)))
+        surface >= y - 3 && self.ground.contains(chunk.get(base.with_y(surface)))
       };
-      let contact = columns.iter().filter(|&&(_, _, base, surface, _)| supported(base, surface)).count();
+      let contact =
+        columns.iter().filter(|&&(_, _, base, surface, _)| supported(base, surface)).count();
       if contact * 3 < columns.len() * 2 {
         continue;
       }
@@ -79,11 +82,13 @@ impl ChunkPlacer for LargeBoulder {
         } else {
           // Keep only a thin, rounded lip next to rock that continues into
           // the hillside. The rest of the cliff-facing footprint is trimmed.
-          if top < y + 2 || !columns.iter().any(|&(nx, nz, neighbor, ground, cap)| {
-            (nx - dx).abs() + (nz - dz).abs() == 1
-              && supported(neighbor, ground)
-              && y + cap >= top
-          }) {
+          if top < y + 2
+            || !columns.iter().any(|&(nx, nz, neighbor, ground, cap)| {
+              (nx - dx).abs() + (nz - dz).abs() == 1
+                && supported(neighbor, ground)
+                && y + cap >= top
+            })
+          {
             continue;
           }
           y + 2

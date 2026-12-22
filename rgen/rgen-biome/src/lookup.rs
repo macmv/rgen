@@ -9,7 +9,7 @@ use crate::{
   builder::BiomeBuilder,
   feature,
   table::{CLIMATE_TABLE, ClimateType, GeographicType},
-  terrain::{is_delta, is_river, is_canyon, watershed_coast},
+  terrain::{is_canyon, is_delta, is_river, watershed_coast},
 };
 
 #[derive(Debug)]
@@ -86,7 +86,9 @@ impl WorldBiomes {
       return GeographicType::River;
     }
 
-    if let Some(coast) = watershed_coast(noise) { return coast; }
+    if let Some(coast) = watershed_coast(noise) {
+      return coast;
+    }
 
     use ContinentalnessCategory::*;
 
@@ -136,18 +138,21 @@ impl WorldBiomes {
     self.choose_surface_biome_from_key(key)
   }
 
-  /// Keep the generation biome and offer its own group's mountain biome for snow.
+  /// Keep the generation biome and offer its own group's mountain biome for
+  /// snow.
   pub fn surface_biome_ids(&self, pos: Pos) -> (Biome, Option<Biome>) {
     let key = self.choose_surface_biome_cached(pos);
     let current = self.choose_surface_biome_from_key(key).id;
     let mountain = if matches!(key.geographic, GeographicType::Standard | GeographicType::Hills)
-      && matches!(self.continentalness_category(pos),
-        ContinentalnessCategory::NearInland | ContinentalnessCategory::MidInland | ContinentalnessCategory::FarInland)
-    {
-      let id = self.choose_surface_biome_from_key(BiomeKey {
-        geographic: GeographicType::Mountains,
-        ..key
-      }).id;
+      && matches!(
+        self.continentalness_category(pos),
+        ContinentalnessCategory::NearInland
+          | ContinentalnessCategory::MidInland
+          | ContinentalnessCategory::FarInland
+      ) {
+      let id = self
+        .choose_surface_biome_from_key(BiomeKey { geographic: GeographicType::Mountains, ..key })
+        .id;
       (id != current && id != Biome::Void).then_some(id)
     } else {
       None
@@ -155,10 +160,12 @@ impl WorldBiomes {
     (current, mountain)
   }
 
-  /// The group is named by its Standard entry, even where another biome shares its row.
+  /// The group is named by its Standard entry, even where another biome shares
+  /// its row.
   pub fn climate_group_at(&self, pos: Pos) -> Option<&'static str> {
     let key = self.choose_surface_biome_cached(pos);
-    if !enabled!(Biomes) || feature::BIOME_OVERRIDE
+    if !enabled!(Biomes)
+      || feature::BIOME_OVERRIDE
       || self.composition_lookup.override_for(key.geographic).is_some()
       || matches!(key.geographic, GeographicType::Ocean | GeographicType::MushroomIsland)
     {
@@ -188,7 +195,9 @@ impl WorldBiomes {
 
   fn choose_surface_biome_cached(&self, pos: Pos) -> BiomeKey {
     // Inspector splines and density toggles can change without a new seed.
-    if cfg!(feature = "inspector") { return self.choose_surface_biome_uncached(pos); }
+    if cfg!(feature = "inspector") {
+      return self.choose_surface_biome_uncached(pos);
+    }
     #[cfg(feature = "dev")]
     type CacheKey = (u64, i32, i32, crate::DevSettings);
     #[cfg(not(feature = "dev"))]
@@ -284,9 +293,7 @@ impl WorldBiomes {
   }
 
   /// Stable weighted-selection roll shared by all columns in this region.
-  pub fn biome_region_roll(&self, pos: Pos) -> u32 {
-    self.variance_map.sample(pos.x, pos.z)
-  }
+  pub fn biome_region_roll(&self, pos: Pos) -> u32 { self.variance_map.sample(pos.x, pos.z) }
 }
 
 fn weighted_biome(biomes: &[BiomeBuilder], roll: u32) -> &BiomeBuilder {

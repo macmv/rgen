@@ -7,8 +7,8 @@ use crate::{
 
 /// Places a single fire after trees and other features have been generated.
 pub struct Fire {
-  pub place_above: BlockFilter,
-  pub hazards: BlockFilter,
+  pub place_above:   BlockFilter,
+  pub hazards:       BlockFilter,
   pub avg_per_chunk: f64,
 }
 
@@ -18,7 +18,8 @@ impl IcingPlacer for Fire {
     let mut rng = chunk_rng(rng, chunk_pos);
     for _ in 0..count(&mut rng, self.avg_per_chunk) {
       for _ in 0..8 {
-        // Stay far enough from the chunk edge to inspect the entire clearance area.
+        // Stay far enough from the chunk edge to inspect the entire clearance
+        // area.
         let x = rng.range(CLEARANCE..16 - CLEARANCE);
         let z = rng.range(CLEARANCE..16 - CLEARANCE);
         let column = ChunkRelPos::new(x as u8, 0, z as u8);
@@ -37,9 +38,8 @@ impl IcingPlacer for Fire {
         let max_y = (fire.y() + CLEARANCE).min(255);
         let danger = (x - CLEARANCE..=x + CLEARANCE).any(|nx| {
           (z - CLEARANCE..=z + CLEARANCE).any(|nz| {
-            (min_y..=max_y).any(|y| {
-              self.hazards.contains(chunk.get(ChunkRelPos::new(nx as u8, y, nz as u8)))
-            })
+            (min_y..=max_y)
+              .any(|y| self.hazards.contains(chunk.get(ChunkRelPos::new(nx as u8, y, nz as u8))))
           })
         });
         if !danger {

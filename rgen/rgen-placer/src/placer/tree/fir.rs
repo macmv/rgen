@@ -4,8 +4,8 @@ use rgen_world::{PartialWorld, UndoError};
 use crate::{Placer, Random, Result, Rng};
 
 pub struct FirTree {
-  pub place_above:   BlockFilter,
-  pub avg_per_chunk: f64,
+  pub place_above:     BlockFilter,
+  pub avg_per_chunk:   f64,
   pub scatter_needles: bool,
 }
 
@@ -57,7 +57,12 @@ impl Placer for FirTree {
     }
     if self.scatter_needles {
       super::seasonal::scatter_needles(
-        world, rng, pos, &self.place_above, canopy, block![rgen:fir_leaf_litter],
+        world,
+        rng,
+        pos,
+        &self.place_above,
+        canopy,
+        block![rgen:fir_leaf_litter],
       );
     }
     Ok(())

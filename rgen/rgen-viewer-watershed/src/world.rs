@@ -32,23 +32,11 @@ impl Column {
 }
 
 impl BiomeInfo {
-  const VOID: BiomeInfo = BiomeInfo {
-    biome:           Biome::Void,
-    name:            "void",
-    color:           Color::BLACK,
-    land: false,
-  };
+  const VOID: BiomeInfo =
+    BiomeInfo { biome: Biome::Void, name: "void", color: Color::BLACK, land: false };
 
-  pub fn new(
-    biome: &BiomeBuilder,
-    land: bool,
-  ) -> BiomeInfo {
-    BiomeInfo {
-      biome: biome.id,
-      name: biome.name,
-      color: Color::from_hex(biome.color()),
-      land,
-    }
+  pub fn new(biome: &BiomeBuilder, land: bool) -> BiomeInfo {
+    BiomeInfo { biome: biome.id, name: biome.name, color: Color::from_hex(biome.color()), land }
   }
 }
 
@@ -75,7 +63,9 @@ impl World {
     let mut column = self.generator.height_info(pos);
     for y in (0..column.max_height() as i32).rev() {
       column.move_to(pos.with_y(y));
-      if column.underground() { return y as f64; }
+      if column.underground() {
+        return y as f64;
+      }
     }
     0.0
   }

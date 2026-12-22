@@ -183,10 +183,8 @@ impl WorldViewer {
     let epoch = self.render_epoch.load(Ordering::SeqCst);
     let water_hatch = self.water_hatch.load(Ordering::SeqCst);
     let scale = if water_hatch { 4 } else { 1 };
-    let mut chunk = RenderBuffer::new(
-      REGION_SIZE as u32 * scale as u32,
-      REGION_SIZE as u32 * scale as u32,
-    );
+    let mut chunk =
+      RenderBuffer::new(REGION_SIZE as u32 * scale as u32, REGION_SIZE as u32 * scale as u32);
 
     for rel_x in 0..REGION_SIZE {
       for rel_z in 0..REGION_SIZE {

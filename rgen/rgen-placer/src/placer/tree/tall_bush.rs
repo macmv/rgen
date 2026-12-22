@@ -1,22 +1,21 @@
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
 /// A layered bush with an upright log core and a broad, irregular canopy.
 pub struct TallBush {
   /// Ground accepted around the planting point and beneath outer leaves.
-  pub ground: BlockFilter,
+  pub ground:                   BlockFilter,
   /// Ground required directly beneath the trunk.
-  pub plantable: BlockFilter,
+  pub plantable:                BlockFilter,
   /// Existing plants that the bush is allowed to replace.
-  pub plants: BlockFilter,
-  pub log: BlockState,
-  pub leaves: BlockState,
+  pub plants:                   BlockFilter,
+  pub log:                      BlockState,
+  pub leaves:                   BlockState,
   /// Allow water beneath canopy positions during the surrounding-ground check.
   pub allow_water_under_leaves: bool,
-  pub avg_per_chunk: f64,
+  pub avg_per_chunk:            f64,
 }
 
 impl TallBush {
@@ -37,7 +36,9 @@ impl Placer for ShorelineTallBush {
     let mut near_water = false;
     'search: for x in -3_i32..=3 {
       for z in -3_i32..=3 {
-        if x * x + z * z > 9 { continue; }
+        if x * x + z * z > 9 {
+          continue;
+        }
         for y in -3..=0 {
           let water = pos + Pos::new(x, y, z);
           if world.get(water) == block![water]
@@ -49,7 +50,9 @@ impl Placer for ShorelineTallBush {
         }
       }
     }
-    if !near_water { return Err(UndoError); }
+    if !near_water {
+      return Err(UndoError);
+    }
     self.0.place(world, rng, pos)
   }
 }
@@ -153,7 +156,13 @@ impl TallBush {
     }
     let remove_one = rng.range(0..100) < 65;
     let remove_two = remove_one && rng.range(0..100) < 25;
-    let removed = if remove_two { 2 } else if remove_one { 1 } else { 0 };
+    let removed = if remove_two {
+      2
+    } else if remove_one {
+      1
+    } else {
+      0
+    };
     for (i, (x, z)) in sides.into_iter().enumerate() {
       if i >= removed {
         add_leaves(layer3 + Pos::new(x, 0, z));

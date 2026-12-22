@@ -7,11 +7,14 @@ mod bamboo;
 pub use bamboo::{Bamboo, BambooClump};
 
 mod clump;
-mod scatter;
 mod fire;
+mod scatter;
 pub use fire::Fire;
 mod spread;
-pub use clump::{BeachGrassAndFerns, Clumps, DoubleClumps, DriedGrassClumps, DriedGrassColor, GrassClumps, MixedGrassClumps};
+pub use clump::{
+  BeachGrassAndFerns, Clumps, DoubleClumps, DriedGrassClumps, DriedGrassColor, GrassClumps,
+  MixedGrassClumps,
+};
 pub use scatter::{DoubleScatter, Scatter};
 pub use spread::Spread;
 

@@ -16,8 +16,8 @@ fn rotate((x, z): (i32, i32), turns: i32) -> (i32, i32) {
 }
 
 pub struct RockFormation {
-  pub ground: BlockFilter,
-  pub materials: Vec<BlockState>,
+  pub ground:        BlockFilter,
+  pub materials:     Vec<BlockState>,
   pub avg_per_chunk: f64,
 }
 
@@ -54,15 +54,16 @@ impl ChunkPlacer for RockFormation {
         let y = i32::from(height);
         let ground = column.with_y(y);
         let lower = column.with_y(y + 1);
-        if y >= 255 || !chunk.is_active(ground)
-          || !self.ground.contains(chunk.get(ground)) || chunk.get(lower) != block![air]
+        if y >= 255
+          || !chunk.is_active(ground)
+          || !self.ground.contains(chunk.get(ground))
+          || chunk.get(lower) != block![air]
         {
           continue;
         }
         chunk.set(lower, *rng.choose(&self.materials));
         let upper = column.with_y(y + 2);
-        if y < 254 && (offset == (0, 0) || rng.range(0..10) == 0)
-          && chunk.get(upper) == block![air]
+        if y < 254 && (offset == (0, 0) || rng.range(0..10) == 0) && chunk.get(upper) == block![air]
         {
           chunk.set(upper, *rng.choose(&self.materials));
         }
@@ -72,20 +73,16 @@ impl ChunkPlacer for RockFormation {
 }
 
 pub struct ShorePools {
-  pub ground: BlockFilter,
-  pub fill: BlockState,
+  pub ground:        BlockFilter,
+  pub fill:          BlockState,
   pub avg_per_chunk: f64,
 }
 
 impl ChunkPlacer for ShorePools {
   fn place(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos) {
     let mut rng = chunk_rng(rng, chunk_pos);
-    let shapes: [&[(i32, i32)]; 4] = [
-      &[(0, 0)],
-      &[(0, 0), (1, 0)],
-      &[(0, 0), (0, 1), (1, 1)],
-      &[(-1, 0), (0, 0), (1, 0)],
-    ];
+    let shapes: [&[(i32, i32)]; 4] =
+      [&[(0, 0)], &[(0, 0), (1, 0)], &[(0, 0), (0, 1), (1, 1)], &[(-1, 0), (0, 0), (1, 0)]];
     for _ in 0..count(&mut rng, self.avg_per_chunk) {
       let x = rng.range(2..=13);
       let z = rng.range(2..=13);

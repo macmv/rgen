@@ -3,8 +3,7 @@ use std::ops::RangeInclusive;
 use rgen_base::{BlockFilter, BlockState, Pos};
 use rgen_world::{PartialWorld, UndoError};
 
-use crate::{Placer, Random, Result, Rng};
-use crate::placer::wood_clearance::any_wood_adjacent;
+use crate::{Placer, Random, Result, Rng, placer::wood_clearance::any_wood_adjacent};
 
 pub struct BasicTree {
   pub place_above:   BlockFilter,
@@ -12,7 +11,7 @@ pub struct BasicTree {
   pub leaves:        BlockState,
   pub avg_per_chunk: f64,
   /// Number of log blocks, excluding the leaf above the trunk. Minimum three.
-  pub trunk_height: RangeInclusive<i32>,
+  pub trunk_height:  RangeInclusive<i32>,
 }
 
 impl Default for BasicTree {
@@ -22,7 +21,7 @@ impl Default for BasicTree {
       trunk:         block![log[variant = "oak"]],
       leaves:        block![leaves[variant = "oak"]],
       avg_per_chunk: 0.8,
-      trunk_height: 6..=9,
+      trunk_height:  6..=9,
     }
   }
 }
@@ -38,10 +37,10 @@ impl Placer for BasicTree {
 }
 
 pub struct BasicJungleTree {
-  pub place_above: BlockFilter,
+  pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
-  pub water_only: bool,
-  pub extra_vines: bool,
+  pub water_only:    bool,
+  pub extra_vines:   bool,
 }
 
 impl Placer for BasicJungleTree {
@@ -66,7 +65,8 @@ impl Placer for BasicJungleTree {
     let base = pos;
     let pos = base + up * depth;
     let height = rng.range(7..=11);
-    if pos.y <= 1 || pos.y + height + 1 >= 255
+    if pos.y <= 1
+      || pos.y + height + 1 >= 255
       || (0..height).any(|y| world.get(pos + Pos::new(0, y, 0)) != block![air])
     {
       return Err(UndoError);
@@ -81,14 +81,17 @@ impl Placer for BasicJungleTree {
       leaves,
       avg_per_chunk: self.avg_per_chunk,
       trunk_height: height..=height,
-    }.place_tree(world, rng, pos, |leaf| crown.push(leaf))?;
+    }
+    .place_tree(world, rng, pos, |leaf| crown.push(leaf))?;
     for y in 0..depth {
       world.set(base + up * y, trunk);
     }
 
     let mut sides = [
-      (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
-      (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+      (Pos::new(1, 0, 0), "west"),
+      (Pos::new(-1, 0, 0), "east"),
+      (Pos::new(0, 0, 1), "north"),
+      (Pos::new(0, 0, -1), "south"),
     ];
     rng.shuffle(&mut sides);
     if rng.range(0..10) == 0 {
@@ -107,7 +110,8 @@ impl Placer for BasicJungleTree {
     for &(offset, attachment) in sides.iter().take(face_count) {
       let length = if self.extra_vines { 6 } else { rng.range(3..=5) }.min(height - 3);
       let start = rng.range(1..=height - 2 - length);
-      let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+      let mut vine =
+        block![vine[east = false, west = false, north = false, south = false, up = false]];
       vine.set_prop(attachment, true);
       for y in start..start + length {
         let target = pos + offset + Pos::new(0, y, 0);
@@ -123,7 +127,12 @@ impl Placer for BasicJungleTree {
   }
 }
 
-pub(super) fn hang_jungle_vines(world: &mut PartialWorld, rng: &mut Rng, crown: &[Pos], leaves: BlockState) {
+pub(super) fn hang_jungle_vines(
+  world: &mut PartialWorld,
+  rng: &mut Rng,
+  crown: &[Pos],
+  leaves: BlockState,
+) {
   let down = Pos::new(0, -1, 0);
   let vine = block![rgen:hanging_vines[type = "bottom", flower = "none"]];
   for &leaf in crown {
@@ -164,7 +173,11 @@ impl Placer for OakTreeWithLitter {
 
 impl BasicTree {
   fn place_tree(
-    &self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos, mut on_leaf: impl FnMut(Pos),
+    &self,
+    world: &mut PartialWorld,
+    rng: &mut Rng,
+    pos: Pos,
+    mut on_leaf: impl FnMut(Pos),
   ) -> Result {
     if self.trunk_height.is_empty() || *self.trunk_height.start() < 3 {
       return Err(UndoError);
@@ -180,7 +193,8 @@ impl BasicTree {
       return Err(UndoError);
     }
     if self.trunk == block![log[variant = "oak", axis = "y"]]
-      && (trunk_in_3x3(world, pos, self.trunk) || boulder_in_3x3(world, pos)) {
+      && (trunk_in_3x3(world, pos, self.trunk) || boulder_in_3x3(world, pos))
+    {
       return Err(UndoError);
     }
     if (0..=height).any(|y| any_wood_adjacent(world, pos + Pos::new(0, y, 0))) {
@@ -247,9 +261,15 @@ impl Placer for OakGrove {
     let mut placed = 1;
     for (x, z) in directions {
       let column = pos + Pos::new(x, 0, z);
-      let Some(y) = world.surfaces(column).iter().map(|&y| i32::from(y) + 1)
-        .filter(|&y| (y - pos.y).abs() <= 3).min_by_key(|&y| (y - pos.y).abs())
-      else { continue };
+      let Some(y) = world
+        .surfaces(column)
+        .iter()
+        .map(|&y| i32::from(y) + 1)
+        .filter(|&y| (y - pos.y).abs() <= 3)
+        .min_by_key(|&y| (y - pos.y).abs())
+      else {
+        continue;
+      };
       if self.0.place(world, rng, column.with_y(y)).is_ok() {
         placed += 1;
         if placed == count {
@@ -309,7 +329,8 @@ pub(super) fn boulder_in_3x3(world: &PartialWorld, pos: Pos) -> bool {
           || block == block![rgen:mossy_cobblestone_rgen].block
           || block == block![rgen:mossy_stone].block
           || block == block![stone_slab].block
-          || block == block![stone_stairs].block {
+          || block == block![stone_stairs].block
+        {
           return true;
         }
       }

@@ -26,7 +26,7 @@ impl ChunkPlacer for WaterbedPatches {
 }
 
 struct MixedWaterbedPatches {
-  patches: WaterbedPatches,
+  patches:   WaterbedPatches,
   materials: Vec<BlockState>,
 }
 
@@ -43,7 +43,13 @@ impl WaterbedPatches {
     MixedWaterbedPatches { patches: self, materials }
   }
 
-  fn place_materials(&self, chunk: &mut BiomeCachedChunk, rng: &mut Rng, chunk_pos: ChunkPos, materials: &[BlockState]) {
+  fn place_materials(
+    &self,
+    chunk: &mut BiomeCachedChunk,
+    rng: &mut Rng,
+    chunk_pos: ChunkPos,
+    materials: &[BlockState],
+  ) {
     if self.radius.is_empty()
       || self.depth.is_empty()
       || *self.depth.end() == 0
@@ -53,7 +59,8 @@ impl WaterbedPatches {
     }
     let mut floors = [None; 256];
     let mut scanned = [false; 256];
-    // Include the candidate offset as well as the patch radius in source replay.
+    // Include the candidate offset as well as the patch radius in source
+    // replay.
     for source in blobs_near_radius(
       rng.next(),
       chunk_pos,
@@ -76,8 +83,12 @@ impl WaterbedPatches {
 impl WaterbedPatches {
   #[cfg(test)]
   fn place_blob(
-    &self, chunk: &mut BiomeCachedChunk, chunk_pos: ChunkPos, blob: &Blob,
-    floors: &mut [Option<i32>; 256], scanned: &mut [bool; 256],
+    &self,
+    chunk: &mut BiomeCachedChunk,
+    chunk_pos: ChunkPos,
+    blob: &Blob,
+    floors: &mut [Option<i32>; 256],
+    scanned: &mut [bool; 256],
   ) {
     self.place_blob_materials(chunk, chunk_pos, blob, floors, scanned, &[]);
   }
@@ -232,17 +243,23 @@ mod tests {
     let mut cached = BiomeCachedChunk::new(&info, &mut chunk);
     for x in 0..16 {
       for z in 0..16 {
-        cached.set_column(ChunkRelPos::new(x, 0, z), crate::BiomeColumn {
-          surface: TemporaryBiome(0),
-          cave: TemporaryBiome(1),
-          min_height: 63,
-        });
+        cached.set_column(
+          ChunkRelPos::new(x, 0, z),
+          crate::BiomeColumn {
+            surface:    TemporaryBiome(0),
+            cave:       TemporaryBiome(1),
+            min_height: 63,
+          },
+        );
       }
     }
     assert!(!cached.is_active(ChunkRelPos::new(8, 60, 8)));
     placer(1).place_blob(
-      &mut cached, ChunkPos::new(0, 0), &blob,
-      &mut [None; 256], &mut [false; 256],
+      &mut cached,
+      ChunkPos::new(0, 0),
+      &blob,
+      &mut [None; 256],
+      &mut [false; 256],
     );
     assert_eq!(cached.get(ChunkRelPos::new(8, 60, 8)), block![clay]);
     assert_eq!(cached.get(ChunkRelPos::new(8, 61, 8)), block![water]);
