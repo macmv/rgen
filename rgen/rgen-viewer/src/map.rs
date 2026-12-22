@@ -23,6 +23,16 @@ pub struct MapView {
 impl MapView {
   pub fn new() -> MapView { MapView { zoom: 0.5, origin: (0.0, 0.0) } }
 
+  /// Shows the blocks from (-2048, -2048) to (2048, 2048) in the middle of a
+  /// map of this size, at 8 blocks per pixel.
+  pub fn frame_overview(&mut self, size: Vec2, pixels_per_point: f32) {
+    let ppp = f64::from(pixels_per_point);
+    self.zoom = 1.0 / (8.0 * ppp);
+    // Whole pixels, so that each pixel shows exactly one sample.
+    let margin = |size: f32| ((f64::from(size) * ppp - 512.0) / 2.0).floor();
+    self.origin = (-2048.0 - margin(size.x) * 8.0, -2048.0 - margin(size.y) * 8.0);
+  }
+
   /// Moves the map along with the mouse.
   pub fn drag(&mut self, delta: Vec2) {
     self.origin.0 -= f64::from(delta.x) / self.zoom;
@@ -33,7 +43,9 @@ impl MapView {
   /// `offset` from the corner of the map where it is.
   pub fn zoom_around(&mut self, offset: Vec2, notches: f64) {
     let block = self.block_at(offset);
-    self.zoom = (self.zoom * 2.0_f64.powf(notches)).clamp(MIN_ZOOM, MAX_ZOOM);
+    // The overview may be further out than this on high density screens.
+    let min = MIN_ZOOM.min(self.zoom);
+    self.zoom = (self.zoom * 2.0_f64.powf(notches)).clamp(min, MAX_ZOOM);
     self.origin =
       (block.0 - f64::from(offset.x) / self.zoom, block.1 - f64::from(offset.y) / self.zoom);
   }

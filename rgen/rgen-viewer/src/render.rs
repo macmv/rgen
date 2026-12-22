@@ -7,8 +7,8 @@ use rgen_base::Pos;
 use crate::{
   color::Color,
   legend::{
-    CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, OCEAN, WATER, basin_color, climate_color,
-    geography_color,
+    BEIGE, CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, NAVY, OCEAN, RIVER_BLUE, TERRAIN_STOPS, WATER,
+    basin_color, climate_color, geography_color,
   },
   region::{REGION_SIZE, RegionPos},
   world::{Surface, World},
@@ -27,6 +27,9 @@ pub enum RenderMode {
   /// Renders the height of the surface.
   Height,
 
+  /// Colors land by elevation, shaded by its slope from west to east.
+  Terrain,
+
   /// Regions used for weighted biome selection.
   Voronoi,
 
@@ -42,6 +45,8 @@ pub enum RenderMode {
   Channels,
   /// `Channels`, with the land tinted by drainage basin.
   WatershedChannels,
+  /// Plain land and sea, under the drainage paths of every node.
+  RiverNetwork,
 
   /// Geographic category used for surface biome selection.
   Geography,
@@ -91,6 +96,50 @@ impl SurfaceGrid {
   }
 }
 
+/// How far west of a column the terrain map looks for its slope, in blocks.
+/// This is the same at every level, so a column is shaded alike at every zoom.
+const SHADE_SPAN: i32 = 8;
+
+/// The heights of the columns [`SHADE_SPAN`] blocks west of the samples along
+/// the west edge of a tile.
+fn west_heights(world: &World, region: RegionPos, accurate: bool) -> Vec<f64> {
+  let min = region.min_block_pos() + Pos::new(-SHADE_SPAN, 255, 0);
+  let stride = region.stride();
+  // Only this many samples along the west edge have their neighbor outside of
+  // the tile.
+  let outside = SHADE_SPAN / stride;
+  (0..REGION_SIZE * outside)
+    .map(|i| {
+      let offset = Pos::new(i % outside * stride, 0, i / outside * stride);
+      world.surface(min + offset, accurate).height
+    })
+    .collect()
+}
+
+/// The color of a column of the terrain map. `west` is the height of the column
+/// [`SHADE_SPAN`] blocks west of it.
+fn terrain_color(height: f64, west: f64, land: bool) -> Color32 {
+  if height <= 63.0 {
+    return Color::from_hex(if land { RIVER_BLUE } else { NAVY }).to_egui();
+  }
+  let rgb = |hex: u32| {
+    let [_, r, g, b] = hex.to_be_bytes();
+    [r, g, b].map(f64::from)
+  };
+  let above = TERRAIN_STOPS.partition_point(|&(y, _, _)| y < height);
+  let (low, high) =
+    (TERRAIN_STOPS[above.saturating_sub(1)], TERRAIN_STOPS[above.min(TERRAIN_STOPS.len() - 1)]);
+  let t = if high.0 > low.0 { (height - low.0) / (high.0 - low.0) } else { 0.0 };
+  let (low, high) = (rgb(low.1), rgb(high.1));
+  let shade = (1.0 + (height - west.max(63.0)) / 14.0).clamp(0.6, 1.35);
+  // Blended in f64 rather than with `Color`, to get exact channel values.
+  let [r, g, b] = std::array::from_fn(|i| {
+    let ramp = (low[i] * (1.0 - t) + high[i] * t).floor();
+    (ramp * shade).min(255.0) as u8
+  });
+  Color32::from_rgb(r, g, b)
+}
+
 struct Tile {
   scale: i32,
   image: ColorImage,
@@ -115,7 +164,11 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
   let needs_surfaces = water_hatch
     || matches!(
       mode,
-      RenderMode::Biomes | RenderMode::Height | RenderMode::Geography | RenderMode::Climate
+      RenderMode::Biomes
+        | RenderMode::Height
+        | RenderMode::Terrain
+        | RenderMode::Geography
+        | RenderMode::Climate
     );
   let surfaces =
     needs_surfaces.then(|| SurfaceGrid::new(world, region, settings.options.accurate_height));
@@ -124,14 +177,28 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
   let mut tile = Tile::new(if water_hatch && region.level == 0 { 4 } else { 1 });
   let stride = region.stride();
   let scale = tile.scale;
+  let west = (mode == RenderMode::Terrain)
+    .then(|| west_heights(world, region, settings.options.accurate_height));
 
   for rel_x in 0..REGION_SIZE {
     for rel_z in 0..REGION_SIZE {
       // Sample at the top of the world for surface biomes.
       let pos = region.min_block_pos() + Pos::new(rel_x * stride, 255, rel_z * stride);
-      let color = match &surfaces {
-        Some(surfaces) => color_at(world, mode, pos, Some((surfaces, rel_x, rel_z, stride))),
-        None => color_at(world, mode, pos, None),
+      let color = match (&surfaces, &west) {
+        (Some(surfaces), Some(west)) => {
+          let outside = SHADE_SPAN / stride;
+          let west = if rel_x < outside {
+            west[(rel_z * outside + rel_x) as usize]
+          } else {
+            surfaces.get(rel_x - outside, rel_z).height
+          };
+          let height = surfaces.get(rel_x, rel_z).height;
+          Color::from_egui(terrain_color(height, west, world.generator.is_continent_land(pos)))
+        }
+        (Some(surfaces), None) => {
+          color_at(world, mode, pos, Some((surfaces, rel_x, rel_z, stride)))
+        }
+        (None, _) => color_at(world, mode, pos, None),
       };
 
       // The outline of water, on the sides where it meets land.
@@ -193,6 +260,10 @@ fn color_at(
       shade.fade(biome, 0.4)
     }
     RenderMode::Height => Color::from_gray(surface().0.height as f32 / 256.0),
+    RenderMode::Terrain => unreachable!("terrain is colored from its own samples"),
+    RenderMode::RiverNetwork => {
+      Color::from_hex(if g.is_continent_land(pos) { BEIGE } else { NAVY })
+    }
     RenderMode::Geography => surface().1.fade(geography_color(g.geographic_type(pos)), 0.4),
     RenderMode::Climate => surface().1.fade(climate_color(g.climate_type(pos)), 0.4),
     RenderMode::Continentalness => Color::from_gray(g.sample_continentalness(pos) as f32),

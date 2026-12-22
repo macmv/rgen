@@ -14,7 +14,8 @@ use rgen_base::Pos;
 use rgen_biome::ELEVATION_SPACING;
 
 use crate::{
-  legend::{point_color, runoff_line},
+  color::Color,
+  legend::{NETWORK_CLASSES, network_line, point_color, runoff_line},
   map::MapView,
   pool::Pool,
   render::RenderMode,
@@ -82,6 +83,7 @@ impl Overlay {
       RenderMode::Channels | RenderMode::WatershedChannels => {
         (Layer::Paths, 2 * ELEVATION_SPACING, threshold)
       }
+      RenderMode::RiverNetwork => (Layer::Paths, 2 * ELEVATION_SPACING, 1),
       RenderMode::BroadElevation if points => (Layer::Points, 0, 1),
       _ => {
         self.queue(vec![]);
@@ -103,11 +105,22 @@ impl Overlay {
     let center = ((xs.start() + xs.end()) / 2, (zs.start() + zs.end()) / 2);
     visible.sort_by_key(|s| (s.x - center.0).pow(2) + (s.z - center.1).pow(2));
 
-    for square in &visible {
-      match self.cache.get(square) {
-        Some(Samples::Lines(lines)) => draw_lines(painter, rect, view, lines, minimum),
-        Some(Samples::Points(points)) => draw_points(painter, rect, view, points),
-        None => {}
+    if mode == RenderMode::RiverNetwork {
+      // One class at a time across all squares, so rivers stay on top.
+      for class in 0..NETWORK_CLASSES.len() {
+        for square in &visible {
+          if let Some(Samples::Lines(lines)) = self.cache.get(square) {
+            draw_network(painter, rect, view, lines, class);
+          }
+        }
+      }
+    } else {
+      for square in &visible {
+        match self.cache.get(square) {
+          Some(Samples::Lines(lines)) => draw_lines(painter, rect, view, lines, minimum),
+          Some(Samples::Points(points)) => draw_points(painter, rect, view, points),
+          None => {}
+        }
       }
     }
 
@@ -172,6 +185,32 @@ fn draw_lines(
     let points =
       path.iter().map(|&(x, z)| view.screen(rect, (f64::from(x), f64::from(z)))).collect();
     painter.add(Shape::line(points, Stroke::new(width, color.to_egui())));
+  }
+}
+
+/// The lines of one class of the river network.
+fn draw_network(
+  painter: &Painter,
+  rect: Rect,
+  view: &MapView,
+  lines: &[(Vec<(i32, i32)>, u64)],
+  class: usize,
+) {
+  let color = Color::from_hex(NETWORK_CLASSES[class].1).to_egui();
+  for (path, runoff) in lines {
+    let (line_class, width) = network_line(*runoff);
+    if line_class != class {
+      continue;
+    }
+    let points: Vec<_> =
+      path.iter().map(|&(x, z)| view.screen(rect, (f64::from(x), f64::from(z)))).collect();
+    // Round off the ends and bends of wide lines, which are blunt otherwise.
+    if width > 2.0 {
+      for &point in &points {
+        painter.circle_filled(point, width / 2.0, color);
+      }
+    }
+    painter.add(Shape::line(points, Stroke::new(width, color)));
   }
 }
 

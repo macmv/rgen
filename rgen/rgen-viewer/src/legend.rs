@@ -75,6 +75,38 @@ pub fn point_color(height: f64) -> Color {
   Color::from_hex(POINT_BANDS[POINT_EDGES.partition_point(|&edge| height >= edge)].0)
 }
 
+/// The heights of the terrain map's color ramp, with their colors and names.
+pub const TERRAIN_STOPS: [(f64, u32, &str); 5] = [
+  (64.0, 0x78a064, "Y 64"),
+  (80.0, 0xbebe78, "Y 80"),
+  (104.0, 0xaa8250, "Y 104"),
+  (140.0, 0x7d5f50, "Y 140"),
+  (200.0, 0xf0f0f0, "Y 200+"),
+];
+/// Land at or below the water level, in the terrain map.
+pub const RIVER_BLUE: u32 = 0x468cdc;
+/// The sea of the terrain map and river network.
+pub const NAVY: u32 = 0x2e5280;
+/// The land under the river network.
+pub const BEIGE: u32 = 0xded8c4;
+
+/// The color of a line of the river network. Lines are drawn in the order of
+/// these classes, so that rivers end up on top.
+pub const NETWORK_CLASSES: [(u64, u32, &str); 3] =
+  [(1, 0x969080, "1-15"), (16, 0xaa6432, "16-63"), (64, 0x1e64c8, "64+ (wider with more)")];
+
+/// The class of a line of the river network, and its width.
+pub fn network_line(runoff: u64) -> (usize, f32) {
+  let class = NETWORK_CLASSES.partition_point(|&(min, _, _)| min <= runoff).saturating_sub(1);
+  let width = match class {
+    0 => 1.0,
+    1 => 3.0,
+    // One point wider on each side per doubling of the runoff.
+    _ => 3.0 + 2.0 * (runoff as f64 / 64.0).log2().min(3.0).floor() as f32,
+  };
+  (class, width)
+}
+
 pub const WATER: u32 = 0x009dc4;
 pub const LAND: u32 = 0x70a65b;
 pub const OCEAN: u32 = 0x4263a8;
@@ -143,6 +175,16 @@ pub fn color_key(mode: RenderMode, points: bool) -> (&'static str, Vec<(Color, &
     ),
     RenderMode::Climate => {
       ("Climate", climate_legend().into_iter().map(|(c, name)| (climate_color(c), name)).collect())
+    }
+    RenderMode::Terrain => {
+      let mut key = rows(&[(NAVY, "Sea"), (RIVER_BLUE, "Water on land, Y 63-")]);
+      key.extend(TERRAIN_STOPS.iter().map(|&(_, c, name)| (Color::from_hex(c), name)));
+      ("Terrain", key)
+    }
+    RenderMode::RiverNetwork => {
+      let mut key = rows(&[(NAVY, "Sea"), (BEIGE, "Land")]);
+      key.extend(NETWORK_CLASSES.iter().rev().map(|&(_, c, name)| (Color::from_hex(c), name)));
+      (UPSTREAM, key)
     }
     RenderMode::Voronoi => ("Biome regions", rows(&[(0xff00ff, "Colors identify regions")])),
     RenderMode::Continentalness => ("Continentalness", gray()),

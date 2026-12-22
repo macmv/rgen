@@ -114,7 +114,7 @@ impl Hover {
         rows.push(("Spill height", format!("Y {:.1}", drainage.spill_y)));
       }
     }
-    if matches!(mode, RenderMode::Runoff | RenderMode::Channels) {
+    if matches!(mode, RenderMode::Runoff | RenderMode::Channels | RenderMode::RiverNetwork) {
       let runoff = g.runoff(pos);
       let area = runoff * (ELEVATION_SPACING * ELEVATION_SPACING) as u64;
       rows.push(("Runoff", format!("{runoff} units")));

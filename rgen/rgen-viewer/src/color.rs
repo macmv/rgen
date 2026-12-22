@@ -18,6 +18,14 @@ impl Color {
 
   pub fn from_gray(value: f32) -> Color { Color { r: value, g: value, b: value } }
 
+  /// The inverse of [`Color::to_egui`].
+  pub fn from_egui(color: Color32) -> Color {
+    // Aimed at the middle of each step, so truncating gives the same value
+    // back.
+    let channel = |v: u8| (f32::from(v) + 0.5) / 255.0;
+    Color { r: channel(color.r()), g: channel(color.g()), b: channel(color.b()) }
+  }
+
   pub fn to_egui(self) -> Color32 {
     Color32::from_rgb((self.r * 255.0) as u8, (self.g * 255.0) as u8, (self.b * 255.0) as u8)
   }

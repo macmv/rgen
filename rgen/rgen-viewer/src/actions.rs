@@ -20,6 +20,7 @@ pub enum Action {
   NextThreshold,
   WatershedColors,
   SamplePoints,
+  Overview,
   RandomSeed,
   Quit,
 }
@@ -77,6 +78,7 @@ pub const MODE_GROUPS: &[(&str, &[Binding])] = &[
       Binding::mode(RenderMode::Geography, Key::Num3, "Geography"),
       Binding::mode(RenderMode::Climate, Key::Num4, "Climate"),
       Binding::mode(RenderMode::Voronoi, Key::Num5, "Biome regions"),
+      Binding::mode(RenderMode::Terrain, Key::Num6, "Terrain"),
     ],
   ),
   (
@@ -95,6 +97,7 @@ pub const MODE_GROUPS: &[(&str, &[Binding])] = &[
       Binding::mode(RenderMode::Drainage, Key::D, "Drainage"),
       Binding::mode(RenderMode::Runoff, Key::F, "Runoff"),
       Binding::mode(RenderMode::Channels, Key::G, "Channels"),
+      Binding::mode(RenderMode::RiverNetwork, Key::H, "River network"),
     ],
   ),
 ];
@@ -109,6 +112,7 @@ pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::NextThreshold, Key::N, "Next threshold"),
   Binding::new(Action::WatershedColors, Key::M, "Watershed colors"),
   Binding::new(Action::SamplePoints, Key::P, "Elevation points"),
+  Binding::new(Action::Overview, Key::T, "Overview 4096x4096"),
   Binding::new(Action::RandomSeed, Key::R, "Random seed"),
   Binding::new(Action::Quit, Key::Escape, "Quit"),
 ];

@@ -60,6 +60,8 @@ pub struct App {
   pub threshold:    u64,
   watershed_colors: bool,
   sample_points:    bool,
+  /// Set to frame the overview once the size of the map is known.
+  overview:         bool,
 }
 
 impl App {
@@ -78,6 +80,7 @@ impl App {
       threshold:        THRESHOLDS[1],
       watershed_colors: false,
       sample_points:    false,
+      overview:         false,
     }
   }
 
@@ -126,6 +129,7 @@ impl App {
       }
       Action::WatershedColors => self.watershed_colors ^= true,
       Action::SamplePoints => self.sample_points ^= true,
+      Action::Overview => self.overview = true,
       Action::RandomSeed => self.set_seed(ctx, rand::random()),
       Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
     }
@@ -141,7 +145,11 @@ impl App {
       Action::ColorKey => Some(self.color_key),
       Action::WatershedColors => Some(self.watershed_colors),
       Action::SamplePoints => Some(self.sample_points),
-      Action::Mode(_) | Action::NextThreshold | Action::RandomSeed | Action::Quit => None,
+      Action::Mode(_)
+      | Action::NextThreshold
+      | Action::Overview
+      | Action::RandomSeed
+      | Action::Quit => None,
     }
   }
 
@@ -181,6 +189,9 @@ impl App {
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, Color32::BLACK);
 
+    if std::mem::take(&mut self.overview) {
+      self.view.frame_overview(rect.size(), ui.ctx().pixels_per_point());
+    }
     if response.dragged() {
       self.view.drag(response.drag_delta());
     }
