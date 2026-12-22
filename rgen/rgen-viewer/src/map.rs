@@ -117,10 +117,42 @@ impl MapView {
     }
   }
 
+  /// Highlights exactly the physical pixels that the block's texel colors, or a
+  /// single pixel if the block is smaller than that.
   pub fn draw_block_outline(&self, painter: &Painter, rect: Rect, pos: Pos) {
-    let size = Vec2::splat(self.zoom.max(2.0) as f32);
-    let block = Rect::from_min_size(self.screen_pos(rect, pos), size);
-    painter.rect_stroke(block, 0.0, Stroke::new(1.0_f32, Color32::BLUE));
+    let scale = painter.ctx().pixels_per_point();
+    let min = self.screen_pos(rect, pos);
+    let max = self.screen_pos(rect, pos + Pos::new(1, 0, 1));
+    let pixels = |min: f32, max: f32| {
+      let (start, end) = ((min * scale).round(), (max * scale).round());
+      if end > start {
+        (start, end)
+      } else {
+        let center = ((min + max) / 2.0 * scale).floor();
+        (center, center + 1.0)
+      }
+    };
+    let ((left, right), (top, bottom)) = (pixels(min.x, max.x), pixels(min.y, max.y));
+
+    // Plain quads, as strokes spill outside of their rect, and filled rects get
+    // blurred edges.
+    let mut mesh = egui::Mesh::default();
+    let mut fill = |left: f32, top: f32, right: f32, bottom: f32| {
+      let min = Pos2::new(left / scale, top / scale);
+      let max = Pos2::new(right / scale, bottom / scale);
+      mesh.add_colored_rect(Rect::from_min_max(min, max), Color32::BLUE);
+    };
+    // An outline one point wide inside the block, or all of a small block.
+    let width = scale.round().max(1.0);
+    if right - left <= 2.0 * width || bottom - top <= 2.0 * width {
+      fill(left, top, right, bottom);
+    } else {
+      fill(left, top, right, top + width);
+      fill(left, bottom - width, right, bottom);
+      fill(left, top + width, left + width, bottom - width);
+      fill(right - width, top + width, right, bottom - width);
+    }
+    painter.add(mesh);
   }
 
   /// An arrow to a dot, from one drainage sample to the next one downstream.
