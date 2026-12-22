@@ -73,9 +73,16 @@ This is an application that shows the world from the top-down view, to get a qui
 biomes are placed. It lets you see thousands of blocks at a time, so its good for getting a large
 scale view of the world.
 
+It also shows how the watersheds are planned: continents, broad elevation, drainage basins, runoff
+and channels.
+
 Drag to move and scroll to zoom. The side panel picks what to show, loads a seed, and describes the
 block under the mouse. Every keybind has a button or checkbox there with the key on it; the table of
-them is in `actions.rs`. Heights come from the height function alone, unless "Accurate height" is on,
-which scans each column so that the 3D noise is included, and is much slower.
+them is in `actions.rs`. The number row picks a map of the surface, the `Q` row a noise map, the `A`
+row a step of the watershed plan, and the `Z` row toggles options. Heights come from the height
+function alone, unless "Accurate height" is on, which scans each column so that the 3D noise is
+included, and is much slower.
+
+Anything too slow to do while drawing a frame is sampled on background threads (`pool.rs`).
 
 Pass a seed as the first argument to use that seed, otherwise a random one is picked.
