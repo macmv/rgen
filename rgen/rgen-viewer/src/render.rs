@@ -65,23 +65,27 @@ pub struct RenderSettings {
   pub options: RenderOptions,
 }
 
-/// Columns around a tile that are needed to shade its edges.
+/// Samples around a tile that are needed to shade its edges.
 const MARGIN: i32 = 1;
 const GRID_SIZE: i32 = REGION_SIZE + MARGIN * 2;
 
-/// The surface of every column of a tile, plus the margin around it.
+/// The surface at every sample of a tile, plus the margin around it.
 struct SurfaceGrid(Vec<Surface>);
 
 impl SurfaceGrid {
   fn new(world: &World, region: RegionPos, accurate: bool) -> SurfaceGrid {
-    let min = region.min_block_pos() + Pos::new(-MARGIN, 255, -MARGIN);
+    let stride = region.stride();
+    let min = region.min_block_pos() + Pos::new(-MARGIN * stride, 255, -MARGIN * stride);
     let surfaces = (0..GRID_SIZE * GRID_SIZE)
-      .map(|i| world.surface(min + Pos::new(i % GRID_SIZE, 0, i / GRID_SIZE), accurate))
+      .map(|i| {
+        let offset = Pos::new(i % GRID_SIZE * stride, 0, i / GRID_SIZE * stride);
+        world.surface(min + offset, accurate)
+      })
       .collect();
     SurfaceGrid(surfaces)
   }
 
-  /// The column at this position, relative to the tile.
+  /// The column of this sample of the tile.
   fn get(&self, x: i32, z: i32) -> Surface {
     self.0[((z + MARGIN) * GRID_SIZE + x + MARGIN) as usize]
   }
@@ -115,15 +119,18 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
     );
   let surfaces =
     needs_surfaces.then(|| SurfaceGrid::new(world, region, settings.options.accurate_height));
-  let mut tile = Tile::new(if water_hatch { 4 } else { 1 });
+  // Zoomed out, a sample is barely a pixel, so there is no room to subdivide
+  // it.
+  let mut tile = Tile::new(if water_hatch && region.level == 0 { 4 } else { 1 });
+  let stride = region.stride();
   let scale = tile.scale;
 
   for rel_x in 0..REGION_SIZE {
     for rel_z in 0..REGION_SIZE {
       // Sample at the top of the world for surface biomes.
-      let pos = region.min_block_pos() + Pos::new(rel_x, 255, rel_z);
+      let pos = region.min_block_pos() + Pos::new(rel_x * stride, 255, rel_z * stride);
       let color = match &surfaces {
-        Some(surfaces) => color_at(world, mode, pos, Some((surfaces, rel_x, rel_z))),
+        Some(surfaces) => color_at(world, mode, pos, Some((surfaces, rel_x, rel_z, stride))),
         None => color_at(world, mode, pos, None),
       };
 
@@ -143,7 +150,11 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
             || (border_right && sub_x == scale - 1)
             || (border_top && sub_z == 0)
             || (border_bottom && sub_z == scale - 1);
-          let on_hatch = wet && (pos.x * scale + sub_x + pos.z * scale + sub_z).rem_euclid(12) < 2;
+          // The hatching is spaced in samples, so it looks alike at every
+          // level.
+          let stripe =
+            (pos.x.div_euclid(stride) + pos.z.div_euclid(stride)) * scale + sub_x + sub_z;
+          let on_hatch = wet && stripe.rem_euclid(12) < 2;
           let pixel = if on_outline {
             Color::from_hex(0x073b55)
           } else if on_hatch {
@@ -160,18 +171,18 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
   tile.image
 }
 
-/// The color of one column. The surfaces, and the position of the column in
-/// them, are given for the modes that show them.
+/// The color of one column. The surfaces, the position of the column in them,
+/// and their spacing, are given for the modes that show them.
 fn color_at(
   world: &World,
   mode: RenderMode,
   pos: Pos,
-  surfaces: Option<(&SurfaceGrid, i32, i32)>,
+  surfaces: Option<(&SurfaceGrid, i32, i32, i32)>,
 ) -> Color {
   let g = &world.generator;
   let surface = || {
-    let (surfaces, x, z) = surfaces.expect("this mode needs surfaces");
-    (surfaces.get(x, z), shade(surfaces, x, z))
+    let (surfaces, x, z, stride) = surfaces.expect("this mode needs surfaces");
+    (surfaces.get(x, z), shade(surfaces, x, z, stride))
   };
   let ocean = Color::from_hex(OCEAN);
 
@@ -211,7 +222,7 @@ fn color_at(
 }
 
 /// The brightness of a column: a hillshade of its slope, lightened by height.
-fn shade(surfaces: &SurfaceGrid, x: i32, z: i32) -> Color {
+fn shade(surfaces: &SurfaceGrid, x: i32, z: i32, stride: i32) -> Color {
   let at = |dx, dz| surfaces.get(x + dx, z + dz).height;
 
   // a b c
@@ -221,8 +232,8 @@ fn shade(surfaces: &SurfaceGrid, x: i32, z: i32) -> Color {
   let (d, f) = (at(-1, 0), at(1, 0));
   let (g, h, i) = (at(-1, -1), at(0, -1), at(1, -1));
 
-  let dz_dx = ((c + 2.0 * f + i) * 4.0 - (a + 2.0 * d + g) * 4.0) / 8.0;
-  let dz_dy = ((g + 2.0 * h + i) * 4.0 - (a + 2.0 * b + c) * 4.0) / 8.0;
+  let dz_dx = ((c + 2.0 * f + i) * 4.0 - (a + 2.0 * d + g) * 4.0) / 8.0 / f64::from(stride);
+  let dz_dy = ((g + 2.0 * h + i) * 4.0 - (a + 2.0 * b + c) * 4.0) / 8.0 / f64::from(stride);
 
   let slope = (dz_dx.powi(2) + dz_dy.powi(2)).sqrt().atan();
   // The direction the column is facing.

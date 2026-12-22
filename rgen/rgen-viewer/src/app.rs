@@ -203,7 +203,8 @@ impl App {
 
     let settings = self.render_settings();
     let session = &mut self.session;
-    session.tiles.update(ui.ctx(), settings, self.view.area(rect));
+    let area = self.view.area(rect, ui.ctx().pixels_per_point());
+    session.tiles.update(ui.ctx(), settings, area);
     self.view.draw_tiles(&painter, rect, &session.tiles, settings.mode);
 
     session.overlay.draw(

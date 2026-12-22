@@ -4,7 +4,7 @@ use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, Vec2};
 use rgen_base::{ChunkPos, Pos};
 
 use crate::{
-  region::{REGION_SIZE, RegionPos},
+  region::RegionPos,
   render::RenderMode,
   tiles::{Area, Tiles},
 };
@@ -66,25 +66,41 @@ impl MapView {
 
   /// The regions to render, with one extra on each side to make panning
   /// smoother.
-  pub fn area(&self, rect: Rect) -> Area {
+  pub fn area(&self, rect: Rect, pixels_per_point: f32) -> Area {
+    let level = RegionPos::level_for(1.0 / (self.zoom * f64::from(pixels_per_point)));
     let (min, max) = self.corners(rect);
     let region = |block: (f64, f64)| {
-      RegionPos::from_pos(Pos::new(block.0.floor() as i32, 0, block.1.floor() as i32))
+      RegionPos::from_pos(Pos::new(block.0.floor() as i32, 0, block.1.floor() as i32), level)
     };
-    Area { min: region(min) + RegionPos::new(-1, -1), max: region(max) + RegionPos::new(1, 1) }
+    let (min, max) = (region(min), region(max));
+    Area { level, min: (min.x - 1, min.z - 1), max: (max.x + 1, max.z + 1) }
   }
 
   pub fn draw_tiles(&self, painter: &Painter, rect: Rect, tiles: &Tiles, mode: RenderMode) {
-    let area = self.area(rect);
+    let area = self.area(rect, painter.ctx().pixels_per_point());
     let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-    for x in area.min.x..=area.max.x {
-      for z in area.min.z..=area.max.z {
-        let region = RegionPos::new(x, z);
-        let Some(texture) = tiles.get(mode, region) else { continue };
-        let min = region.min_block_pos();
-        let max = min + Pos::new(REGION_SIZE, 0, REGION_SIZE);
-        let tile = Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max));
-        painter.image(texture.id(), tile, uv, Color32::WHITE);
+    let tile = |region: RegionPos| {
+      let min = region.min_block_pos();
+      let max = min + Pos::new(region.span(), 0, region.span());
+      Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max))
+    };
+
+    // Until every tile is ready, show those of other levels underneath, with
+    // the closest level on top.
+    if area.regions().any(|region| tiles.get(mode, region).is_none()) {
+      let mut others: Vec<_> = tiles
+        .cached(mode)
+        .filter(|&(region, _)| region.level != area.level && tile(region).intersects(rect))
+        .collect();
+      others.sort_by_key(|(region, _)| std::cmp::Reverse(region.level.abs_diff(area.level)));
+      for (region, texture) in others {
+        painter.image(texture.id(), tile(region), uv, Color32::WHITE);
+      }
+    }
+
+    for region in area.regions() {
+      if let Some(texture) = tiles.get(mode, region) {
+        painter.image(texture.id(), tile(region), uv, Color32::WHITE);
       }
     }
   }
