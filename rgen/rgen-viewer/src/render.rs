@@ -204,6 +204,9 @@ impl Relief {
   }
 }
 
+/// The color of the blank biome.
+const BLANK: u32 = 0;
+
 /// The image of one region. `facts` needs the [`base_layers`] of the mode. With
 /// the surface as well, [`shaded`] modes are hillshaded, and water can be
 /// hatched.
@@ -282,8 +285,14 @@ fn column_color(
 
   match mode {
     RenderMode::Biomes => {
-      let water = facts.surface.as_deref().is_some_and(|s| s.get(x, z).water);
-      lit(Color::from_hex(if water { WATER } else { biomes().biome(x, z).color }))
+      let color = biomes().biome(x, z).color;
+      let water = match facts.surface.as_deref() {
+        Some(surface) => surface.get(x, z).water,
+        // The blank biome, of the oceans, has no color of its own. Without the
+        // surface, this is the only sign of water.
+        None => color == BLANK,
+      };
+      lit(Color::from_hex(if water { WATER } else { color }))
     }
     RenderMode::Height => lit(Color::from_gray(surface().height as f32 / 256.0)),
     RenderMode::Topo => {

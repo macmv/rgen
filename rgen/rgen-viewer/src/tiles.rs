@@ -16,7 +16,7 @@ use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 use crate::{
   contours::Contour,
   pool::Pool,
-  region::{REGION_SIZE, RegionPos},
+  region::{MAX_LEVEL, REGION_SIZE, RegionPos},
   render::{self, RenderMode, RenderSettings},
   store::{Demand, Facts, Stamp, Store},
 };
@@ -241,12 +241,10 @@ impl Tiles {
       let new = match store.facts(region, &full) {
         Some(facts) => Some((Inputs { stamp: facts.stamp, water_hatch }, facts)),
         // Painted without the surface, which is better than nothing, but not
-        // than what is there.
-        None if old.is_none_or(|old| old.generation != generation) && !base.contains(&surface) => {
-          store
-            .facts(region, base)
-            .map(|facts| (Inputs { stamp: facts.stamp, water_hatch: false }, facts))
-        }
+        // than anything that is there.
+        None if old.is_none() && !base.contains(&surface) && !self.covered(mode, region) => store
+          .facts(region, base)
+          .map(|facts| (Inputs { stamp: facts.stamp, water_hatch: false }, facts)),
         None => None,
       };
       if let Some((inputs, facts)) = new
@@ -267,6 +265,18 @@ impl Tiles {
       }
     }
     jobs
+  }
+
+  /// Whether images that would stand in for this region cover all of it.
+  fn covered(&self, mode: RenderMode, region: RegionPos) -> bool {
+    // The area that images of each level cover, in blocks.
+    let mut areas = [0; MAX_LEVEL as usize + 1];
+    for (&(other_mode, other), entry) in &self.images {
+      if (other_mode == mode || entry.drawn + 1 >= self.frame) && overlaps(region, other) {
+        areas[usize::from(other.level)] += i64::from(other.span().min(region.span())).pow(2);
+      }
+    }
+    areas.iter().any(|&area| area >= i64::from(region.span()).pow(2))
   }
 
   /// Keeps what was painted, up to [`UPLOAD_BYTES`] of images. What is kept is
@@ -581,6 +591,26 @@ mod tests {
     assert_eq!(ids(&viewer), before);
     viewer.finish(settings, area(0));
     assert!(ids(&viewer).iter().all(|id| !before.contains(id)));
+  }
+
+  #[test]
+  fn flat_images_only_fill_holes() {
+    let mut viewer = Viewer::new();
+    let settings = settings(RenderMode::Climate);
+    viewer.finish(settings, area(0));
+
+    // Level 1's first region is covered by half of its area only, so it, and
+    // the second, can be painted flat.
+    viewer.frame(settings, area(1));
+    let regions: Vec<_> = area(1).regions().collect();
+    assert!(!viewer.tiles.covered(RenderMode::Climate, regions[0]));
+    assert!(!viewer.tiles.covered(RenderMode::Climate, regions[1]));
+
+    // A region of level 0 covers any of a coarser one that it is within, and a
+    // coarser one covers those within it.
+    assert!(viewer.tiles.covered(RenderMode::Climate, RegionPos::new(0, 1, 0)));
+    viewer.finish(settings, area(1));
+    assert!(viewer.tiles.covered(RenderMode::Climate, RegionPos::new(0, 3, 1)));
   }
 
   #[test]
