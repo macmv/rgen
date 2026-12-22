@@ -219,7 +219,7 @@ impl App {
       let offset = mouse - rect.min;
       let notches = ui.input(scroll_notches);
       if notches != 0.0 {
-        self.view.zoom_around(offset, notches);
+        self.view.zoom_around(offset, notches, ui.ctx().pixels_per_point());
       }
 
       // Sample at the top of the world, to pick the surface biome.

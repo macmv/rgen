@@ -10,6 +10,7 @@ use crate::{
   tiles::{Area, Tiles},
 };
 
+/// The limits of the wheel, in physical pixels per block.
 const MIN_ZOOM: f64 = 0.125;
 const MAX_ZOOM: f64 = 32.0;
 
@@ -35,9 +36,12 @@ impl MapView {
 
   /// Zooms by one power of two per notch of the wheel, keeping the block at
   /// `offset` from the corner of the map where it is.
-  pub fn zoom_around(&mut self, offset: Vec2, notches: f64) {
+  pub fn zoom_around(&mut self, offset: Vec2, notches: f64, pixels_per_point: f32) {
     let block = self.block_at(offset);
-    self.zoom = (self.zoom * 2.0_f64.powf(notches)).clamp(MIN_ZOOM, MAX_ZOOM);
+    let ppp = f64::from(pixels_per_point);
+    // A change of scale can leave the zoom past a limit, so don't jump back.
+    let (min, max) = ((MIN_ZOOM / ppp).min(self.zoom), (MAX_ZOOM / ppp).max(self.zoom));
+    self.zoom = (self.zoom * 2.0_f64.powf(notches)).clamp(min, max);
     self.origin =
       (block.0 - f64::from(offset.x) / self.zoom, block.1 - f64::from(offset.y) / self.zoom);
   }
