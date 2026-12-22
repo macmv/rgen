@@ -72,3 +72,10 @@ raise the view distance to look at the world on a large scale.
 This is an application that shows the world from the top-down view, to get a quick look at where
 biomes are placed. It lets you see thousands of blocks at a time, so its good for getting a large
 scale view of the world.
+
+Drag to move and scroll to zoom. The side panel picks what to show, loads a seed, and describes the
+block under the mouse. Every keybind has a button or checkbox there with the key on it; the table of
+them is in `actions.rs`. Heights come from the height function alone, unless "Accurate height" is on,
+which scans each column so that the 3D noise is included, and is much slower.
+
+Pass a seed as the first argument to use that seed, otherwise a random one is picked.
