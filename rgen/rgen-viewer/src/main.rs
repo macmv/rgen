@@ -6,6 +6,7 @@ mod color;
 mod hover;
 mod legend;
 mod map;
+mod pool;
 mod region;
 mod render;
 mod tiles;

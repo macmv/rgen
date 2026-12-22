@@ -1,17 +1,27 @@
-use eframe::egui::{Color32, Painter, Pos2, Rect, Stroke, Vec2};
+use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, Vec2};
 use rgen_biome::{DrainageVector, TerrainNoise};
 
-use crate::map::MapView;
+use crate::{map::MapView, pool::Pool};
+
+/// Left, top, right and bottom, in whole blocks.
+type Bounds = [i32; 4];
 
 pub struct VectorOverlay {
-  terrain:  TerrainNoise,
-  bounds:   Option<(f64, f64, f64, f64)>,
+  /// Planning basins is slow, so it is done off the UI thread.
+  pool:     Pool<Bounds, Vec<DrainageVector>>,
+  /// The bounds last asked for.
+  bounds:   Option<Bounds>,
   segments: Vec<DrainageVector>,
 }
 
 impl VectorOverlay {
-  pub fn new(seed: u64) -> Self {
-    Self { terrain: TerrainNoise::new(seed), bounds: None, segments: Vec::new() }
+  pub fn new(ctx: &egui::Context, seed: u64) -> Self {
+    let terrain = TerrainNoise::new(seed);
+    let pool = Pool::new(ctx, 1, move |&[x, z, right, bottom]: &Bounds| {
+      let (x, z) = (f64::from(x), f64::from(z));
+      terrain.drainage_vectors(x, z, f64::from(right) - x, f64::from(bottom) - z)
+    });
+    Self { pool, bounds: None, segments: Vec::new() }
   }
 
   pub fn draw(&mut self, painter: &Painter, rect: Rect, view: &MapView) {
@@ -19,7 +29,8 @@ impl VectorOverlay {
     // Cache a padded viewport so toggling or small pans do not rebuild plans.
     // Replace the cache when zooming far in too; don't retain a world-sized
     // list.
-    let refresh = self.bounds.is_none_or(|(x, z, r, b)| {
+    let refresh = self.bounds.is_none_or(|bounds| {
+      let [x, z, r, b] = bounds.map(f64::from);
       origin.0 < x
         || origin.1 < z
         || right > r
@@ -27,10 +38,18 @@ impl VectorOverlay {
         || (r - x) * (b - z) > (right - origin.0 + 512.0) * (bottom - origin.1 + 512.0) * 4.0
     });
     if refresh {
-      let x = origin.0 - 256.0;
-      let z = origin.1 - 256.0;
-      self.segments = self.terrain.drainage_vectors(x, z, right - x + 256.0, bottom - z + 256.0);
-      self.bounds = Some((x, z, right + 256.0, bottom + 256.0));
+      let bounds = [
+        (origin.0 - 256.0).floor() as i32,
+        (origin.1 - 256.0).floor() as i32,
+        (right + 256.0).ceil() as i32,
+        (bottom + 256.0).ceil() as i32,
+      ];
+      self.bounds = Some(bounds);
+      self.pool.set([bounds]);
+    }
+    // The old vectors stay up until the new ones are ready.
+    if let Some((_, segments)) = self.pool.finished().pop() {
+      self.segments = segments;
     }
     let shadow = Vec2::splat(1.0);
     for (index, s) in self.segments.iter().enumerate() {

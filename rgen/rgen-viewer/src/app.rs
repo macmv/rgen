@@ -5,7 +5,7 @@ use rgen_base::Pos;
 
 use crate::{
   actions::{Action, BINDINGS, Binding},
-  hover::Hover,
+  hover::{HoverRequest, HoverSampler},
   legend,
   map::MapView,
   render::{RenderMode, RenderOptions, RenderSettings},
@@ -19,19 +19,24 @@ struct Session {
   world:   Arc<World>,
   tiles:   Tiles,
   vectors: VectorOverlay,
+  hover:   HoverSampler,
 }
 
 impl Session {
   fn new(ctx: &egui::Context, seed: u64) -> Session {
     let world = Arc::new(World::new(seed));
-    Session { tiles: Tiles::new(ctx, &world), vectors: VectorOverlay::new(seed), world }
+    Session {
+      tiles: Tiles::new(ctx, &world),
+      vectors: VectorOverlay::new(ctx, seed),
+      hover: HoverSampler::new(ctx, &world),
+      world,
+    }
   }
 }
 
 pub struct App {
   session: Session,
   view:    MapView,
-  hover:   Option<Hover>,
 
   seed_text:    String,
   seed_error:   Option<String>,
@@ -49,7 +54,6 @@ impl App {
     App {
       session:       Session::new(ctx, seed),
       view:          MapView::new(),
-      hover:         None,
       seed_text:     seed.to_string(),
       seed_error:    None,
       seed_focused:  false,
@@ -66,7 +70,6 @@ impl App {
   fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
     println!("Using seed {seed}");
     self.session = Session::new(ctx, seed);
-    self.hover = None;
     self.seed_text = seed.to_string();
     self.seed_error = None;
   }
@@ -180,7 +183,7 @@ impl App {
 
     ui.separator();
     ui.heading("Under the mouse");
-    match &self.hover {
+    match self.session.hover.latest() {
       Some(hover) => {
         egui::Grid::new("hover").num_columns(2).show(ui, |ui| {
           for (name, value) in &hover.rows {
@@ -224,6 +227,7 @@ impl App {
       self.view.drag(response.drag_delta());
     }
 
+    let mut request = None;
     if let Some(mouse) = response.hover_pos() {
       let offset = mouse - rect.min;
       let notches = ui.input(scroll_notches);
@@ -234,15 +238,9 @@ impl App {
       // Sample at the top of the world, to pick the surface biome.
       let block = self.view.block_at(offset);
       let pos = Pos::new(block.0.floor() as i32, 255, block.1.floor() as i32);
-      let accurate = self.settings.options.accurate_height;
-      if self.hover.as_ref().is_none_or(|h| h.pos != pos || h.accurate != accurate) {
-        self.hover = Some(Hover::new(&self.session.world, pos, accurate));
-        // The panel showing it has already been drawn.
-        ui.ctx().request_repaint();
-      }
-    } else if self.hover.take().is_some() {
-      ui.ctx().request_repaint();
+      request = Some(HoverRequest { pos, accurate: self.settings.options.accurate_height });
     }
+    self.session.hover.update(ui.ctx(), request);
 
     let session = &mut self.session;
     session.tiles.update(ui.ctx(), self.settings, self.view.area(rect));
@@ -258,8 +256,8 @@ impl App {
         Color32::WHITE,
       );
     }
-    if let Some(hover) = &self.hover {
-      self.view.draw_block_outline(&painter, rect, hover.pos);
+    if let Some(pos) = self.session.hover.pos() {
+      self.view.draw_block_outline(&painter, rect, pos);
     }
     if self.chunk_borders {
       self.view.draw_chunk_borders(&painter, rect);
