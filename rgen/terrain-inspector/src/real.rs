@@ -198,6 +198,37 @@ mod tests {
   }
 
   #[test]
+  fn entered_settings_cache_without_changing_the_terrain() {
+    let real = RealTerrain::new(1234);
+    let world = WorldBiomes::new(&real.ctx.blocks, real.ctx.seed);
+    let blocks = |enter: bool| {
+      // Entered settings stay on their thread, so each run gets its own.
+      std::thread::scope(|s| {
+        s.spawn(|| {
+          if enter {
+            crate::make_settings(&crate::Splines::from_game()).enter();
+          }
+          let tile = real.generate(&world, [3, -2]);
+          tile
+            .columns
+            .iter()
+            .flatten()
+            .map(|brick| match brick {
+              Brick::Empty => vec![0],
+              Brick::Uniform(block) => vec![*block],
+              Brick::Blocks(blocks) => blocks.to_vec(),
+            })
+            .collect::<Vec<_>>()
+        })
+        .join()
+        .unwrap()
+      })
+    };
+
+    assert!(blocks(true) == blocks(false));
+  }
+
+  #[test]
   fn the_palette_colors_air_as_index_zero() {
     let real = RealTerrain::new(1);
     assert_eq!(real.palette.index(StateId::AIR), 0);

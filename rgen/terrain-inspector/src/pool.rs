@@ -11,7 +11,7 @@ use std::sync::{
 
 use eframe::egui::{self, Color32};
 use rgen_base::Pos;
-use rgen_biome::{RawNoise, TerrainNoise, WorldBiomes};
+use rgen_biome::{RawNoise, TerrainNoise, WorldBiomes, config::Settings};
 
 use crate::{
   Splines,
@@ -29,12 +29,15 @@ pub struct Params {
 
 /// One chunk to generate.
 pub struct Job {
-  pub epoch: u64,
-  pub noise: Arc<TerrainNoise>,
-  pub world: Arc<WorldBiomes>,
-  pub real:  Arc<RealTerrain>,
+  pub epoch:    u64,
+  pub noise:    Arc<TerrainNoise>,
+  pub world:    Arc<WorldBiomes>,
+  pub real:     Arc<RealTerrain>,
+  /// What to generate with. The generator only caches on threads that have
+  /// entered one.
+  pub settings: Arc<Settings>,
   /// The chunk's position, in chunks.
-  pub tile:  [i32; 2],
+  pub tile:     [i32; 2],
 }
 
 pub struct TileResult {
@@ -95,6 +98,7 @@ impl Pool {
           if job.epoch != queue.epoch.load(Ordering::SeqCst) {
             continue;
           }
+          job.settings.enter();
 
           let min = job.tile.map(|t| f64::from(t) * TILE_BLOCKS as f64);
           let mut raw = Vec::with_capacity(TILE_BLOCKS * TILE_BLOCKS);
@@ -154,6 +158,7 @@ impl Pool {
     noise: &Arc<TerrainNoise>,
     world: &Arc<WorldBiomes>,
     real: &Arc<RealTerrain>,
+    settings: &Arc<Settings>,
     center: [i32; 2],
     radius: i32,
     new: &[[i32; 2]],
@@ -165,6 +170,7 @@ impl Pool {
       noise: noise.clone(),
       world: world.clone(),
       real: real.clone(),
+      settings: settings.clone(),
       tile,
     }));
     // The workers pop from the end, so put the closest chunks last.

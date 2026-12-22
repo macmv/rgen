@@ -12,6 +12,7 @@ use egui_plot::{HLine, Legend, Line, Plot, Points, VLine};
 use rgen_base::Pos;
 use rgen_biome::{
   HeightParts, RawNoise, TerrainNoise, WorldBiomes,
+  config::{Config, Settings},
   toggles::{self, Toggle},
 };
 use rgen_spline::{Cosine, Spline};
@@ -49,6 +50,13 @@ fn initial_seed() -> u64 {
 fn make_world(seed: u64) -> Arc<WorldBiomes> {
   let context = Context::new_test(seed);
   Arc::new(WorldBiomes::new(&context.blocks, context.seed))
+}
+
+/// Settings for the workers to generate with. Entering them lets the generator
+/// cache what depends on the splines and toggles, so new ones have to be made
+/// whenever either changes. Their splines are used over `set_splines`.
+fn make_settings(splines: &Splines) -> Arc<Settings> {
+  Settings::new(Config { splines: splines.to_game(), ..Config::game() })
 }
 
 fn main() -> Result<(), eframe::Error> {
@@ -161,6 +169,8 @@ struct App {
   real:          Arc<RealTerrain>,
   /// The name of every decoration, for toggling them.
   decorations:   Vec<&'static str>,
+  /// What the workers generate with.
+  settings:      Arc<Settings>,
   /// Set when the splines or the generator's toggles change. The terrain is
   /// generated again once the mouse is let go, as it's too slow to follow a
   /// drag.
@@ -224,6 +234,7 @@ impl App {
       view_distance: VIEW_DISTANCE,
       decorations: world.decoration_names(),
       real,
+      settings: make_settings(&Splines::from_game()),
       regen_pending: false,
       dragging_view: false,
 
@@ -261,7 +272,10 @@ impl eframe::App for App {
     }
     if self.regen_pending && !ctx.input(|i| i.pointer.any_down()) {
       self.regen_pending = false;
+      // The workers get the splines from their settings. This is for what the
+      // UI thread asks the generator, like the biome under the mouse.
       rgen_biome::set_splines(self.active_splines().to_game());
+      self.settings = make_settings(self.active_splines());
       self.restart();
     }
     self.plan_chunks();
@@ -346,7 +360,16 @@ impl App {
     let new: Vec<[i32; 2]> =
       grid::tiles_in_range(center, radius).filter(|t| !self.requested.contains(t)).collect();
     self.requested.extend(new.iter().copied());
-    self.pool.plan(self.epoch, &self.noise, &self.world, &self.real, center, radius, &new);
+    self.pool.plan(
+      self.epoch,
+      &self.noise,
+      &self.world,
+      &self.real,
+      &self.settings,
+      center,
+      radius,
+      &new,
+    );
   }
 
   /// Copies the chunks the workers finished into the terrain.
