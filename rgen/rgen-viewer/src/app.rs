@@ -153,6 +153,11 @@ impl App {
     if self.seed_focused {
       return;
     }
+    // Escape closes an open dropdown, rather than quitting. egui closes it
+    // later in this frame, so it still counts as open here.
+    if ctx.memory(|memory| memory.any_popup_open()) {
+      return;
+    }
     let pressed: Vec<Action> = ctx.input(|input| {
       input
         .events
