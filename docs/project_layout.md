@@ -87,9 +87,13 @@ Surface maps are hillshaded from the slope alone. "Topo" is a topographic map wi
 and "Contour lines" draws them over any other mode (`contours.rs`). Their interval coarsens when
 zoomed out, and lines are thinned out on steep ground.
 
-Anything too slow to do while drawing a frame is sampled on background threads (`pool.rs`).
+Anything too slow to do while drawing a frame is done on background threads (`pool.rs`). The map is
+made in two steps. What is sampled from the generator is kept as layers of facts about each region
+(`facts.rs`, cached by `store.rs`), and images and contour lines are painted from those facts
+(`render.rs`, cached by `tiles.rs`). Changing what is shown only paints again, and only samples the
+layers that are new to it. What is on screen stays until its replacement is ready.
 
-Zoomed out, the map is sampled every 2, 4 or 8 blocks, and old tiles are dropped once their textures
+Zoomed out, the map is sampled every 2, 4 or 8 blocks. Old layers and images are dropped once they
 use too much memory.
 
 Pass a seed as the first argument to use that seed, otherwise a random one is picked.
