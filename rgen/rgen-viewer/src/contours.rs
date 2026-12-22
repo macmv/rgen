@@ -11,7 +11,7 @@ use eframe::egui::{Color32, Painter, Rect, Shape, Stroke};
 
 use crate::{
   color::Color,
-  legend::{CONTOUR, INDEX_CONTOUR, TOPO_WATER},
+  legend::{CONTOUR, INDEX_CONTOUR, NAVY},
   map::MapView,
   world::SEA_LEVEL,
 };
@@ -74,8 +74,9 @@ impl Style {
   /// The colors of the shore, a plain contour and an index contour.
   pub fn colors(self) -> [Color32; 3] {
     match self {
-      // The shore is blue, as a darker line would swallow narrow rivers.
-      Style::Topo => [TOPO_WATER, CONTOUR, INDEX_CONTOUR].map(|hex| Color::from_hex(hex).to_egui()),
+      // The shore is the color of the water, as a darker line would swallow
+      // narrow rivers.
+      Style::Topo => [NAVY, CONTOUR, INDEX_CONTOUR].map(|hex| Color::from_hex(hex).to_egui()),
       Style::Overlay => [90, 100, 180].map(Color32::from_black_alpha),
     }
   }

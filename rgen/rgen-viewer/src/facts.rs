@@ -21,7 +21,7 @@ use crate::{
 pub const PAINT_BORDER: i32 = 1;
 
 /// Samples of surface around each side of a region. Past the painted ones,
-/// this takes the neighbors of the edges, for hillshading and water outlines,
+/// this takes the neighbors of the edges, for hillshading,
 /// and then as far as smoothing the heights reaches.
 pub fn surface_border(stride: i32) -> i32 {
   PAINT_BORDER + 1 + relief::PASSES * relief::smoothing_radius(stride)

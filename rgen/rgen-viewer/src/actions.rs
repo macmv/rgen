@@ -7,13 +7,12 @@
 
 use eframe::egui::Key;
 
-use crate::render::{self, RenderMode};
+use crate::render::RenderMode;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Action {
   Mode(RenderMode),
   AccurateHeight,
-  WaterHatch,
   ChunkBorders,
   Vectors,
   ColorKey,
@@ -32,7 +31,6 @@ impl Action {
   /// nothing.
   pub fn applies(self, mode: RenderMode, contour_lines: bool) -> bool {
     match self {
-      Action::WaterHatch => render::hatched(mode),
       // The topographic map always has them.
       Action::ContourLines => mode != RenderMode::Topo,
       Action::ContourInterval => contour_lines || mode == RenderMode::Topo,
@@ -117,7 +115,6 @@ pub const MODE_GROUPS: &[(&str, &[Binding])] = &[
 /// Everything but the modes.
 pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::AccurateHeight, Key::Z, "Accurate height"),
-  Binding::new(Action::WaterHatch, Key::X, "Water hatching"),
   Binding::new(Action::ChunkBorders, Key::C, "Chunk borders"),
   Binding::new(Action::Vectors, Key::V, "Drainage vectors"),
   Binding::new(Action::ColorKey, Key::B, "Color key"),

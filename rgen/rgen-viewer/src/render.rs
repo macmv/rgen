@@ -9,8 +9,8 @@ use crate::{
   contours::{self, Contour},
   facts::{LayerKind, PAINT_BORDER, SurfaceLayer},
   legend::{
-    BEIGE, CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, NAVY, OCEAN, RIVER_BLUE, TERRAIN_STOPS, WATER,
-    basin_color, climate_color, geography_color,
+    BEIGE, CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, NAVY, TERRAIN_STOPS, basin_color,
+    climate_color, geography_color,
   },
   region::{REGION_SIZE, RegionPos},
   relief,
@@ -66,7 +66,6 @@ pub enum RenderMode {
 /// Settings, other than the mode, that change what is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RenderOptions {
-  pub water_hatch:     bool,
   /// Find the surface by scanning each column, rather than from the height
   /// function alone.
   pub accurate_height: bool,
@@ -94,9 +93,9 @@ pub const fn surface_layer(accurate: bool) -> LayerKind { LayerKind::Surface { a
 /// The color of a column of the terrain map. `west` is the height of the column
 /// [`SHADE_SPAN`](crate::facts::SHADE_SPAN)
 /// blocks west of it.
-fn terrain_color(height: f64, west: f64, land: bool) -> Color32 {
-  if height <= 63.0 {
-    return Color::from_hex(if land { RIVER_BLUE } else { NAVY }).to_egui();
+fn terrain_color(height: f64, west: f64, water: bool) -> Color32 {
+  if water {
+    return Color::from_hex(NAVY).to_egui();
   }
   let rgb = |hex: u32| {
     let [_, r, g, b] = hex.to_be_bytes();
@@ -119,19 +118,18 @@ fn terrain_color(height: f64, west: f64, land: bool) -> Color32 {
 struct Tile {
   /// Samples painted past each edge.
   border: i32,
-  scale:  i32,
   image:  ColorImage,
 }
 
 impl Tile {
-  fn new(scale: i32, border: i32) -> Tile {
-    let size = ((REGION_SIZE + border * 2) * scale) as usize;
-    Tile { border, scale, image: ColorImage::new([size, size], Color32::BLACK) }
+  fn new(border: i32) -> Tile {
+    let size = (REGION_SIZE + border * 2) as usize;
+    Tile { border, image: ColorImage::new([size, size], Color32::BLACK) }
   }
 
   fn set(&mut self, x: i32, z: i32, color: Color) {
     let width = self.image.size[0];
-    let (x, z) = (x + self.border * self.scale, z + self.border * self.scale);
+    let (x, z) = (x + self.border, z + self.border);
     self.image.pixels[z as usize * width + x as usize] = color.to_egui();
   }
 }
@@ -147,8 +145,8 @@ pub fn base_layers(mode: RenderMode, accurate: bool) -> &'static [LayerKind] {
     RenderMode::Biomes | RenderMode::Geography => &[Biomes],
     RenderMode::Height if accurate => &[ACCURATE],
     RenderMode::Height => &[FAST],
-    RenderMode::Terrain | RenderMode::Topo if accurate => &[ACCURATE, Noise],
-    RenderMode::Terrain | RenderMode::Topo => &[FAST, Noise],
+    RenderMode::Terrain | RenderMode::Topo if accurate => &[ACCURATE],
+    RenderMode::Terrain | RenderMode::Topo => &[FAST],
     // The watershed is made from the noise, which is quicker to generate on
     // its own.
     RenderMode::BroadElevation | RenderMode::Drainage | RenderMode::WatershedChannels => {
@@ -174,9 +172,6 @@ pub fn shaded(mode: RenderMode) -> bool {
     RenderMode::Biomes | RenderMode::Height | RenderMode::Geography | RenderMode::Climate
   )
 }
-
-/// Whether water hatching can be drawn over a mode.
-pub fn hatched(mode: RenderMode) -> bool { !matches!(mode, RenderMode::Voronoi | RenderMode::Topo) }
 
 /// The smoothed heights of the land's shape, for hillshading and contours.
 struct Relief {
@@ -208,52 +203,20 @@ impl Relief {
 const BLANK: u32 = 0;
 
 /// The image of one region. `facts` needs the [`base_layers`] of the mode. With
-/// the surface as well, [`shaded`] modes are hillshaded, and water can be
-/// hatched.
-pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatch: bool) -> ColorImage {
+/// the surface as well, [`shaded`] modes are hillshaded.
+pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts) -> ColorImage {
   let stride = region.stride();
-  let surface = facts.surface.as_deref();
-  let water_hatch = water_hatch && hatched(mode) && surface.is_some();
-  // Zoomed out, a sample is barely a pixel, so there is no room to subdivide
-  // it.
   let border = if mode == RenderMode::Topo { PAINT_BORDER } else { 0 };
-  let mut tile = Tile::new(if water_hatch && region.level == 0 { 4 } else { 1 }, border);
-  let scale = tile.scale;
-  let relief = surface
+  let mut tile = Tile::new(border);
+  let relief = facts
+    .surface
+    .as_deref()
     .filter(|_| shaded(mode) || mode == RenderMode::Topo)
     .map(|surface| Relief::new(surface, stride));
 
-  for rel_x in -border..REGION_SIZE + border {
-    for rel_z in -border..REGION_SIZE + border {
-      let color = column_color(mode, facts, relief.as_ref(), rel_x, rel_z, stride);
-
-      // The outline of water, on the sides where it meets land.
-      let water = |dx, dz| surface.is_some_and(|surface| surface.get(rel_x + dx, rel_z + dz).water);
-      let wet = water_hatch && water(0, 0);
-      let border_left = wet && !water(-1, 0);
-      let border_right = wet && !water(1, 0);
-      let border_top = wet && !water(0, -1);
-      let border_bottom = wet && !water(0, 1);
-      // The hatching is spaced in samples, so it looks alike at every level.
-      let phase = (region.x * REGION_SIZE + rel_x + region.z * REGION_SIZE + rel_z) * scale;
-
-      for sub_x in 0..scale {
-        for sub_z in 0..scale {
-          let on_outline = (border_left && sub_x == 0)
-            || (border_right && sub_x == scale - 1)
-            || (border_top && sub_z == 0)
-            || (border_bottom && sub_z == scale - 1);
-          let on_hatch = wet && (phase + sub_x + sub_z).rem_euclid(12) < 2;
-          let pixel = if on_outline {
-            Color::from_hex(0x073b55)
-          } else if on_hatch {
-            color.fade(Color::from_hex(0x9be5ff), 0.35)
-          } else {
-            color
-          };
-          tile.set(rel_x * scale + sub_x, rel_z * scale + sub_z, pixel);
-        }
-      }
+  for x in -border..REGION_SIZE + border {
+    for z in -border..REGION_SIZE + border {
+      tile.set(x, z, column_color(mode, facts, relief.as_ref(), x, z, stride));
     }
   }
 
@@ -281,27 +244,26 @@ fn column_color(
     Some(relief) => relief::hillshade(color, slope(relief), 0.65),
     None => color,
   };
-  let ocean = Color::from_hex(OCEAN);
+  let water = Color::from_hex(NAVY);
 
   match mode {
     RenderMode::Biomes => {
       let color = biomes().biome(x, z).color;
-      let water = match facts.surface.as_deref() {
+      let wet = match facts.surface.as_deref() {
         Some(surface) => surface.get(x, z).water,
         // The blank biome, of the oceans, has no color of its own. Without the
         // surface, this is the only sign of water.
         None => color == BLANK,
       };
-      lit(Color::from_hex(if water { WATER } else { color }))
+      // Water isn't lit, so that it is the same color everywhere.
+      if wet { water } else { lit(Color::from_hex(color)) }
     }
     RenderMode::Height => lit(Color::from_gray(surface().height as f32 / 256.0)),
-    RenderMode::Topo => {
-      topo::base_color(surface().height, noise().land, slope(relief.expect(MISSING)))
-    }
+    RenderMode::Topo => topo::base_color(surface().water, slope(relief.expect(MISSING))),
     RenderMode::Terrain => {
       let surfaces = facts.surface.as_deref().expect(MISSING);
       let west = surfaces.west_height(x, z);
-      Color::from_egui(terrain_color(surface().height, west, noise().land))
+      Color::from_egui(terrain_color(surface().height, west, surface().water))
     }
     RenderMode::RiverNetwork => Color::from_hex(if noise().land { BEIGE } else { NAVY }),
     RenderMode::Geography => lit(geography_color(biomes().geography(x, z))),
@@ -310,17 +272,17 @@ fn column_color(
     RenderMode::Erosion => Color::from_gray(noise().erosion),
     RenderMode::PeaksValleys => Color::from_gray(noise().peaks_valleys),
     RenderMode::Voronoi => Color::from_hex(noise().region_roll).fade(Color::from_gray(0.65), 0.75),
-    RenderMode::LandWater => Color::from_hex(if noise().land { LAND } else { OCEAN }),
+    RenderMode::LandWater => Color::from_hex(if noise().land { LAND } else { NAVY }),
     RenderMode::BroadElevation if noise().land => {
       let high = ((watershed().broad_elevation - 64.0) / 100.0).clamp(0.0, 1.0);
       Color::from_hex(HIGH_LAND).fade(Color::from_hex(LOW_LAND), high as f32)
     }
-    RenderMode::Drainage => watershed().outlet.map_or(ocean, basin_color),
+    RenderMode::Drainage => watershed().outlet.map_or(water, basin_color),
     RenderMode::WatershedChannels => watershed()
       .outlet
-      .map_or(ocean, |outlet| basin_color(outlet).fade(Color::from_hex(CHANNEL_LAND), 0.45)),
+      .map_or(water, |outlet| basin_color(outlet).fade(Color::from_hex(CHANNEL_LAND), 0.45)),
     RenderMode::Runoff | RenderMode::Channels if noise().land => Color::from_hex(CHANNEL_LAND),
-    RenderMode::BroadElevation | RenderMode::Runoff | RenderMode::Channels => ocean,
+    RenderMode::BroadElevation | RenderMode::Runoff | RenderMode::Channels => water,
   }
 }
 
@@ -332,13 +294,13 @@ pub fn contour_lines(region: RegionPos, surface: &SurfaceLayer) -> Vec<Contour> 
   // Samples are at the middle of their pixel.
   let half = f64::from(stride) / 2.0;
   let origin = (f64::from(min.x) + half, f64::from(min.z) + half);
-  contours::trace(
-    |x, z| surface.get(x, z).height,
-    |x, z| relief.get(x, z),
-    REGION_SIZE,
-    stride,
-    origin,
-  )
+  // The shore is traced from this, so it is put on the side of the shore
+  // that the column is painted as.
+  let ground = |x, z| {
+    let column = surface.get(x, z);
+    if column.water { column.height.min(SEA_LEVEL - 1.0) } else { column.height.max(SEA_LEVEL) }
+  };
+  contours::trace(ground, |x, z| relief.get(x, z), REGION_SIZE, stride, origin)
 }
 
 #[cfg(test)]
@@ -347,7 +309,7 @@ mod tests {
 
   use super::*;
   use crate::{
-    facts::{NoiseLayer, SHADE_SPAN},
+    facts::{BiomesLayer, NoiseLayer, SHADE_SPAN},
     world::World,
   };
 
@@ -359,36 +321,58 @@ mod tests {
     for level in [0, 3] {
       let region = RegionPos::new(level, -1, 1);
       let facts = Facts {
-        noise: Some(Arc::new(NoiseLayer::new(&world, region))),
         surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
         ..Facts::default()
       };
-      let image = paint(RenderMode::Terrain, region, &facts, false);
+      let image = paint(RenderMode::Terrain, region, &facts);
       for (x, z) in (0..REGION_SIZE).step_by(5).flat_map(|x| [(x, 0), (x, 64), (x, x)]) {
         let pos = crate::facts::sample_pos(region, x, z);
         let west = pos + rgen_base::Pos::new(-SHADE_SPAN, 0, 0);
         let expected = terrain_color(
           world.surface(pos, false).height,
           world.surface(west, false).height,
-          world.generator.is_continent_land(pos),
+          world.surface(pos, false).water,
         );
         assert_eq!(image.pixels[(z * REGION_SIZE + x) as usize], expected, "{level} {x} {z}");
       }
     }
   }
 
+  /// Water is where the generator places it, in one color.
   #[test]
-  fn surfaces_only_shade_and_hatch_what_has_them() {
+  fn water_is_painted_where_there_is_water() {
+    let world = World::new(1234);
+    let navy = Color::from_hex(NAVY).to_egui();
+    let mut wet = 0;
+    for level in [0, 3] {
+      let region = RegionPos::new(level, -1, 1);
+      let facts = Facts {
+        biomes: Some(Arc::new(BiomesLayer::new(&world, region))),
+        surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
+        ..Facts::default()
+      };
+      for mode in [RenderMode::Terrain, RenderMode::Topo, RenderMode::Biomes] {
+        let image = paint(mode, region, &facts);
+        let border = (image.size[0] as i32 - REGION_SIZE) / 2;
+        for (x, z) in (0..REGION_SIZE).flat_map(|x| (0..REGION_SIZE).map(move |z| (x, z))) {
+          let water = facts.surface.as_deref().unwrap().get(x, z).water;
+          let pixel = image.pixels[(z + border) as usize * image.size[0] + (x + border) as usize];
+          assert_eq!(pixel == navy, water, "{mode:?} {level} {x} {z}");
+          wet += u32::from(water);
+        }
+      }
+    }
+    assert!(wet > 0);
+  }
+
+  #[test]
+  fn surfaces_only_shade_what_has_them() {
     let world = World::new(1234);
     let region = RegionPos::new(0, 0, 0);
     let mut facts =
       Facts { noise: Some(Arc::new(NoiseLayer::new(&world, region))), ..Facts::default() };
-    let flat = paint(RenderMode::Climate, region, &facts, true);
-    assert_eq!(flat.size, [REGION_SIZE as usize; 2]);
+    let flat = paint(RenderMode::Climate, region, &facts);
     facts.surface = Some(Arc::new(SurfaceLayer::new(&world, region, false)));
-    assert_eq!(paint(RenderMode::Climate, region, &facts, true).size, [512; 2]);
-    assert_ne!(paint(RenderMode::Climate, region, &facts, false).pixels, flat.pixels);
-    // Noise isn't hillshaded.
-    assert_eq!(paint(RenderMode::Voronoi, region, &facts, true).size, [REGION_SIZE as usize; 2]);
+    assert_ne!(paint(RenderMode::Climate, region, &facts).pixels, flat.pixels);
   }
 }

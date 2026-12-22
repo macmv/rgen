@@ -83,9 +83,7 @@ pub const TERRAIN_STOPS: [(f64, u32, &str); 5] = [
   (140.0, 0x7d5f50, "Y 140"),
   (200.0, 0xf0f0f0, "Y 200+"),
 ];
-/// Land at or below the water level, in the terrain map.
-pub const RIVER_BLUE: u32 = 0x468cdc;
-/// The sea of the terrain map and river network.
+/// All water, rivers and sea alike.
 pub const NAVY: u32 = 0x2e5280;
 /// The land under the river network.
 pub const BEIGE: u32 = 0xded8c4;
@@ -93,7 +91,7 @@ pub const BEIGE: u32 = 0xded8c4;
 /// The color of a line of the river network. Lines are drawn in the order of
 /// these classes, so that rivers end up on top.
 pub const NETWORK_CLASSES: [(u64, u32, &str); 3] =
-  [(1, 0x969080, "1-15"), (16, 0xaa6432, "16-63"), (64, 0x1e64c8, "64+ (wider with more)")];
+  [(1, 0x969080, "1-15"), (16, 0xaa6432, "16-63"), (64, NAVY, "64+ (wider with more)")];
 
 /// The class of a line of the river network, and its width.
 pub fn network_line(runoff: u64) -> (usize, f32) {
@@ -107,9 +105,6 @@ pub fn network_line(runoff: u64) -> (usize, f32) {
   (class, width)
 }
 
-/// Water on land, in the topographic map. Its sea and land are [`NAVY`] and
-/// [`BEIGE`].
-pub const TOPO_WATER: u32 = 0x1e64c8;
 pub const CONTOUR: u32 = 0x969080;
 pub const INDEX_CONTOUR: u32 = 0xaa6432;
 
@@ -132,9 +127,7 @@ pub fn contour_key(interval: i32, style: Style) -> [(Color, &'static str); 3] {
   [(shore, "Shore"), (plain_color, plain), (index_color, index)]
 }
 
-pub const WATER: u32 = 0x009dc4;
 pub const LAND: u32 = 0x70a65b;
-pub const OCEAN: u32 = 0x4263a8;
 /// The land under channel lines.
 pub const CHANNEL_LAND: u32 = 0x25392e;
 pub const LOW_LAND: u32 = 0x356b42;
@@ -197,7 +190,7 @@ pub fn color_key(
   const UPSTREAM: &str = "Upstream cells (64x64 blocks)";
 
   match mode {
-    RenderMode::Biomes => ("Biomes", rows(&[(LAND, "Biome surface"), (WATER, "Water")])),
+    RenderMode::Biomes => ("Biomes", rows(&[(LAND, "Biome surface"), (NAVY, "Water")])),
     RenderMode::Height => ("Height", gray()),
     RenderMode::Geography => (
       "Geography",
@@ -207,7 +200,7 @@ pub fn color_key(
       ("Climate", climate_legend().into_iter().map(|(c, name)| (climate_color(c), name)).collect())
     }
     RenderMode::Terrain => {
-      let mut key = rows(&[(NAVY, "Sea"), (RIVER_BLUE, "Water on land, Y 63-")]);
+      let mut key = rows(&[(NAVY, "Water")]);
       key.extend(TERRAIN_STOPS.iter().map(|&(_, c, name)| (Color::from_hex(c), name)));
       ("Terrain", key)
     }
@@ -217,7 +210,7 @@ pub fn color_key(
       (UPSTREAM, key)
     }
     RenderMode::Topo => {
-      let mut key = rows(&[(NAVY, "Sea"), (TOPO_WATER, "Water on land"), (BEIGE, "Land")]);
+      let mut key = rows(&[(NAVY, "Water"), (BEIGE, "Land")]);
       key.extend(contour_key(interval, Style::Topo));
       ("Topographic", key)
     }
@@ -225,10 +218,9 @@ pub fn color_key(
     RenderMode::Continentalness => ("Continentalness", gray()),
     RenderMode::Erosion => ("Erosion", gray()),
     RenderMode::PeaksValleys => ("Peaks and valleys", gray()),
-    RenderMode::LandWater => ("Continents", rows(&[(LAND, "Land"), (OCEAN, "Ocean")])),
+    RenderMode::LandWater => ("Continents", rows(&[(LAND, "Land"), (NAVY, "Ocean")])),
     RenderMode::BroadElevation => {
-      let mut key =
-        rows(&[(OCEAN, "Ocean"), (LOW_LAND, "Land, Y 64"), (HIGH_LAND, "Land, Y 164+")]);
+      let mut key = rows(&[(NAVY, "Ocean"), (LOW_LAND, "Land, Y 64"), (HIGH_LAND, "Land, Y 164+")]);
       if points {
         key.extend(rows(&POINT_BANDS));
       }
@@ -236,11 +228,7 @@ pub fn color_key(
     }
     RenderMode::Drainage => (
       "Drainage",
-      rows(&[
-        (OCEAN, "Ocean"),
-        (0xbfa764, "Colors group outlets"),
-        (0xffffff, "Hover: downstream"),
-      ]),
+      rows(&[(NAVY, "Ocean"), (0xbfa764, "Colors group outlets"), (0xffffff, "Hover: downstream")]),
     ),
     RenderMode::Runoff | RenderMode::Channels => (UPSTREAM, runoff()),
     RenderMode::WatershedChannels => {

@@ -69,10 +69,7 @@ fn overlaps(a: RegionPos, b: RegionPos) -> bool {
 pub fn demand(settings: RenderSettings, area: Area) -> Demand {
   let RenderSettings { mode, options } = settings;
   let mut overlays = vec![];
-  if render::shaded(mode)
-    || (options.water_hatch && render::hatched(mode))
-    || settings.contour_lines()
-  {
+  if render::shaded(mode) || settings.contour_lines() {
     overlays.push(render::surface_layer(options.accurate_height));
   }
   Demand { area, base: render::base_layers(mode, options.accurate_height).to_vec(), overlays }
@@ -88,8 +85,7 @@ enum Key {
 /// Everything that decides what is painted for a [`Key`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Inputs {
-  stamp:       Stamp,
-  water_hatch: bool,
+  stamp: Stamp,
 }
 
 /// One image, or one set of lines, to paint. Jobs are the same if they paint
@@ -108,9 +104,7 @@ impl Job {
 
   fn paint(&self) -> Painted {
     match self.key {
-      Key::Image(mode, region) => {
-        Painted::Image(render::paint(mode, region, &self.facts, self.inputs.water_hatch))
-      }
+      Key::Image(mode, region) => Painted::Image(render::paint(mode, region, &self.facts)),
       Key::Lines(region) => {
         let surface = self.facts.surface.as_deref().expect("lines are traced from the surface");
         Painted::Lines(render::contour_lines(region, surface))
@@ -228,9 +222,8 @@ impl Tiles {
     let generation = self.generation;
     let surface = render::surface_layer(options.accurate_height);
     let base = render::base_layers(mode, options.accurate_height);
-    let water_hatch = options.water_hatch && render::hatched(mode);
     let mut full = base.to_vec();
-    if (render::shaded(mode) || water_hatch) && !full.contains(&surface) {
+    if render::shaded(mode) && !full.contains(&surface) {
       full.push(surface);
     }
 
@@ -239,12 +232,12 @@ impl Tiles {
       let key = Key::Image(mode, region);
       let old = self.images.get(&(mode, region));
       let new = match store.facts(region, &full) {
-        Some(facts) => Some((Inputs { stamp: facts.stamp, water_hatch }, facts)),
+        Some(facts) => Some((Inputs { stamp: facts.stamp }, facts)),
         // Painted without the surface, which is better than nothing, but not
         // than anything that is there.
-        None if old.is_none() && !base.contains(&surface) && !self.covered(mode, region) => store
-          .facts(region, base)
-          .map(|facts| (Inputs { stamp: facts.stamp, water_hatch: false }, facts)),
+        None if old.is_none() && !base.contains(&surface) && !self.covered(mode, region) => {
+          store.facts(region, base).map(|facts| (Inputs { stamp: facts.stamp }, facts))
+        }
         None => None,
       };
       if let Some((inputs, facts)) = new
@@ -257,7 +250,7 @@ impl Tiles {
     if settings.contour_lines() {
       for &region in regions {
         if let Some(facts) = store.facts(region, &[surface]) {
-          let inputs = Inputs { stamp: facts.stamp, water_hatch: false };
+          let inputs = Inputs { stamp: facts.stamp };
           if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
             jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
           }
@@ -499,8 +492,7 @@ mod tests {
   fn area(level: u8) -> Area { Area { level, min: (0, 0), max: (1, 0) } }
 
   fn settings(mode: RenderMode) -> RenderSettings {
-    let options =
-      RenderOptions { water_hatch: false, accurate_height: false, contour_lines: false };
+    let options = RenderOptions { accurate_height: false, contour_lines: false };
     RenderSettings { mode, options }
   }
 
@@ -571,16 +563,9 @@ mod tests {
     assert_eq!(height.len(), 2);
     assert_ne!(height, voronoi);
 
-    // Hatching waits for nothing new, and never blanks.
-    settings.options.water_hatch = true;
-    viewer.frame(settings, area(0));
-    assert_eq!(ids(&viewer), height);
-    viewer.finish(settings, area(0));
-    assert_eq!(viewer.images(), [(0, 512), (0, 512)]);
-
     // Another zoom level.
     viewer.frame(settings, area(1));
-    assert_eq!(viewer.images(), [(0, 512), (0, 512)]);
+    assert_eq!(viewer.images(), [(0, 128), (0, 128)]);
 
     // Another world, of which nothing is painted yet.
     viewer.finish(settings, area(0));
