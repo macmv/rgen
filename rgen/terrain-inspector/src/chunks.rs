@@ -98,6 +98,41 @@ impl Chunks {
     c[0] + self.dims[0] * (c[1] + self.dims[1] * c[2])
   }
 
+  /// Changes the number of slots in the atlas, and moves the bricks to the
+  /// lowest slots, so the atlas has to be uploaded again. Bricks that don't fit
+  /// are dropped.
+  pub fn set_capacity(&mut self, capacity: usize) {
+    self.capacity = capacity;
+    self.free.clear();
+    let old = std::mem::take(&mut self.bricks);
+    for value in &mut self.table {
+      let Some(slot) = slot_of(*value) else { continue };
+      if self.bricks.len() < capacity {
+        *value = FIRST_SLOT + self.bricks.len() as u32;
+        self.bricks.push(old[slot as usize].clone());
+      } else {
+        *value = EMPTY;
+        self.overflowed = true;
+      }
+    }
+  }
+
+  /// Every chunk that isn't empty, as updates to an empty world.
+  pub fn all(&self) -> Vec<ChunkUpdate> {
+    let [w, h, _] = self.dims;
+    self
+      .table
+      .iter()
+      .enumerate()
+      .filter(|&(_, &value)| value != EMPTY)
+      .map(|(i, &value)| ChunkUpdate {
+        chunk: [i % w, i / w % h, i / (w * h)],
+        value,
+        brick: slot_of(value).map(|slot| self.bricks[slot as usize].clone()),
+      })
+      .collect()
+  }
+
   /// Sets which chunk of the table is at the window's minimum corner.
   pub fn set_shift(&mut self, shift: [usize; 2]) { self.shift = shift; }
 
@@ -439,6 +474,35 @@ mod tests {
     chunks.set_column(0, 0, (0..8).map(|_| Brick::Empty).collect(), &mut out);
     assert_eq!(chunks.free.len(), 1);
     assert_eq!(chunks.raycast([3.5, 200.0, 5.5], [0.0, -1.0, 0.0]), None);
+  }
+
+  #[test]
+  fn all_replays_the_world() {
+    let (chunks, _) = world(64, |x, _| if x >= 32 { 100.0 } else { 40.0 });
+    let mut replayed = vec![EMPTY; chunks.table.len()];
+    for update in chunks.all() {
+      assert_eq!(update.brick.is_some(), slot_of(update.value).is_some());
+      replayed[chunks.table_index(update.chunk)] = update.value;
+    }
+    assert_eq!(replayed, chunks.table);
+  }
+
+  #[test]
+  fn shrinking_compacts_the_slots() {
+    let (mut chunks, heights) = world(64, |_, _| 40.0);
+    let mut out = vec![];
+    chunks.clear_column(0, 0, &mut out);
+
+    // Three columns still have a brick each.
+    chunks.set_capacity(3);
+    assert!(!chunks.overflowed);
+    assert!(chunks.free.is_empty());
+    let hit = chunks.raycast([63.5, 200.0, 63.5], [0.0, -1.0, 0.0]);
+    assert_eq!(hit, Some([63, heights[0] as usize - 1, 63]));
+
+    chunks.set_capacity(2);
+    assert!(chunks.overflowed);
+    assert_eq!(chunks.bricks.len(), 2);
   }
 
   #[test]

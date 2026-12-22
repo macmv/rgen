@@ -145,6 +145,8 @@ struct TileData {
   biomes: Vec<u32>,
   /// The color of each column in the layer being shown.
   colors: Vec<Color32>,
+  /// Set when the generator has changed since this was generated.
+  stale:  bool,
 }
 
 /// The `RawNoise` of every column of a chunk, packed to save memory.
@@ -267,6 +269,34 @@ impl Grid {
   /// Whether a chunk is generated.
   pub fn contains(&self, tile: [i32; 2]) -> bool { self.tiles.contains_key(&tile) }
 
+  /// Whether a chunk is generated, and isn't out of date.
+  pub fn is_current(&self, tile: [i32; 2]) -> bool {
+    self.tiles.get(&tile).is_some_and(|t| !t.stale)
+  }
+
+  /// Marks every chunk as out of date. They're kept until `set_tile` replaces
+  /// them.
+  pub fn mark_stale(&mut self) {
+    for data in self.tiles.values_mut() {
+      data.stale = true;
+    }
+    // Whether there's room is found out again as the new chunks come in.
+    self.chunks.overflowed = false;
+  }
+
+  /// Changes how many bricks there's room for, after dropping the chunks
+  /// further than `radius` from `center`. Returns the uploads that fill a new
+  /// atlas with what's left.
+  pub fn resize(&mut self, brick_capacity: usize, center: [i32; 2], radius: i32) -> Vec<Upload> {
+    // The changes don't need uploading, as everything is uploaded below.
+    let _ = self.evict_outside(center, radius);
+    self.chunks.set_capacity(brick_capacity);
+    let mut uploads = vec![self.reset_upload()];
+    uploads.extend(self.tiles.iter().map(|(&tile, data)| self.color_upload(tile, data)));
+    uploads.push(Upload::Chunks(self.chunks.all()));
+    uploads
+  }
+
   /// The noise at a world block, if its chunk is generated.
   pub fn raw_at(&self, world: [i32; 2]) -> Option<RawNoise> {
     let tile = world.map(|w| w.div_euclid(TILE_BLOCKS as i32));
@@ -304,7 +334,8 @@ impl Grid {
     colors: Vec<Color32>,
     blocks: TileBlocks,
   ) -> Vec<Upload> {
-    let data = TileData { noise: TileNoise::pack(raw), biomes: biomes.to_vec(), colors };
+    let data =
+      TileData { noise: TileNoise::pack(raw), biomes: biomes.to_vec(), colors, stale: false };
     let upload = self.color_upload(tile, &data);
     self.tiles.insert(tile, data);
 
@@ -366,8 +397,17 @@ impl Grid {
   /// Clears every generated chunk that is further than `radius` chunks from
   /// `center`, and returns the chunks that changed.
   pub fn evict_outside(&mut self, center: [i32; 2], radius: i32) -> Vec<ChunkUpdate> {
+    self.evict(|tile, _| !in_range(center, radius, tile))
+  }
+
+  /// Like `evict_outside`, but only for chunks that are out of date.
+  pub fn evict_stale_outside(&mut self, center: [i32; 2], radius: i32) -> Vec<ChunkUpdate> {
+    self.evict(|tile, data| data.stale && !in_range(center, radius, tile))
+  }
+
+  fn evict(&mut self, gone: impl Fn([i32; 2], &TileData) -> bool) -> Vec<ChunkUpdate> {
     let gone: Vec<[i32; 2]> =
-      self.tiles.keys().copied().filter(|&t| !in_range(center, radius, t)).collect();
+      self.tiles.iter().filter(|&(&t, data)| gone(t, data)).map(|(&t, _)| t).collect();
 
     let per_tile = TILE_BLOCKS / CHUNK;
     let mut updates = vec![];

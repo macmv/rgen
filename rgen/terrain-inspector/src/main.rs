@@ -171,12 +171,11 @@ struct App {
   decorations:   Vec<&'static str>,
   /// What the workers generate with.
   settings:      Arc<Settings>,
-  /// Set when the splines or the generator's toggles change. The terrain is
-  /// generated again once the mouse is let go, as it's too slow to follow a
-  /// drag.
+  /// Set when anything the generator uses changes. The terrain is generated
+  /// again once the mouse is let go, as it's too slow to follow a drag.
   regen_pending: bool,
   /// Set while the view distance slider is being dragged. The atlas is only
-  /// resized once it's let go, as that restarts the world.
+  /// resized once it's let go, as that uploads all the terrain again.
   dragging_view: bool,
 
   noise:     Arc<TerrainNoise>,
@@ -186,7 +185,8 @@ struct App {
   /// What the workers are coloring columns with.
   params:    Arc<Params>,
   results:   mpsc::Receiver<TileResult>,
-  /// Bumped whenever the world starts over, so that stale chunks are ignored.
+  /// Bumped whenever the terrain is regenerated, so that chunks from before
+  /// then are ignored.
   epoch:     u64,
   /// The chunks that are generated, or are queued or being generated.
   requested: HashSet<[i32; 2]>,
@@ -265,10 +265,7 @@ impl App {
 impl eframe::App for App {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
     if !self.dragging_view {
-      let resized = self.renderer.lock().unwrap().set_slots(slots_for(self.view_distance));
-      if resized {
-        self.restart();
-      }
+      self.resize_atlas();
     }
     if self.regen_pending && !ctx.input(|i| i.pointer.any_down()) {
       self.regen_pending = false;
@@ -276,7 +273,7 @@ impl eframe::App for App {
       // UI thread asks the generator, like the biome under the mouse.
       rgen_biome::set_splines(self.active_splines().to_game());
       self.settings = make_settings(self.active_splines());
-      self.restart();
+      self.regenerate();
     }
     self.plan_chunks();
     self.receive_tiles(ctx);
@@ -326,15 +323,35 @@ impl App {
     self.camera.target.map(|t| (t / TILE_BLOCKS as f64).floor() as i32)
   }
 
-  /// Throws away all the terrain, and starts generating it again.
-  fn restart(&mut self) {
+  /// Queues all the terrain to be generated again. The old terrain stays up,
+  /// and each chunk is replaced once its new version is done.
+  fn regenerate(&mut self) {
     self.epoch += 1;
     self.requested.clear();
     self.planned = None;
     self.pool.reset(self.epoch);
+    self.grid.mark_stale();
+  }
 
-    self.grid = Grid::new(self.renderer.lock().unwrap().brick_capacity());
-    self.renderer.lock().unwrap().queue(self.grid.reset_upload());
+  /// Resizes the atlas to fit the view distance, keeping the terrain that's
+  /// still in range.
+  fn resize_atlas(&mut self) {
+    let center = self.center_tile();
+    let mut renderer = self.renderer.lock().unwrap();
+    if !renderer.set_slots(slots_for(self.view_distance)) {
+      return;
+    }
+    // The new atlas is empty, so copy everything over again.
+    let overflowed = self.grid.chunks.overflowed;
+    let keep = self.view_distance + UNLOAD_MARGIN;
+    for upload in self.grid.resize(renderer.brick_capacity(), center, keep) {
+      renderer.queue(upload);
+    }
+    drop(renderer);
+    // Some chunks didn't fit before, and have to be generated again.
+    if overflowed {
+      self.regenerate();
+    }
   }
 
   /// Moves the grid to follow the camera, and queues any chunks within the view
@@ -351,7 +368,10 @@ impl App {
     self.grid.set_center(center);
     // Generated chunks stay a bit past the view distance, but any that are
     // still waiting to be generated are only wanted inside it.
-    let updates = self.grid.evict_outside(center, radius + UNLOAD_MARGIN);
+    // Out of date chunks past the view distance won't be replaced, so those go
+    // too.
+    let mut updates = self.grid.evict_outside(center, radius + UNLOAD_MARGIN);
+    updates.extend(self.grid.evict_stale_outside(center, radius));
     if !updates.is_empty() {
       self.renderer.lock().unwrap().queue(grid::Upload::Chunks(updates));
     }
@@ -411,7 +431,7 @@ impl App {
         self.world = make_world(self.seed);
         self.real = Arc::new(RealTerrain::new(self.seed));
         self.section.resample(&self.noise);
-        self.restart();
+        self.regen_pending = true;
       }
       ui.end_row();
 
@@ -431,9 +451,14 @@ impl App {
       ui.label("Generated");
       let center = self.center_tile();
       let in_view = || grid::tiles_in_range(center, self.view_distance);
-      let done = in_view().filter(|&t| self.grid.contains(t)).count();
+      let done = in_view().filter(|&t| self.grid.is_current(t)).count();
       let total = in_view().count();
       ui.label(if done == total { "done".to_string() } else { format!("{done} / {total}") });
+      ui.end_row();
+
+      ui.label("VRAM");
+      let bytes = self.renderer.lock().unwrap().vram_bytes();
+      ui.label(format!("~{} MiB", bytes.div_ceil(1024 * 1024)));
       ui.end_row();
 
       if self.grid.chunks.overflowed {

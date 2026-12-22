@@ -148,9 +148,18 @@ impl Renderer {
   /// The number of chunks the atlas has room for blocks of.
   pub fn brick_capacity(&self) -> usize { (self.side as usize).pow(3) }
 
+  /// Roughly how much GPU memory the textures take, going by their sizes.
+  pub fn vram_bytes(&self) -> u64 {
+    let atlas = (self.side as u64 * CHUNK as u64).pow(3);
+    let table = self.chunks.iter().map(|&c| c as u64).product::<u64>() * 4;
+    let colors = self.size.iter().map(|&s| s as u64).product::<u64>() * 4;
+    let palette = 256 * 4;
+    atlas + table + colors + palette
+  }
+
   /// Sizes the atlas to hold at least `slots` chunks, or as many as the driver
   /// allows. Returns whether the size changed, in which case the atlas is
-  /// emptied, and the grid has to start over.
+  /// emptied, and has to be uploaded again.
   pub fn set_slots(&mut self, slots: usize) -> bool {
     let side = ((slots as f64).cbrt().ceil() as i32).clamp(1, self.max_side);
     let changed = side != self.side;
@@ -234,7 +243,8 @@ impl Renderer {
     unsafe {
       if self.side != self.allocated_side {
         // Reallocating the texture drops its old storage. Whatever was in the
-        // atlas is gone, but the grid restarts whenever the size changes.
+        // atlas is gone, but everything is queued again whenever the size
+        // changes.
         Self::alloc_atlas(gl, self.bricks, self.side);
         self.allocated_side = self.side;
       }
