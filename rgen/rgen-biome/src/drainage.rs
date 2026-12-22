@@ -15,7 +15,7 @@ pub struct Drainage {
 
 thread_local! {
   static TILES: RefCell<LruCache<(u64,i32,i32), Vec<Drainage>>> =
-    RefCell::new(LruCache::new(NonZeroUsize::new(64).unwrap()));
+    RefCell::new(LruCache::new(NonZeroUsize::new(256).unwrap()));
 }
 
 impl WorldBiomes {

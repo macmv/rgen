@@ -67,10 +67,11 @@ pub fn land(seed: u64, x: i32, z: i32) -> bool {
   }) || field(seed ^ 0x1a7d, island_pos.0, island_pos.1, 192) > 0.935
 }
 
-// One bounded cache per generator worker. Adjacent grid squares share corners.
+// One bounded cache per generator worker. Adjacent grid squares share corners,
+// and it must hold many drainage solve windows (at least 48x48 nodes each).
 thread_local! {
   static RELIEF: std::cell::RefCell<lru::LruCache<(u64, i32, i32), f64>> =
-    std::cell::RefCell::new(lru::LruCache::new(std::num::NonZeroUsize::new(1024).unwrap()));
+    std::cell::RefCell::new(lru::LruCache::new(std::num::NonZeroUsize::new(65536).unwrap()));
 }
 
 pub const ELEVATION_SPACING: i32 = 64;
