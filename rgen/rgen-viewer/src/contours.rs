@@ -80,6 +80,8 @@ impl Style {
 }
 
 impl Contour {
+  pub fn debug(&self) -> String { format!("{} {} {:?}", self.y, self.slope, self.points) }
+
   /// The memory that this line takes up.
   pub fn byte_size(&self) -> usize { size_of::<Contour>() + size_of_val(self.points.as_slice()) }
 }

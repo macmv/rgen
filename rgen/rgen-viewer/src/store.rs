@@ -52,11 +52,11 @@ pub struct Demand {
 
 /// Identifies the exact data in a [`Facts`]. An image that was painted from
 /// facts is out of date when the facts of its region have another stamp.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Stamp([u64; SLOTS]);
 
 /// The layers of one region that were asked for. The others are `None`.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Facts {
   pub noise:     Option<Arc<NoiseLayer>>,
   pub surface:   Option<Arc<SurfaceLayer>>,
@@ -343,7 +343,7 @@ impl Store {
   /// The facts of a region, once every layer of `kinds` is there.
   pub fn facts(&self, region: RegionPos, kinds: &[LayerKind]) -> Option<Facts> {
     let (layers, stamp) = self.cache.get(region, kinds)?;
-    let mut facts = Facts { noise: None, surface: None, biomes: None, watershed: None, stamp };
+    let mut facts = Facts { stamp, ..Facts::default() };
     for layer in layers {
       match layer.clone() {
         Layer::Noise(layer) => facts.noise = Some(layer),

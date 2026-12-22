@@ -15,12 +15,20 @@ use rgen_biome::{ClimateType, GeographicType};
 
 use crate::{
   region::{REGION_SIZE, RegionPos},
+  relief,
   world::{Surface, World},
 };
 
-/// Samples of surface around each side of a region, for hillshading, contours
-/// and water outlines.
-pub const BORDER: i32 = 1;
+/// Samples around each side of a region that are painted along with it, so
+/// that a smoothed texture has neighbors for the texels at its edges.
+pub const PAINT_BORDER: i32 = 1;
+
+/// Samples of surface around each side of a region. Past the painted ones,
+/// this takes the neighbors of the edges, for hillshading and water outlines,
+/// and then as far as smoothing the heights reaches.
+pub fn surface_border(stride: i32) -> i32 {
+  PAINT_BORDER + 1 + relief::PASSES * relief::smoothing_radius(stride)
+}
 
 /// How far west of a column the terrain map looks for its slope, in blocks.
 /// This is the same at every level, so a column is shaded alike at every zoom.
@@ -54,9 +62,10 @@ impl<T: Copy> Grid<T> {
     Grid { xs, zs, cells }
   }
 
-  /// One sample for each in the region, without a border.
-  fn region(sample: impl FnMut(i32, i32) -> T) -> Grid<T> {
-    Grid::new(0..REGION_SIZE, 0..REGION_SIZE, sample)
+  /// One sample for each in the region, and `border` more around each side.
+  fn region(border: i32, sample: impl FnMut(i32, i32) -> T) -> Grid<T> {
+    let edge = -border..REGION_SIZE + border;
+    Grid::new(edge.clone(), edge, sample)
   }
 
   fn get(&self, x: i32, z: i32) -> T {
@@ -89,7 +98,7 @@ pub struct NoiseLayer {
 impl NoiseLayer {
   pub fn new(world: &World, region: RegionPos) -> NoiseLayer {
     let g = &world.generator;
-    let samples = Grid::region(|x, z| {
+    let samples = Grid::region(PAINT_BORDER, |x, z| {
       let pos = sample_pos(region, x, z);
       NoiseSample {
         continentalness: g.sample_continentalness(pos) as f32,
@@ -103,15 +112,18 @@ impl NoiseLayer {
     NoiseLayer { region, samples }
   }
 
+  /// The noise of this sample, which may be up to [`PAINT_BORDER`] outside of
+  /// the region.
   pub fn get(&self, x: i32, z: i32) -> NoiseSample { self.samples.get(x, z) }
 
   pub fn byte_size(&self) -> usize { self.samples.byte_size() }
 }
 
-/// The top of each column, with a [`BORDER`] around the region, and the extra
-/// heights that the terrain map needs to its west.
+/// The top of each column, with a [`surface_border`] around the region, and the
+/// extra heights that the terrain map needs to its west.
 pub struct SurfaceLayer {
   accurate: bool,
+  border:   i32,
   /// How many samples [`SHADE_SPAN`] is.
   shade:    i32,
   surfaces: Grid<Surface>,
@@ -124,13 +136,16 @@ impl SurfaceLayer {
   /// An accurate surface includes the 3D noise, but is much slower.
   pub fn new(world: &World, region: RegionPos, accurate: bool) -> SurfaceLayer {
     let surface = |x, z| world.surface(sample_pos(region, x, z), accurate);
-    let edge = -BORDER..REGION_SIZE + BORDER;
+    let border = surface_border(region.stride());
     let shade = SHADE_SPAN / region.stride();
-    let surfaces = Grid::new(edge.clone(), edge, surface);
+    let surfaces = Grid::region(border, surface);
     let west =
-      Grid::new(-shade..(-BORDER).max(-shade), 0..REGION_SIZE, |x, z| surface(x, z).height);
-    SurfaceLayer { accurate, shade, surfaces, west }
+      Grid::new(-shade..(-border).max(-shade), 0..REGION_SIZE, |x, z| surface(x, z).height);
+    SurfaceLayer { accurate, border, shade, surfaces, west }
   }
+
+  /// The samples around each side of the region.
+  pub fn border(&self) -> i32 { self.border }
 
   /// The column of this sample, which may be in the border.
   pub fn get(&self, x: i32, z: i32) -> Surface { self.surfaces.get(x, z) }
@@ -139,7 +154,7 @@ impl SurfaceLayer {
   /// region.
   pub fn west_height(&self, x: i32, z: i32) -> f64 {
     let x = x - self.shade;
-    if x >= -BORDER { self.surfaces.get(x, z).height } else { self.west.get(x, z) }
+    if x >= -self.border { self.surfaces.get(x, z).height } else { self.west.get(x, z) }
   }
 
   pub fn byte_size(&self) -> usize { self.surfaces.byte_size() + self.west.byte_size() }
@@ -172,7 +187,7 @@ impl BiomesLayer {
   pub fn new(world: &World, region: RegionPos) -> BiomesLayer {
     let g = &world.generator;
     let mut palette = Vec::<BiomeInfo>::new();
-    let samples = Grid::region(|x, z| {
+    let samples = Grid::region(0, |x, z| {
       let pos = sample_pos(region, x, z);
       let builder = g.choose_biome(pos);
       let biome = BiomeInfo { name: builder.name, color: builder.color() };
@@ -216,7 +231,7 @@ impl WatershedLayer {
   pub fn new(world: &World, region: RegionPos, noise: &NoiseLayer) -> WatershedLayer {
     assert!(noise.region == region, "noise is of another region");
     let g = &world.generator;
-    let samples = Grid::region(|x, z| {
+    let samples = Grid::region(0, |x, z| {
       let pos = sample_pos(region, x, z);
       WatershedSample {
         broad_elevation: g.broad_elevation(pos),
@@ -348,7 +363,6 @@ mod tests {
   #[test]
   fn surface_matches_generator() {
     let world = World::new(1234);
-    let edges = [-BORDER, 0, 1, 7, 8, 64, REGION_SIZE - 1, REGION_SIZE + BORDER - 1];
     for level in 0..=crate::region::MAX_LEVEL {
       let region = RegionPos::new(level, -1, 2);
       for accurate in [false, true] {
@@ -357,6 +371,8 @@ mod tests {
           continue;
         }
         let layer = SurfaceLayer::new(&world, region, accurate);
+        let border = surface_border(region.stride());
+        let edges = [-border, -1, 0, 1, 7, 8, 64, REGION_SIZE - 1, REGION_SIZE + border - 1];
         let check = |x, z| {
           let actual = layer.get(x, z);
           let expected = world.surface(sample_pos(region, x, z), accurate);
