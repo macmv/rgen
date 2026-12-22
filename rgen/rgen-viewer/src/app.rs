@@ -33,6 +33,11 @@ pub struct App {
   view:    MapView,
   hover:   Option<Hover>,
 
+  seed_text:    String,
+  seed_error:   Option<String>,
+  /// Whether the seed field had focus last frame.
+  seed_focused: bool,
+
   settings:      RenderSettings,
   vectors:       bool,
   chunk_borders: bool,
@@ -45,6 +50,9 @@ impl App {
       session:       Session::new(ctx, seed),
       view:          MapView::new(),
       hover:         None,
+      seed_text:     seed.to_string(),
+      seed_error:    None,
+      seed_focused:  false,
       settings:      RenderSettings {
         mode:    RenderMode::Biomes,
         options: RenderOptions { water_hatch: false },
@@ -55,6 +63,22 @@ impl App {
     }
   }
 
+  fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
+    println!("Using seed {seed}");
+    self.session = Session::new(ctx, seed);
+    self.hover = None;
+    self.seed_text = seed.to_string();
+    self.seed_error = None;
+  }
+
+  fn load_seed(&mut self, ctx: &egui::Context) {
+    match self.seed_text.trim().parse() {
+      Ok(seed) if seed == self.session.world.seed => self.seed_error = None,
+      Ok(seed) => self.set_seed(ctx, seed),
+      Err(e) => self.seed_error = Some(format!("Invalid seed: {e}")),
+    }
+  }
+
   fn run(&mut self, ctx: &egui::Context, action: Action) {
     match action {
       Action::Mode(mode) => self.settings.mode = mode,
@@ -62,6 +86,7 @@ impl App {
       Action::WaterHatch => self.settings.options.water_hatch ^= true,
       Action::ChunkBorders => self.chunk_borders = !self.chunk_borders,
       Action::ColorKey => self.color_key = !self.color_key,
+      Action::RandomSeed => self.set_seed(ctx, rand::random()),
       Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
     }
   }
@@ -73,11 +98,17 @@ impl App {
       Action::WaterHatch => Some(self.settings.options.water_hatch),
       Action::ChunkBorders => Some(self.chunk_borders),
       Action::ColorKey => Some(self.color_key),
-      Action::Mode(_) | Action::Quit => None,
+      Action::Mode(_) | Action::RandomSeed | Action::Quit => None,
     }
   }
 
   fn keyboard(&mut self, ctx: &egui::Context) {
+    // Keys typed into the seed field aren't commands. egui drops focus on the
+    // same frame that Escape is pressed, so this has to look at the last frame,
+    // or leaving the field would quit.
+    if self.seed_focused {
+      return;
+    }
     let pressed: Vec<Action> = ctx.input(|input| {
       input
         .events
@@ -119,6 +150,9 @@ impl App {
       })
     };
 
+    self.seed_controls(ui);
+
+    ui.separator();
     ui.heading("Mode");
     let selected = modes().find(|(mode, _)| *mode == self.settings.mode).map_or("", |m| m.1.name);
     egui::ComboBox::from_id_source("mode").width(200.0).selected_text(selected).show_ui(ui, |ui| {
@@ -157,6 +191,25 @@ impl App {
       None => {
         ui.weak("Hover over the map");
       }
+    }
+  }
+
+  fn seed_controls(&mut self, ui: &mut egui::Ui) {
+    ui.heading("Seed");
+    let field = ui
+      .add(egui::TextEdit::singleline(&mut self.seed_text).id_source("seed").desired_width(200.0));
+    self.seed_focused = field.has_focus();
+    let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    ui.horizontal(|ui| {
+      if ui.button("Load").clicked() || entered {
+        self.load_seed(ui.ctx());
+      }
+      for binding in BINDINGS.iter().filter(|b| b.action == Action::RandomSeed) {
+        self.control(ui, binding);
+      }
+    });
+    if let Some(error) = &self.seed_error {
+      ui.colored_label(Color32::LIGHT_RED, error);
     }
   }
 

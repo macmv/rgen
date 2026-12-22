@@ -13,6 +13,7 @@ pub enum Action {
   WaterHatch,
   ChunkBorders,
   ColorKey,
+  RandomSeed,
   Quit,
 }
 
@@ -50,5 +51,6 @@ pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::WaterHatch, Key::W, "Water hatching"),
   Binding::new(Action::ChunkBorders, Key::G, "Chunk borders"),
   Binding::new(Action::ColorKey, Key::K, "Color key"),
+  Binding::new(Action::RandomSeed, Key::R, "Random seed"),
   Binding::new(Action::Quit, Key::Escape, "Quit"),
 ];

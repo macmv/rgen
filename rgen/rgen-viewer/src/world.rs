@@ -6,6 +6,7 @@ pub const SEA_LEVEL: f64 = 64.0;
 
 /// The generator for one seed.
 pub struct World {
+  pub seed:      u64,
   pub generator: WorldBiomes,
 }
 
@@ -20,7 +21,7 @@ pub struct Surface {
 impl World {
   pub fn new(seed: u64) -> World {
     let context = Context::new_test(seed);
-    World { generator: WorldBiomes::new(&context.blocks, context.seed) }
+    World { seed, generator: WorldBiomes::new(&context.blocks, context.seed) }
   }
 
   pub fn surface(&self, pos: Pos) -> Surface {
