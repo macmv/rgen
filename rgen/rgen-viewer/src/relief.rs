@@ -6,13 +6,11 @@
 
 use crate::color::Color;
 
-/// How much slopes are steepened before they are lit, as Minecraft terrain is
-/// mostly gentle.
-const EXAGGERATION: f64 = 2.0;
-
-/// The direction towards the sun: north west, 45 degrees up. The axes are x
-/// (east), up and z (south).
-const LIGHT: (f64, f64, f64) = (-0.5, std::f64::consts::FRAC_1_SQRT_2, -0.5);
+/// The direction towards the sun: north west, 60 degrees up. The axes are x
+/// (east), up and z (south). It is high, so that gentle slopes don't look like
+/// cliffs.
+const LIGHT: (f64, f64, f64) =
+  (-0.353_553_390_593_273_8, 0.866_025_403_784_438_6, -0.353_553_390_593_273_8);
 
 /// How many times [`smooth`] averages the grid.
 pub const PASSES: i32 = 2;
@@ -65,7 +63,7 @@ pub fn gradient(height: impl Fn(i32, i32) -> f64, stride: i32) -> (f64, f64) {
 /// Lights `color` according to a slope. Flat ground keeps its exact color,
 /// slopes facing the sun are lightened and those facing away are darkened.
 pub fn hillshade(color: Color, (dx, dz): (f64, f64), strength: f64) -> Color {
-  let (nx, nz) = (-dx * EXAGGERATION, -dz * EXAGGERATION);
+  let (nx, nz) = (-dx, -dz);
   let lambert = (nx * LIGHT.0 + LIGHT.1 + nz * LIGHT.2) / (nx * nx + 1.0 + nz * nz).sqrt();
   let delta = (lambert - LIGHT.1) * strength;
   if delta > 0.0 {
