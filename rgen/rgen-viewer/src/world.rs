@@ -24,8 +24,29 @@ impl World {
     World { seed, generator: WorldBiomes::new(&context.blocks, context.seed) }
   }
 
-  pub fn surface(&self, pos: Pos) -> Surface {
-    let height = self.generator.sample_height(pos);
-    Surface { height, water: height < SEA_LEVEL }
+  /// The top of the column at `pos`. An accurate surface includes the 3D noise,
+  /// but is much slower.
+  pub fn surface(&self, pos: Pos, accurate: bool) -> Surface {
+    if accurate {
+      self.scanned_surface(pos)
+    } else {
+      let height = self.generator.sample_height(pos);
+      Surface { height, water: height < SEA_LEVEL }
+    }
+  }
+
+  /// Walks down the column to the highest solid block.
+  fn scanned_surface(&self, pos: Pos) -> Surface {
+    let mut column = self.generator.height_info(pos);
+    // The generator only places water in columns that are this low.
+    let low = column.max_height() < SEA_LEVEL;
+    for y in (0..column.max_height() as i32).rev() {
+      column.move_to(pos.with_y(y));
+      if column.underground() {
+        let height = f64::from(y + 1);
+        return Surface { height, water: low && height < SEA_LEVEL };
+      }
+    }
+    Surface { height: 0.0, water: low }
   }
 }

@@ -37,7 +37,10 @@ pub enum RenderMode {
 /// Settings, other than the mode, that change the pixels of a tile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RenderOptions {
-  pub water_hatch: bool,
+  pub water_hatch:     bool,
+  /// Find the surface by scanning each column, rather than from the height
+  /// function alone.
+  pub accurate_height: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -54,10 +57,10 @@ const GRID_SIZE: i32 = REGION_SIZE + MARGIN * 2;
 struct SurfaceGrid(Vec<Surface>);
 
 impl SurfaceGrid {
-  fn new(world: &World, region: RegionPos) -> SurfaceGrid {
+  fn new(world: &World, region: RegionPos, accurate: bool) -> SurfaceGrid {
     let min = region.min_block_pos() + Pos::new(-MARGIN, 255, -MARGIN);
     let surfaces = (0..GRID_SIZE * GRID_SIZE)
-      .map(|i| world.surface(min + Pos::new(i % GRID_SIZE, 0, i / GRID_SIZE)))
+      .map(|i| world.surface(min + Pos::new(i % GRID_SIZE, 0, i / GRID_SIZE), accurate))
       .collect();
     SurfaceGrid(surfaces)
   }
@@ -92,7 +95,7 @@ pub fn render_tile(world: &World, settings: RenderSettings, region: RegionPos) -
   }
 
   let water_hatch = settings.options.water_hatch;
-  let surfaces = SurfaceGrid::new(world, region);
+  let surfaces = SurfaceGrid::new(world, region, settings.options.accurate_height);
   let mut tile = Tile::new(if water_hatch { 4 } else { 1 });
   let scale = tile.scale;
 

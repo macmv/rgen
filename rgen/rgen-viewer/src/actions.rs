@@ -10,6 +10,7 @@ use crate::render::RenderMode;
 pub enum Action {
   Mode(RenderMode),
   Vectors,
+  AccurateHeight,
   WaterHatch,
   ChunkBorders,
   ColorKey,
@@ -48,6 +49,7 @@ pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::Mode(RenderMode::Geography), Key::Num7, "Geography"),
   Binding::new(Action::Mode(RenderMode::Climate), Key::Num8, "Climate"),
   Binding::new(Action::Vectors, Key::V, "Drainage vectors"),
+  Binding::new(Action::AccurateHeight, Key::H, "Accurate height"),
   Binding::new(Action::WaterHatch, Key::W, "Water hatching"),
   Binding::new(Action::ChunkBorders, Key::G, "Chunk borders"),
   Binding::new(Action::ColorKey, Key::K, "Color key"),

@@ -55,7 +55,7 @@ impl App {
       seed_focused:  false,
       settings:      RenderSettings {
         mode:    RenderMode::Biomes,
-        options: RenderOptions { water_hatch: false },
+        options: RenderOptions { water_hatch: false, accurate_height: false },
       },
       vectors:       false,
       chunk_borders: false,
@@ -83,6 +83,7 @@ impl App {
     match action {
       Action::Mode(mode) => self.settings.mode = mode,
       Action::Vectors => self.vectors = !self.vectors,
+      Action::AccurateHeight => self.settings.options.accurate_height ^= true,
       Action::WaterHatch => self.settings.options.water_hatch ^= true,
       Action::ChunkBorders => self.chunk_borders = !self.chunk_borders,
       Action::ColorKey => self.color_key = !self.color_key,
@@ -95,6 +96,7 @@ impl App {
   fn toggled(&self, action: Action) -> Option<bool> {
     match action {
       Action::Vectors => Some(self.vectors),
+      Action::AccurateHeight => Some(self.settings.options.accurate_height),
       Action::WaterHatch => Some(self.settings.options.water_hatch),
       Action::ChunkBorders => Some(self.chunk_borders),
       Action::ColorKey => Some(self.color_key),
@@ -232,8 +234,9 @@ impl App {
       // Sample at the top of the world, to pick the surface biome.
       let block = self.view.block_at(offset);
       let pos = Pos::new(block.0.floor() as i32, 255, block.1.floor() as i32);
-      if self.hover.as_ref().is_none_or(|h| h.pos != pos) {
-        self.hover = Some(Hover::new(&self.session.world, pos));
+      let accurate = self.settings.options.accurate_height;
+      if self.hover.as_ref().is_none_or(|h| h.pos != pos || h.accurate != accurate) {
+        self.hover = Some(Hover::new(&self.session.world, pos, accurate));
         // The panel showing it has already been drawn.
         ui.ctx().request_repaint();
       }
