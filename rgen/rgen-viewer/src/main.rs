@@ -4,6 +4,7 @@ mod actions;
 mod app;
 mod color;
 mod hover;
+mod keycap;
 mod legend;
 mod map;
 mod overlay;

@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32};
 use crate::{
   actions::{self, Action, BINDINGS, Binding, MODE_GROUPS},
   app::{App, THRESHOLDS},
+  keycap::{KeyControl, Kind},
 };
 
 pub const PANEL_WIDTH: f32 = 300.0;
@@ -35,14 +36,12 @@ impl App {
 
   /// The checkbox, or button, of one binding.
   fn control(&mut self, ui: &mut egui::Ui, binding: &Binding) {
-    let clicked = match (binding.action, self.toggled(binding.action)) {
-      (_, Some(mut on)) => ui.checkbox(&mut on, binding.label()).changed(),
-      (Action::Mode(mode), None) => {
-        ui.selectable_label(mode == self.mode(), binding.label()).clicked()
-      }
-      (_, None) => ui.button(binding.label()).clicked(),
+    let kind = match (binding.action, self.toggled(binding.action)) {
+      (_, Some(on)) => Kind::Checkbox(on),
+      (Action::Mode(mode), None) => Kind::Choice(mode == self.mode()),
+      (_, None) => Kind::Button,
     };
-    if clicked {
+    if ui.add(KeyControl { binding, kind }).clicked() {
       self.run(ui.ctx(), binding.action);
     }
   }
@@ -72,11 +71,7 @@ impl App {
     let selected = self.mode_binding().map_or("", |b| b.name);
     egui::ComboBox::from_id_source("mode").width(200.0).selected_text(selected).show_ui(ui, |ui| {
       for binding in actions::modes() {
-        if let Action::Mode(mode) = binding.action
-          && ui.selectable_label(mode == self.mode(), binding.label()).clicked()
-        {
-          self.run(ui.ctx(), binding.action);
-        }
+        self.control(ui, binding);
       }
     });
 

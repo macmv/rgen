@@ -58,13 +58,12 @@ impl Binding {
     Binding::new(Action::Mode(mode), key, name)
   }
 
-  /// The text of this binding's control.
-  pub fn label(&self) -> String {
-    let key = match self.key {
+  /// What is written on the keycap of this binding's control.
+  pub fn key_name(&self) -> &'static str {
+    match self.key {
       Key::Escape => "Esc",
       key => key.name(),
-    };
-    format!("[{key}] {}", self.name)
+    }
   }
 }
 
