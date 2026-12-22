@@ -86,7 +86,6 @@ included, and is much slower.
 Anything too slow to do while drawing a frame is sampled on background threads (`pool.rs`).
 
 Zoomed out, the map is sampled every 2, 4 or 8 blocks, and old tiles are dropped once their textures
-use too much memory. "Overview 4096x4096" frames the blocks from (-2048, -2048) to (2048, 2048) at 8
-blocks per pixel, which suits the terrain and river network modes.
+use too much memory.
 
 Pass a seed as the first argument to use that seed, otherwise a random one is picked.

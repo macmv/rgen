@@ -114,10 +114,6 @@ impl App {
         },
       );
     }
-
-    for binding in BINDINGS.iter().filter(|b| b.action == Action::Overview) {
-      self.control(ui, binding);
-    }
   }
 
   fn mode_binding(&self) -> Option<&'static Binding> {

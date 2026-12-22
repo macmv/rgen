@@ -20,7 +20,6 @@ pub enum Action {
   NextThreshold,
   WatershedColors,
   SamplePoints,
-  Overview,
   RandomSeed,
   Quit,
 }
@@ -112,7 +111,6 @@ pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::NextThreshold, Key::N, "Next threshold"),
   Binding::new(Action::WatershedColors, Key::M, "Watershed colors"),
   Binding::new(Action::SamplePoints, Key::P, "Elevation points"),
-  Binding::new(Action::Overview, Key::T, "Overview 4096x4096"),
   Binding::new(Action::RandomSeed, Key::R, "Random seed"),
   Binding::new(Action::Quit, Key::Escape, "Quit"),
 ];
