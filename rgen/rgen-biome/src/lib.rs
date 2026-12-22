@@ -58,7 +58,7 @@ mod structure;
 mod table;
 mod terrain;
 mod watershed;
-pub use watershed::DrainageVector;
+pub use watershed::{DrainageVector, RiverSample};
 #[cfg(feature = "inspector")]
 pub mod toggles;
 

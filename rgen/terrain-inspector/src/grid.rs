@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use eframe::egui::Color32;
-use rgen_biome::RawNoise;
+use rgen_biome::{RawNoise, RiverSample};
 
 use crate::{
   Splines,
@@ -139,13 +139,64 @@ pub fn tiles_in_range(center: [i32; 2], radius: i32) -> impl Iterator<Item = [i3
 /// The noise and colors of one generated chunk, with one sample per block
 /// column and x changing fastest.
 struct TileData {
-  /// The noise at each column. This is `[continentalness, peaks_valleys,
-  /// erosion]`, which is kept as `f32` to save memory.
-  raw:    Vec<[f32; 3]>,
+  /// The noise at each column.
+  noise:  TileNoise,
   /// The color of each column's biome, as `0xrrggbb`.
   biomes: Vec<u32>,
   /// The color of each column in the layer being shown.
   colors: Vec<Color32>,
+}
+
+/// The `RawNoise` of every column of a chunk, packed to save memory.
+struct TileNoise {
+  /// Every scalar field of each column, in the order `RawNoise` declares them.
+  scalars: Vec<[f32; 7]>,
+  /// The river at each column. The generator either has one for every column or
+  /// for none of them (`WATERSHEDS`), so this is empty when it has none.
+  rivers:  Vec<RiverSample>,
+}
+
+impl TileNoise {
+  fn pack(raw: &[RawNoise]) -> Self {
+    let scalars = raw
+      .iter()
+      .map(|r| {
+        [
+          r.continentalness,
+          r.peaks_valleys,
+          r.erosion,
+          r.delta_rarity,
+          r.delta_islands,
+          r.river_bed,
+          r.river_rounding,
+        ]
+        .map(|v| v as f32)
+      })
+      .collect();
+    TileNoise { scalars, rivers: raw.iter().filter_map(|r| r.watershed).collect() }
+  }
+
+  fn get(&self, i: usize) -> RawNoise {
+    let [
+      continentalness,
+      peaks_valleys,
+      erosion,
+      delta_rarity,
+      delta_islands,
+      river_bed,
+      river_rounding,
+    ] = self.scalars[i].map(f64::from);
+    RawNoise {
+      continentalness,
+      peaks_valleys,
+      erosion,
+      delta_rarity,
+      delta_islands,
+      river_bed,
+      river_rounding,
+      watershed: self.rivers.get(i).copied(),
+    }
+  }
 }
 
 /// The sampled terrain: the chunks around the camera, each of which is
@@ -177,18 +228,6 @@ pub enum Upload {
   Tile { x: usize, y: usize, size: usize, colors: Vec<u8> },
   /// Changes some chunks.
   Chunks(Vec<ChunkUpdate>),
-}
-
-fn pack(raw: RawNoise) -> [f32; 3] {
-  [raw.continentalness as f32, raw.peaks_valleys as f32, raw.erosion as f32]
-}
-
-fn unpack(raw: [f32; 3]) -> RawNoise {
-  RawNoise {
-    continentalness: f64::from(raw[0]),
-    peaks_valleys:   f64::from(raw[1]),
-    erosion:         f64::from(raw[2]),
-  }
 }
 
 fn colors_bytes(colors: &[Color32]) -> Vec<u8> {
@@ -232,7 +271,7 @@ impl Grid {
   pub fn raw_at(&self, world: [i32; 2]) -> Option<RawNoise> {
     let tile = world.map(|w| w.div_euclid(TILE_BLOCKS as i32));
     let [i, j] = world.map(|w| w.rem_euclid(TILE_BLOCKS as i32) as usize);
-    self.tiles.get(&tile).map(|t| unpack(t.raw[j * TILE_BLOCKS + i]))
+    self.tiles.get(&tile).map(|t| t.noise.get(j * TILE_BLOCKS + i))
   }
 
   /// The upload for a new grid, which is all it needs, as the columns are
@@ -265,8 +304,7 @@ impl Grid {
     colors: Vec<Color32>,
     blocks: TileBlocks,
   ) -> Vec<Upload> {
-    let data =
-      TileData { raw: raw.iter().map(|&r| pack(r)).collect(), biomes: biomes.to_vec(), colors };
+    let data = TileData { noise: TileNoise::pack(raw), biomes: biomes.to_vec(), colors };
     let upload = self.color_upload(tile, &data);
     self.tiles.insert(tile, data);
 
@@ -301,8 +339,8 @@ impl Grid {
       for group in tiles.chunks_mut(per_thread) {
         scope.spawn(move || {
           for data in group {
-            for (i, &raw) in data.raw.iter().enumerate() {
-              data.colors[i] = Self::color(unpack(raw), data.biomes[i], splines, layer);
+            for (i, color) in data.colors.iter_mut().enumerate() {
+              *color = Self::color(data.noise.get(i), data.biomes[i], splines, layer);
             }
           }
         });
@@ -404,4 +442,27 @@ pub fn dot(a: [f32; 3], b: [f32; 3]) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] *
 pub fn normalize(a: [f32; 3]) -> [f32; 3] {
   let l = dot(a, a).sqrt();
   [a[0] / l, a[1] / l, a[2] / l]
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn packed_noise_keeps_what_the_generator_sampled() {
+    let noise = rgen_biome::TerrainNoise::new(1);
+    let raw: Vec<RawNoise> = (0..256 * 256)
+      .map(|i| noise.sample(f64::from(i % 256 * 32), f64::from(i / 256 * 32)))
+      .collect();
+    // Make sure the area has deltas and rivers, so those fields are covered.
+    assert!(raw.iter().any(|r| r.delta_islands != 0.0));
+    assert!(raw.iter().any(|r| r.river_bed != 0.0));
+
+    let packed = TileNoise::pack(&raw);
+    let splines = Splines::from_game();
+    for (i, &r) in raw.iter().enumerate() {
+      let (a, b) = (splines.parts(r).height, splines.parts(packed.get(i)).height);
+      assert!((a - b).abs() < 0.001, "height {a} became {b} at column {i}");
+    }
+  }
 }
