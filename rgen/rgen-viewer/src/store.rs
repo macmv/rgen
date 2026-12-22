@@ -4,6 +4,10 @@
 //! [`Demand`], and only the layers that are missing are generated. They are
 //! cached by region and [`LayerKind`], so views share them.
 //!
+//! All of the layers of a demand matter as much as each other. They are
+//! generated region by region, from the center of the screen outwards, so that
+//! regions are completed one after another by all of the threads at once.
+//!
 //! A [`Store`] is made once. A change that makes every layer stale, such as of
 //! the seed, is a new generation, see [`Store::set_world`]. The store holds no
 //! stale layers, so [`Tiles`](crate::tiles::Tiles) holds on to its textures,
@@ -28,10 +32,6 @@ use crate::{
 
 const THREADS: usize = 32;
 
-/// How many of the threads generate watershed layers. The generator caches
-/// drainage per thread, so this bounds the memory that those caches take up.
-const WATERSHED_THREADS: usize = 4;
-
 /// The memory that layers may use before the least recently wanted ones are
 /// dropped. Layers that are wanted now are kept even if this is exceeded.
 const CACHE_BYTES: usize = 384 * 1024 * 1024;
@@ -39,12 +39,10 @@ const CACHE_BYTES: usize = 384 * 1024 * 1024;
 /// What is on screen.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Demand {
-  pub area:     Area,
-  /// The layers that the base mode needs of every region.
-  pub base:     Vec<LayerKind>,
-  /// The layers that the enabled overlays need of every region. These are
-  /// generated after all of the base layers, and may repeat some of them.
-  pub overlays: Vec<LayerKind>,
+  pub area:   Area,
+  /// The layers that are needed of every region, by the base mode and by the
+  /// enabled overlays.
+  pub layers: Vec<LayerKind>,
 }
 
 /// Identifies the exact data in a [`Facts`]. An image that was painted from
@@ -140,9 +138,7 @@ impl<L: Clone> Cache<L> {
     self.wanted = demand
       .area
       .regions()
-      .flat_map(|region| {
-        demand.base.iter().chain(&demand.overlays).map(move |&kind| (region, kind))
-      })
+      .flat_map(|region| demand.layers.iter().map(move |&kind| (region, kind)))
       .collect();
     self.touch_wanted();
     self.demand = Some(demand);
@@ -198,39 +194,26 @@ impl<L: Clone> Cache<L> {
   fn queue(&self) -> Vec<Task<L>> {
     let Some(demand) = &self.demand else { return vec![] };
 
-    let mut base = demand.base.clone();
-    let mut overlays = demand.overlays.clone();
-    overlays.retain(|kind| !base.contains(kind));
-    // A base layer can't wait for an overlay one.
-    if base.contains(&LayerKind::Watershed) && overlays.contains(&LayerKind::Noise) {
-      overlays.retain(|&kind| kind != LayerKind::Noise);
-      base.push(LayerKind::Noise);
-    }
-    for kinds in [&mut base, &mut overlays] {
-      kinds.sort_by_key(|&kind| (slot(kind), kind != LayerKind::Surface { accurate: false }));
-      kinds.dedup();
-    }
-
-    let regions = demand.area.center_out();
+    let mut kinds = demand.layers.clone();
+    kinds.sort_by_key(|&kind| (slot(kind), kind != LayerKind::Surface { accurate: false }));
+    kinds.dedup();
 
     let mut tasks = vec![];
-    for kinds in [base, overlays] {
-      for &region in &regions {
-        for &kind in &kinds {
-          if self.entries.contains_key(&(region, kind)) {
+    for region in demand.area.center_out() {
+      for &kind in &kinds {
+        if self.entries.contains_key(&(region, kind)) {
+          continue;
+        }
+        let mut noise = None;
+        if kind == LayerKind::Watershed {
+          let key = (region, LayerKind::Noise);
+          noise = self.entries.get(&key).map(|entry| entry.layer.clone());
+          // It is queued once its noise arrives.
+          if noise.is_none() && self.wanted.contains(&key) {
             continue;
           }
-          let mut noise = None;
-          if kind == LayerKind::Watershed {
-            let key = (region, LayerKind::Noise);
-            noise = self.entries.get(&key).map(|entry| entry.layer.clone());
-            // It is queued once its noise arrives.
-            if noise.is_none() && self.wanted.contains(&key) {
-              continue;
-            }
-          }
-          tasks.push(Task { key: (region, kind), noise });
         }
+        tasks.push(Task { key: (region, kind), noise });
       }
     }
     tasks
@@ -271,15 +254,10 @@ impl Hash for Job {
 }
 
 fn new_pool(ctx: &egui::Context, world: Arc<World>) -> Pool<Job, Vec<Layer>> {
-  Pool::filtered(
-    ctx,
-    THREADS,
-    |thread, job: &Job| thread < WATERSHED_THREADS || job.key.1 != LayerKind::Watershed,
-    move |job: &Job| {
-      let (region, kind) = job.key;
-      facts::generate(&world, kind, region, job.noise.as_deref())
-    },
-  )
+  Pool::new(ctx, THREADS, move |job: &Job| {
+    let (region, kind) = job.key;
+    facts::generate(&world, kind, region, job.noise.as_deref())
+  })
 }
 
 pub struct Store {
@@ -363,9 +341,9 @@ mod tests {
   fn region(x: i32) -> RegionPos { RegionPos::new(0, x, 0) }
 
   /// A row of regions from `min` to `max`.
-  fn demand(min: i32, max: i32, base: &[LayerKind], overlays: &[LayerKind]) -> Demand {
+  fn demand(min: i32, max: i32, layers: &[LayerKind]) -> Demand {
     let area = Area { level: 0, min: (min, 0), max: (max, 0) };
-    Demand { area, base: base.to_vec(), overlays: overlays.to_vec() }
+    Demand { area, layers: layers.to_vec() }
   }
 
   fn queued(cache: &Cache<u32>) -> Vec<(i32, LayerKind)> {
@@ -389,29 +367,30 @@ mod tests {
   }
 
   #[test]
-  fn base_layers_come_first_from_the_center() {
+  fn regions_are_completed_from_the_center() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 2, &[FAST, Biomes], &[Noise, Biomes]));
+    cache.set_demand(demand(0, 2, &[Biomes, FAST, Biomes]));
     assert_eq!(
       queued(&cache),
-      [
-        (1, FAST),
-        (1, Biomes),
-        (0, FAST),
-        (0, Biomes),
-        (2, FAST),
-        (2, Biomes),
-        (1, Noise),
-        (0, Noise),
-        (2, Noise),
-      ]
+      [(1, FAST), (1, Biomes), (0, FAST), (0, Biomes), (2, FAST), (2, Biomes)]
     );
+  }
+
+  #[test]
+  fn only_missing_layers_are_queued() {
+    let mut cache = Cache::new(1000);
+    cache.set_demand(demand(0, 2, &[Biomes]));
+    finish(&mut cache);
+
+    // As when an overlay is enabled over an area that is partly sampled.
+    cache.set_demand(demand(0, 3, &[Biomes, FAST]));
+    assert_eq!(queued(&cache), [(1, FAST), (0, FAST), (2, FAST), (3, FAST), (3, Biomes)]);
   }
 
   #[test]
   fn watershed_waits_for_noise() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 1, &[Watershed, Noise], &[]));
+    cache.set_demand(demand(0, 1, &[Watershed, Noise]));
     assert_eq!(queued(&cache), [(0, Noise), (1, Noise)]);
 
     assert!(cache.insert(0, (region(1), Noise), 7, 10));
@@ -423,46 +402,45 @@ mod tests {
   #[test]
   fn watershed_alone_is_queued_without_noise() {
     let mut cache: Cache<u32> = Cache::new(1000);
-    cache.set_demand(demand(0, 0, &[Watershed], &[]));
+    cache.set_demand(demand(0, 0, &[Watershed]));
     assert_eq!(queued(&cache), [(0, Watershed)]);
     assert!(cache.queue()[0].noise.is_none());
   }
 
   #[test]
-  fn overlay_noise_of_a_base_watershed_is_base() {
+  fn watershed_is_queued_with_its_region() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 1, &[Watershed], &[Noise, Biomes]));
-    assert_eq!(queued(&cache), [(0, Noise), (1, Noise), (0, Biomes), (1, Biomes)]);
+    cache.set_demand(demand(0, 1, &[Watershed, Noise, Biomes]));
+    assert_eq!(queued(&cache), [(0, Noise), (0, Biomes), (1, Noise), (1, Biomes)]);
     insert(&mut cache, 0, Noise);
-    // The watershed goes before the other noise, and before the overlays.
-    assert_eq!(queued(&cache), [(0, Watershed), (1, Noise), (0, Biomes), (1, Biomes)]);
+    assert_eq!(queued(&cache), [(0, Biomes), (0, Watershed), (1, Noise), (1, Biomes)]);
   }
 
   #[test]
   fn views_share_layers() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 1, &[FAST, Biomes], &[]));
+    cache.set_demand(demand(0, 1, &[FAST, Biomes]));
     finish(&mut cache);
 
     // Another mode, which only needs what is missing.
-    assert!(cache.set_demand(demand(0, 1, &[FAST], &[Noise])));
+    assert!(cache.set_demand(demand(0, 1, &[FAST, Noise])));
     assert_eq!(queued(&cache), [(0, Noise), (1, Noise)]);
 
     // Panning, which only needs the new region.
-    cache.set_demand(demand(1, 2, &[FAST, Biomes], &[]));
+    cache.set_demand(demand(1, 2, &[FAST, Biomes]));
     assert_eq!(queued(&cache), [(2, FAST), (2, Biomes)]);
 
-    assert!(!cache.set_demand(demand(1, 2, &[FAST, Biomes], &[])));
+    assert!(!cache.set_demand(demand(1, 2, &[FAST, Biomes])));
   }
 
   #[test]
   fn accurate_height_only_changes_the_surface() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 0, &[FAST, Biomes], &[]));
+    cache.set_demand(demand(0, 0, &[FAST, Biomes]));
     finish(&mut cache);
     let (_, fast) = cache.get(region(0), &[FAST, Biomes]).unwrap();
 
-    cache.set_demand(demand(0, 0, &[ACCURATE, Biomes], &[]));
+    cache.set_demand(demand(0, 0, &[ACCURATE, Biomes]));
     assert_eq!(queued(&cache), [(0, ACCURATE)]);
     assert!(cache.get(region(0), &[ACCURATE, Biomes]).is_none());
     finish(&mut cache);
@@ -470,7 +448,7 @@ mod tests {
     assert_ne!(fast, accurate);
 
     // Both are kept, so switching back is instant.
-    cache.set_demand(demand(0, 0, &[FAST, Biomes], &[]));
+    cache.set_demand(demand(0, 0, &[FAST, Biomes]));
     assert!(queued(&cache).is_empty());
     assert_eq!(cache.get(region(0), &[FAST, Biomes]).unwrap().1, fast);
   }
@@ -478,7 +456,7 @@ mod tests {
   #[test]
   fn stale_results_are_dropped() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 0, &[Noise], &[]));
+    cache.set_demand(demand(0, 0, &[Noise]));
     finish(&mut cache);
     let (_, before) = cache.get(region(0), &[Noise]).unwrap();
 
@@ -495,7 +473,7 @@ mod tests {
   #[test]
   fn a_layer_that_is_cached_is_not_replaced() {
     let mut cache = Cache::new(1000);
-    cache.set_demand(demand(0, 0, &[Noise], &[]));
+    cache.set_demand(demand(0, 0, &[Noise]));
     insert(&mut cache, 0, Noise);
     let (_, stamp) = cache.get(region(0), &[Noise]).unwrap();
     assert!(!cache.insert(0, (region(0), Noise), 1, 10));
@@ -508,14 +486,14 @@ mod tests {
     // Room for four layers of 10 bytes, and eviction goes down to 36.
     let mut cache = Cache::new(40);
     for x in 0..4 {
-      cache.set_demand(demand(x, x, &[Noise], &[]));
+      cache.set_demand(demand(x, x, &[Noise]));
       insert(&mut cache, x, Noise);
       cache.evict();
     }
     // Wanted again, so it is now newer than 1 and 2.
-    cache.set_demand(demand(0, 0, &[Noise], &[]));
+    cache.set_demand(demand(0, 0, &[Noise]));
 
-    cache.set_demand(demand(4, 4, &[Noise], &[]));
+    cache.set_demand(demand(4, 4, &[Noise]));
     insert(&mut cache, 4, Noise);
     cache.evict();
     let left: Vec<i32> = (0..5).filter(|&x| cached(&cache, x, Noise)).collect();
@@ -526,41 +504,23 @@ mod tests {
   #[test]
   fn layers_on_screen_are_never_evicted() {
     let mut cache = Cache::new(15);
-    cache.set_demand(demand(0, 3, &[Noise], &[Biomes]));
+    cache.set_demand(demand(0, 3, &[Noise, Biomes]));
     finish(&mut cache);
     cache.evict();
     assert_eq!(cache.bytes, 80);
     assert!(queued(&cache).is_empty());
 
-    cache.set_demand(demand(0, 0, &[Noise], &[]));
+    cache.set_demand(demand(0, 0, &[Noise]));
     cache.evict();
     assert_eq!(cache.bytes, 10);
     assert!(cached(&cache, 0, Noise));
   }
 
   #[test]
-  fn threads_only_take_the_jobs_they_accept() {
-    let ctx = egui::Context::default();
-    let pool = Pool::filtered(
-      &ctx,
-      2,
-      |thread, job: &u32| thread == 0 || *job < 10,
-      |_| std::thread::current().id(),
-    );
-    pool.set([10, 1, 11, 2, 12]);
-    let done = wait(|done: &mut Vec<_>| {
-      done.extend(pool.finished());
-      done.len() == 5
-    });
-    let large: HashSet<_> = done.iter().filter(|(job, _)| *job >= 10).map(|(_, id)| *id).collect();
-    assert_eq!(large.len(), 1);
-  }
-
-  #[test]
   fn store_generates_what_is_wanted() {
     let ctx = egui::Context::default();
     let mut store = Store::new(&ctx, &Arc::new(World::new(1234)));
-    let demand = demand(0, 1, &[Noise], &[]);
+    let demand = demand(0, 1, &[Noise]);
     let mut stamps = vec![];
     for seed in [1234, 5678] {
       if seed != 1234 {

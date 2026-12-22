@@ -164,8 +164,7 @@ pub fn base_layers(mode: RenderMode, accurate: bool) -> &'static [LayerKind] {
   }
 }
 
-/// Whether a mode is hillshaded once the surface is known. It can be painted
-/// flat before then.
+/// Whether a mode is hillshaded, which needs the surface.
 pub fn shaded(mode: RenderMode) -> bool {
   matches!(
     mode,

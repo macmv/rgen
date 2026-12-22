@@ -2,8 +2,9 @@
 //! the facts in a [`Store`] by a few threads.
 //!
 //! What has been painted is kept until its replacement is ready, so changing
-//! what is shown never blanks the map. Where a region has nothing yet, what was
-//! painted of other levels or modes stands in for it.
+//! what is shown never blanks the map. A region is painted once everything that
+//! the view needs of it is there, and until then, what was painted of other
+//! levels or modes stands in for it.
 
 use std::{
   cmp::Reverse,
@@ -15,8 +16,9 @@ use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 
 use crate::{
   contours::Contour,
+  facts::LayerKind,
   pool::Pool,
-  region::{MAX_LEVEL, REGION_SIZE, RegionPos},
+  region::{REGION_SIZE, RegionPos},
   render::{self, RenderMode, RenderSettings},
   store::{Demand, Facts, Stamp, Store},
 };
@@ -65,14 +67,20 @@ fn overlaps(a: RegionPos, b: RegionPos) -> bool {
     && min_b.z < min_a.z + a.span()
 }
 
+/// The layers that a view needs of every region, for its mode and overlays.
+fn view_layers(settings: RenderSettings) -> Vec<LayerKind> {
+  let RenderSettings { mode, options } = settings;
+  let mut layers = render::base_layers(mode, options.accurate_height).to_vec();
+  let surface = render::surface_layer(options.accurate_height);
+  if (render::shaded(mode) || settings.contour_lines()) && !layers.contains(&surface) {
+    layers.push(surface);
+  }
+  layers
+}
+
 /// The facts that a view needs of the regions in `area`.
 pub fn demand(settings: RenderSettings, area: Area) -> Demand {
-  let RenderSettings { mode, options } = settings;
-  let mut overlays = vec![];
-  if render::shaded(mode) || settings.contour_lines() {
-    overlays.push(render::surface_layer(options.accurate_height));
-  }
-  Demand { area, base: render::base_layers(mode, options.accurate_height).to_vec(), overlays }
+  Demand { area, layers: view_layers(settings) }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -222,54 +230,36 @@ impl Tiles {
     let generation = self.generation;
     let surface = render::surface_layer(options.accurate_height);
     let base = render::base_layers(mode, options.accurate_height);
-    let mut full = base.to_vec();
-    if render::shaded(mode) && !full.contains(&surface) {
-      full.push(surface);
+    // What the image is painted from. Contour lines are drawn over it, so they
+    // don't change it.
+    let mut painted = base.to_vec();
+    if render::shaded(mode) && !painted.contains(&surface) {
+      painted.push(surface);
     }
+    let needed = view_layers(settings);
 
     let mut jobs = vec![];
     for &region in regions {
-      let key = Key::Image(mode, region);
-      let old = self.images.get(&(mode, region));
-      let new = match store.facts(region, &full) {
-        Some(facts) => Some((Inputs { stamp: facts.stamp }, facts)),
-        // Painted without the surface, which is better than nothing, but not
-        // than anything that is there.
-        None if old.is_none() && !base.contains(&surface) && !self.covered(mode, region) => {
-          store.facts(region, base).map(|facts| (Inputs { stamp: facts.stamp }, facts))
-        }
-        None => None,
-      };
-      if let Some((inputs, facts)) = new
-        && old.is_none_or(|old| old.inputs != inputs)
-      {
-        jobs.push(Job { key, inputs, generation, facts });
+      // A region shows up all at once, rather than changing as layers arrive.
+      if store.facts(region, &needed).is_none() {
+        continue;
       }
-    }
-
-    if settings.contour_lines() {
-      for &region in regions {
-        if let Some(facts) = store.facts(region, &[surface]) {
-          let inputs = Inputs { stamp: facts.stamp };
-          if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
-            jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
-          }
+      if let Some(facts) = store.facts(region, &painted) {
+        let inputs = Inputs { stamp: facts.stamp };
+        if self.images.get(&(mode, region)).is_none_or(|old| old.inputs != inputs) {
+          jobs.push(Job { key: Key::Image(mode, region), inputs, generation, facts });
+        }
+      }
+      if settings.contour_lines()
+        && let Some(facts) = store.facts(region, &[surface])
+      {
+        let inputs = Inputs { stamp: facts.stamp };
+        if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
+          jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
         }
       }
     }
     jobs
-  }
-
-  /// Whether images that would stand in for this region cover all of it.
-  fn covered(&self, mode: RenderMode, region: RegionPos) -> bool {
-    // The area that images of each level cover, in blocks.
-    let mut areas = [0; MAX_LEVEL as usize + 1];
-    for (&(other_mode, other), entry) in &self.images {
-      if (other_mode == mode || entry.drawn + 1 >= self.frame) && overlaps(region, other) {
-        areas[usize::from(other.level)] += i64::from(other.span().min(region.span())).pow(2);
-      }
-    }
-    areas.iter().any(|&area| area >= i64::from(region.span()).pow(2))
   }
 
   /// Keeps what was painted, up to [`UPLOAD_BYTES`] of images. What is kept is
@@ -579,23 +569,23 @@ mod tests {
   }
 
   #[test]
-  fn flat_images_only_fill_holes() {
+  fn regions_appear_once_everything_is_there() {
     let mut viewer = Viewer::new();
-    let settings = settings(RenderMode::Climate);
+    let mut settings = settings(RenderMode::Climate);
+    // Only the noise, which Climate could be painted flat from.
+    viewer.finish(self::settings(RenderMode::LandWater), area(0));
+    let noise_only = viewer.images();
+
+    viewer.store.update(demand(self::settings(RenderMode::LandWater), area(0)));
+    viewer.tiles.update(&viewer.ctx, &viewer.store, settings, area(0));
+    assert!(viewer.tiles.wanted(&viewer.store, settings, &area(0).center_out()).is_empty());
+    assert_eq!(viewer.images(), noise_only);
+
+    // Lines are part of the view too.
+    settings = self::settings(RenderMode::LandWater);
+    settings.options.contour_lines = true;
+    assert!(viewer.tiles.wanted(&viewer.store, settings, &area(0).center_out()).is_empty());
     viewer.finish(settings, area(0));
-
-    // Level 1's first region is covered by half of its area only, so it, and
-    // the second, can be painted flat.
-    viewer.frame(settings, area(1));
-    let regions: Vec<_> = area(1).regions().collect();
-    assert!(!viewer.tiles.covered(RenderMode::Climate, regions[0]));
-    assert!(!viewer.tiles.covered(RenderMode::Climate, regions[1]));
-
-    // A region of level 0 covers any of a coarser one that it is within, and a
-    // coarser one covers those within it.
-    assert!(viewer.tiles.covered(RenderMode::Climate, RegionPos::new(0, 1, 0)));
-    viewer.finish(settings, area(1));
-    assert!(viewer.tiles.covered(RenderMode::Climate, RegionPos::new(0, 3, 1)));
   }
 
   #[test]
