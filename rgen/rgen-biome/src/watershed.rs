@@ -171,10 +171,17 @@ thread_local! {
   static TILES: RefCell<LruCache<Key, Arc<Plan>>> =
     RefCell::new(LruCache::new(NonZero::new(512).unwrap()));
 }
+#[cfg(feature = "inspector")]
+pub(crate) fn clear_caches() {
+  MOUTHS.with_borrow_mut(|c| c.clear());
+  TILES.with_borrow_mut(|c| c.clear());
+}
 // Share in-flight construction as well as finished plans. Only requests for
 // the same basin wait; unrelated basins still build concurrently.
 type BasinCell = Arc<OnceLock<Arc<Plan>>>;
-static BASINS: OnceLock<Mutex<LruCache<Key, BasinCell>>> = OnceLock::new();
+// The other caches are per thread, but this one is shared, so it is also keyed
+// by whether watersheds are on, which tools can change.
+static BASINS: OnceLock<Mutex<LruCache<(Key, bool), BasinCell>>> = OnceLock::new();
 fn hash(mut n: u64) -> u64 {
   n = (n ^ (n >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
   n = (n ^ (n >> 27)).wrapping_mul(0x94d049bb133111eb);
@@ -205,7 +212,7 @@ impl TerrainNoise {
     // With the watershed's nonnegative relief spline, every c>=0.37 is
     // already dry for ALL erosion/relief values. Only the coast needs a
     // full height evaluation; this preserves the one-block shoreline checks.
-    if crate::feature::WATERSHEDS && c >= 0.37 {
+    if crate::feature::watersheds() && c >= 0.37 {
       return true;
     }
     let raw = self.sample_unrouted_with_continentalness(p.x, p.z, c);
@@ -359,7 +366,7 @@ impl TerrainNoise {
   }
 
   fn basin(&self, mouth: Mouth) -> Arc<Plan> {
-    let key = (self.seed, mouth.id.0, mouth.id.1);
+    let key = ((self.seed, mouth.id.0, mouth.id.1), crate::feature::watersheds());
     let cache = BASINS.get_or_init(|| Mutex::new(LruCache::new(NonZero::new(256).unwrap())));
     let cell = {
       let mut cache = cache.lock().unwrap();
@@ -902,7 +909,7 @@ impl TerrainNoise {
   /// Read-only vector query for tools. Does not generate Minecraft chunks.
   pub fn drainage_vectors(&self, x: f64, z: f64, width: f64, height: f64) -> Vec<DrainageVector> {
     let mut result = Vec::new();
-    if !crate::feature::WATERSHEDS {
+    if !crate::feature::watersheds() {
       return result;
     }
     for mz in ((z - BASIN_RADIUS) / MOUTH_SPACING).floor() as i32 - 1

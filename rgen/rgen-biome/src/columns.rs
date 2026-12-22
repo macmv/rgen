@@ -36,7 +36,7 @@ impl WorldBiomes {
         let pos = chunk_pos.min_block_pos() + Pos::new(x as i32, 0, z as i32);
         // The flat terrain height comes with the geography, so don't ask for
         // them separately.
-        let (height, geographic) = if feature::FLAT_TERRAIN {
+        let (height, geographic) = if feature::flat_terrain() {
           let (height, geographic) = self.watershed_column(pos);
           (height, self.geographic_type_from(pos, || geographic))
         } else {

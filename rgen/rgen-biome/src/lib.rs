@@ -41,6 +41,13 @@ macro_rules! placer_enabled {
   };
 }
 
+/// Whether what depends on the splines, toggles and switches can be cached.
+#[cfg(not(feature = "inspector"))]
+#[inline(always)]
+const fn caching() -> bool { true }
+#[cfg(feature = "inspector")]
+use config::caching;
+
 mod biome;
 mod builder;
 mod cave;
@@ -59,6 +66,8 @@ mod table;
 mod terrain;
 mod watershed;
 pub use watershed::{DrainageVector, RiverSample};
+#[cfg(feature = "inspector")]
+pub mod config;
 #[cfg(feature = "inspector")]
 pub mod toggles;
 
@@ -340,7 +349,7 @@ impl WorldBiomes {
 
   /// Every intermediate value of the height function at `pos`.
   pub fn height_parts(&self, pos: Pos) -> HeightParts {
-    if feature::FLAT_TERRAIN {
+    if feature::flat_terrain() {
       return self.watershed_column(pos).0;
     }
     splines::current_height_parts(self.terrain.sample(pos.x as f64, pos.z as f64))
@@ -483,7 +492,7 @@ impl Generator for WorldBiomes {
 
     self.generate_stone(ctx, chunk, chunk_pos, &heights);
 
-    if !feature::FLAT_TERRAIN {
+    if !feature::flat_terrain() {
       self.cave.carve(self, chunk, chunk_pos);
     }
 
@@ -911,7 +920,7 @@ impl HeightInfo<'_> {
 
   fn set_parts(&mut self, parts: HeightParts) {
     self.max_height = parts.height;
-    let natural = if feature::WATERSHEDS || feature::FLAT_TERRAIN {
+    let natural = if feature::watersheds() || feature::flat_terrain() {
       parts.natural_height
     } else {
       parts.height

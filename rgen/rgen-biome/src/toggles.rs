@@ -59,6 +59,9 @@ static STATE: [AtomicBool; Toggle::ALL.len()] =
 
 /// Whether a toggle, and everything it is a part of, is on.
 pub fn enabled(toggle: Toggle) -> bool {
+  if !crate::config::allows(toggle) {
+    return false;
+  }
   let mut toggle = toggle;
   loop {
     if !STATE[toggle as usize].load(Ordering::Relaxed) {

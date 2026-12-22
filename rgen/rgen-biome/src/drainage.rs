@@ -157,6 +157,13 @@ impl WorldBiomes {
   }
 }
 
+#[cfg(feature = "inspector")]
+pub(crate) fn clear_caches() {
+  TILES.with_borrow_mut(|c| c.clear());
+  RUNOFF.with_borrow_mut(|c| c.clear());
+  REACHES.with_borrow_mut(|c| c.clear());
+}
+
 struct Reach {
   x:                      i32,
   z:                      i32,

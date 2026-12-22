@@ -74,6 +74,9 @@ thread_local! {
     std::cell::RefCell::new(lru::LruCache::new(std::num::NonZeroUsize::new(65536).unwrap()));
 }
 
+#[cfg(feature = "inspector")]
+pub(crate) fn clear_caches() { RELIEF.with_borrow_mut(|c| c.clear()); }
+
 pub const ELEVATION_SPACING: i32 = 64;
 
 pub fn mountain_belt(seed: u64, x: i32, z: i32) -> f64 {

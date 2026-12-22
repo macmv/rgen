@@ -123,3 +123,27 @@ pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::Bio
 
 /// Experimental bounded drainage graph, replacing noise-band rivers.
 pub const WATERSHEDS: bool = false;
+
+// The switches that tools can change at runtime, see `config`. These are read
+// through functions, which are the constants without the `inspector` feature.
+macro_rules! switches {
+  ($($name:ident: $ty:ty = $constant:ident;)*) => {
+    $(
+      #[cfg(not(feature = "inspector"))]
+      #[inline(always)]
+      pub fn $name() -> $ty { $constant }
+
+      #[cfg(feature = "inspector")]
+      #[inline]
+      pub fn $name() -> $ty { crate::config::flags().$name }
+    )*
+  };
+}
+
+switches! {
+  flat_terrain: bool = FLAT_TERRAIN;
+  watersheds: bool = WATERSHEDS;
+  working_climate_mix: bool = WORKING_CLIMATE_MIX;
+  climate_override: Option<ClimateType> = CLIMATE_TYPE_OVERRIDE;
+  geographic_override: Option<GeographicType> = GEOGRAPHIC_TYPE_OVERRIDE;
+}
