@@ -2,7 +2,7 @@
 
 use rgen_biome::{ClimateType, GeographicType};
 
-use crate::{color::Color, render::RenderMode};
+use crate::{color::Color, contours::Style, render::RenderMode};
 
 const fn geography_legend() -> [(GeographicType, &'static str); 9] {
   [
@@ -107,6 +107,31 @@ pub fn network_line(runoff: u64) -> (usize, f32) {
   (class, width)
 }
 
+/// Water on land, in the topographic map. Its sea and land are [`NAVY`] and
+/// [`BEIGE`].
+pub const TOPO_WATER: u32 = 0x1e64c8;
+pub const CONTOUR: u32 = 0x969080;
+pub const INDEX_CONTOUR: u32 = 0xaa6432;
+
+/// The rows of the color key for contour lines.
+pub fn contour_key(interval: i32, style: Style) -> [(Color, &'static str); 3] {
+  let (plain, index) = match interval {
+    5 => ("Contour, every 5 blocks", "Index contour, every 25"),
+    10 => ("Contour, every 10 blocks", "Index contour, every 50"),
+    20 => ("Contour, every 20 blocks", "Index contour, every 100"),
+    _ => ("Contour, every 40 blocks", "Index contour, every 200"),
+  };
+  // Over other modes the lines are translucent, so they are shown as they look
+  // on beige.
+  let [shore, plain_color, index_color] = style.colors().map(|color| {
+    let alpha = f32::from(color.a()) / 255.0;
+    let below = Color::from_hex(BEIGE);
+    let mix = |c: u8, b: f32| f32::from(c) / 255.0 + b * (1.0 - alpha);
+    Color { r: mix(color.r(), below.r), g: mix(color.g(), below.g), b: mix(color.b(), below.b) }
+  });
+  [(shore, "Shore"), (plain_color, plain), (index_color, index)]
+}
+
 pub const WATER: u32 = 0x009dc4;
 pub const LAND: u32 = 0x70a65b;
 pub const OCEAN: u32 = 0x4263a8;
@@ -157,8 +182,13 @@ pub fn climate_color(category: ClimateType) -> Color {
 }
 
 /// The title and rows of the color key of a render mode. `points` is whether
-/// the elevation sample points are shown.
-pub fn color_key(mode: RenderMode, points: bool) -> (&'static str, Vec<(Color, &'static str)>) {
+/// the elevation sample points are shown, and `interval` is that of the
+/// contours.
+pub fn color_key(
+  mode: RenderMode,
+  points: bool,
+  interval: i32,
+) -> (&'static str, Vec<(Color, &'static str)>) {
   let rows = |rows: &[(u32, &'static str)]| -> Vec<(Color, &'static str)> {
     rows.iter().map(|&(c, name)| (Color::from_hex(c), name)).collect()
   };
@@ -185,6 +215,11 @@ pub fn color_key(mode: RenderMode, points: bool) -> (&'static str, Vec<(Color, &
       let mut key = rows(&[(NAVY, "Sea"), (BEIGE, "Land")]);
       key.extend(NETWORK_CLASSES.iter().rev().map(|&(_, c, name)| (Color::from_hex(c), name)));
       (UPSTREAM, key)
+    }
+    RenderMode::Topo => {
+      let mut key = rows(&[(NAVY, "Sea"), (TOPO_WATER, "Water on land"), (BEIGE, "Land")]);
+      key.extend(contour_key(interval, Style::Topo));
+      ("Topographic", key)
     }
     RenderMode::Voronoi => ("Biome regions", rows(&[(0xff00ff, "Colors identify regions")])),
     RenderMode::Continentalness => ("Continentalness", gray()),

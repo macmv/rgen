@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, Sense, Vec2};
 use crate::{
   actions::{self, Action, BINDINGS, Binding, MODE_GROUPS},
   app::{App, THRESHOLDS},
+  contours,
   keycap::{KeyControl, Kind},
 };
 
@@ -41,7 +42,7 @@ impl App {
     let options: Vec<&Binding> = BINDINGS
       .iter()
       .filter(|b| self.toggled(b.action).is_some() && !b.action.mode_specific())
-      .filter(|b| b.action.applies(self.mode()))
+      .filter(|b| self.applies(b.action))
       .collect();
     for binding in options {
       self.control(ui, binding);
@@ -122,9 +123,8 @@ impl App {
 
   /// The options that only the current mode has.
   fn mode_options(&mut self, ui: &mut egui::Ui) {
-    let mode = self.mode();
     let bindings: Vec<&Binding> =
-      BINDINGS.iter().filter(|b| b.action.mode_specific() && b.action.applies(mode)).collect();
+      BINDINGS.iter().filter(|b| b.action.mode_specific() && self.applies(b.action)).collect();
     if bindings.is_empty() {
       return;
     }
@@ -145,8 +145,30 @@ impl App {
             });
         });
       }
+      if binding.action == Action::ContourInterval {
+        self.interval_picker(ui);
+      }
       self.control(ui, binding);
     }
+  }
+
+  fn interval_picker(&mut self, ui: &mut egui::Ui) {
+    let name = |picked: Option<i32>| match picked {
+      Some(interval) => format!("{interval} blocks"),
+      None => "Auto".to_string(),
+    };
+    ui.horizontal(|ui| {
+      ui.label("Contour interval");
+      egui::ComboBox::from_id_source("interval")
+        .width(80.0)
+        .selected_text(name(self.contours))
+        .show_ui(ui, |ui| {
+          for picked in std::iter::once(None).chain(contours::INTERVALS.map(Some)) {
+            ui.selectable_value(&mut self.contours, picked, name(picked));
+          }
+        });
+    });
+    ui.weak(format!("Showing every {} blocks", self.interval));
   }
 
   fn hover_readout(&mut self, ui: &mut egui::Ui) {

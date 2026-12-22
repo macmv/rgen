@@ -83,6 +83,10 @@ row a step of the watershed plan, and the `Z` row toggles options. Heights come 
 function alone, unless "Accurate height" is on, which scans each column so that the 3D noise is
 included, and is much slower.
 
+Surface maps are hillshaded from the slope alone. "Topo" is a topographic map with contour lines,
+and "Contour lines" draws them over any other mode (`contours.rs`). Their interval coarsens when
+zoomed out, and lines are thinned out on steep ground.
+
 Anything too slow to do while drawing a frame is sampled on background threads (`pool.rs`).
 
 Zoomed out, the map is sampled every 2, 4 or 8 blocks, and old tiles are dropped once their textures

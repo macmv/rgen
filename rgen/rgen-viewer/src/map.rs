@@ -4,8 +4,9 @@ use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, Vec2};
 use rgen_base::{ChunkPos, Pos};
 
 use crate::{
-  region::RegionPos,
-  render::RenderMode,
+  contours::{self, Style},
+  region::{REGION_SIZE, RegionPos},
+  render::{RenderMode, TOPO_BORDER},
   tiles::{Area, Tiles},
 };
 
@@ -22,6 +23,9 @@ pub struct MapView {
 
 impl MapView {
   pub fn new() -> MapView { MapView { zoom: 0.5, origin: (0.0, 0.0) } }
+
+  /// Points per block.
+  pub fn zoom(&self) -> f64 { self.zoom }
 
   /// Moves the map along with the mouse.
   pub fn drag(&mut self, delta: Vec2) {
@@ -78,7 +82,10 @@ impl MapView {
 
   pub fn draw_tiles(&self, painter: &Painter, rect: Rect, tiles: &Tiles, mode: RenderMode) {
     let area = self.area(rect, painter.ctx().pixels_per_point());
-    let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+    // The border of a topographic tile is only there to smooth its edges.
+    let border = if mode == RenderMode::Topo { TOPO_BORDER } else { 0 };
+    let inset = border as f32 / (REGION_SIZE + border * 2) as f32;
+    let uv = Rect::from_min_max(Pos2::new(inset, inset), Pos2::new(1.0 - inset, 1.0 - inset));
     let tile = |region: RegionPos| {
       let min = region.min_block_pos();
       let max = min + Pos::new(region.span(), 0, region.span());
@@ -103,6 +110,29 @@ impl MapView {
         painter.image(texture.id(), tile(region), uv, Color32::WHITE);
       }
     }
+  }
+
+  /// The contour lines of the tiles, which go over all of their images.
+  pub fn draw_contours(
+    &self,
+    painter: &Painter,
+    rect: Rect,
+    tiles: &Tiles,
+    mode: RenderMode,
+    interval: i32,
+    style: Style,
+  ) {
+    let area = self.area(rect, painter.ctx().pixels_per_point());
+    let visible = area.regions().filter(|region| {
+      let min = region.min_block_pos();
+      // Lines reach up to a sample past the east and south edges.
+      let size = region.span() + region.stride();
+      let max = min + Pos::new(size, 0, size);
+      Rect::from_min_max(self.screen_pos(rect, min), self.screen_pos(rect, max)).intersects(rect)
+    });
+    let visible: Vec<_> = visible.collect();
+    let lines = visible.iter().flat_map(|&region| tiles.contours(mode, region));
+    contours::draw(painter, rect, self, lines, interval, style);
   }
 
   /// Highlights exactly the physical pixels that the block's texel colors, or a

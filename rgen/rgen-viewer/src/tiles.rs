@@ -5,12 +5,13 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
+use eframe::egui::{self, TextureHandle, TextureOptions};
 
 use crate::{
+  contours::Contour,
   pool::Pool,
   region::RegionPos,
-  render::{RenderMode, RenderOptions, RenderSettings, render_tile},
+  render::{RenderMode, RenderOptions, RenderSettings, TileImage, render_tile},
   world::World,
 };
 
@@ -37,17 +38,20 @@ impl Area {
 }
 
 struct Entry {
-  texture: TextureHandle,
+  texture:  TextureHandle,
+  contours: Vec<Contour>,
   /// The last frame this was wanted in.
-  used:    u64,
+  used:     u64,
 }
 
 impl Entry {
-  fn bytes(&self) -> usize { self.texture.byte_size() }
+  fn bytes(&self) -> usize {
+    self.texture.byte_size() + self.contours.iter().map(Contour::byte_size).sum::<usize>()
+  }
 }
 
 pub struct Tiles {
-  pool: Pool<(RenderSettings, RegionPos), ColorImage>,
+  pool: Pool<(RenderSettings, RegionPos), TileImage>,
 
   /// Tiles rendered with `options`, per mode and level, so that switching back
   /// to one is instant.
@@ -85,11 +89,16 @@ impl Tiles {
       }
     }
 
-    for ((settings, region), image) in self.pool.finished() {
+    for ((settings, region), tile) in self.pool.finished() {
       // Tiles that were in flight while the options changed are stale.
       if Some(settings.options) == self.options {
-        let texture = ctx.load_texture("tile", image, TextureOptions::NEAREST);
-        let entry = Entry { texture, used: self.frame };
+        // The topographic map is smoothed, to go with its smooth contours.
+        let filter = match settings.mode {
+          RenderMode::Topo => TextureOptions::LINEAR,
+          _ => TextureOptions::NEAREST,
+        };
+        let texture = ctx.load_texture("tile", tile.image, filter);
+        let entry = Entry { texture, contours: tile.contours, used: self.frame };
         self.bytes += entry.bytes();
         if let Some(old) = self.cache.insert((settings.mode, region), entry) {
           self.bytes -= old.bytes();
@@ -137,6 +146,11 @@ impl Tiles {
 
   pub fn get(&self, mode: RenderMode, region: RegionPos) -> Option<&TextureHandle> {
     self.cache.get(&(mode, region)).map(|entry| &entry.texture)
+  }
+
+  /// The contour lines of a tile, if it is ready.
+  pub fn contours(&self, mode: RenderMode, region: RegionPos) -> &[Contour] {
+    self.cache.get(&(mode, region)).map_or(&[], |entry| &entry.contours)
   }
 
   /// Every cached tile of `mode`.

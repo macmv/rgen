@@ -20,16 +20,22 @@ pub enum Action {
   NextThreshold,
   WatershedColors,
   SamplePoints,
+  ContourLines,
+  ContourInterval,
   RandomSeed,
   Quit,
 }
 
 impl Action {
-  /// Whether this action means anything in `mode`. Where it doesn't, its
-  /// control is hidden and its key does nothing.
-  pub fn applies(self, mode: RenderMode) -> bool {
+  /// Whether this action means anything in `mode`, with the contour lines
+  /// overlaid or not. Where it doesn't, its control is hidden and its key does
+  /// nothing.
+  pub fn applies(self, mode: RenderMode, contour_lines: bool) -> bool {
     match self {
-      Action::WaterHatch => mode != RenderMode::Voronoi,
+      Action::WaterHatch => !matches!(mode, RenderMode::Voronoi | RenderMode::Topo),
+      // The topographic map always has them.
+      Action::ContourLines => mode != RenderMode::Topo,
+      Action::ContourInterval => contour_lines || mode == RenderMode::Topo,
       Action::NextThreshold | Action::WatershedColors => mode == RenderMode::Channels,
       Action::SamplePoints => mode == RenderMode::BroadElevation,
       _ => true,
@@ -39,7 +45,13 @@ impl Action {
   /// Whether this action is only offered in some modes, and so is listed with
   /// them.
   pub fn mode_specific(self) -> bool {
-    matches!(self, Action::NextThreshold | Action::WatershedColors | Action::SamplePoints)
+    matches!(
+      self,
+      Action::NextThreshold
+        | Action::WatershedColors
+        | Action::SamplePoints
+        | Action::ContourInterval
+    )
   }
 }
 
@@ -78,6 +90,7 @@ pub const MODE_GROUPS: &[(&str, &[Binding])] = &[
       Binding::mode(RenderMode::Climate, Key::Num4, "Climate"),
       Binding::mode(RenderMode::Voronoi, Key::Num5, "Biome regions"),
       Binding::mode(RenderMode::Terrain, Key::Num6, "Terrain"),
+      Binding::mode(RenderMode::Topo, Key::Num7, "Topo"),
     ],
   ),
   (
@@ -111,6 +124,8 @@ pub const BINDINGS: &[Binding] = &[
   Binding::new(Action::NextThreshold, Key::N, "Next threshold"),
   Binding::new(Action::WatershedColors, Key::M, "Watershed colors"),
   Binding::new(Action::SamplePoints, Key::P, "Elevation points"),
+  Binding::new(Action::ContourLines, Key::L, "Contour lines"),
+  Binding::new(Action::ContourInterval, Key::I, "Next interval"),
   Binding::new(Action::RandomSeed, Key::R, "Random seed"),
   Binding::new(Action::Quit, Key::Escape, "Quit"),
 ];

@@ -5,6 +5,7 @@ use rgen_base::Pos;
 
 use crate::{
   actions::{self, Action},
+  contours::{self, Style},
   hover::{HoverRequest, HoverSampler},
   legend,
   map::MapView,
@@ -60,6 +61,10 @@ pub struct App {
   pub threshold:    u64,
   watershed_colors: bool,
   sample_points:    bool,
+  /// The picked contour interval, or `None` to pick one by zoom.
+  pub contours:     Option<i32>,
+  /// The interval that the map was last drawn with.
+  pub interval:     i32,
 }
 
 impl App {
@@ -71,19 +76,30 @@ impl App {
       seed_error:       None,
       seed_focused:     false,
       mode:             RenderMode::Biomes,
-      options:          RenderOptions { water_hatch: false, accurate_height: false },
+      options:          RenderOptions {
+        water_hatch:     false,
+        accurate_height: false,
+        contour_lines:   false,
+      },
       vectors:          false,
       chunk_borders:    false,
       color_key:        false,
       threshold:        THRESHOLDS[1],
       watershed_colors: false,
       sample_points:    false,
+      contours:         None,
+      interval:         contours::interval(None, 1.0),
     }
   }
 
   pub fn mode(&self) -> RenderMode { self.mode }
 
   pub fn hover_sampler(&self) -> &HoverSampler { &self.session.hover }
+
+  /// Whether this action means anything right now.
+  pub fn applies(&self, action: Action) -> bool {
+    action.applies(self.mode, self.options.contour_lines)
+  }
 
   /// What the tiles are rendered with.
   fn render_settings(&self) -> RenderSettings {
@@ -110,7 +126,7 @@ impl App {
   }
 
   pub fn run(&mut self, ctx: &egui::Context, action: Action) {
-    if !action.applies(self.mode) {
+    if !self.applies(action) {
       return;
     }
     match action {
@@ -126,6 +142,14 @@ impl App {
       }
       Action::WatershedColors => self.watershed_colors ^= true,
       Action::SamplePoints => self.sample_points ^= true,
+      Action::ContourLines => self.options.contour_lines ^= true,
+      Action::ContourInterval => {
+        // Automatic, then each of the intervals.
+        self.contours = match self.contours {
+          None => Some(contours::INTERVALS[0]),
+          Some(picked) => contours::INTERVALS.iter().copied().find(|&i| i > picked),
+        };
+      }
       Action::RandomSeed => self.set_seed(ctx, rand::random()),
       Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
     }
@@ -141,7 +165,12 @@ impl App {
       Action::ColorKey => Some(self.color_key),
       Action::WatershedColors => Some(self.watershed_colors),
       Action::SamplePoints => Some(self.sample_points),
-      Action::Mode(_) | Action::NextThreshold | Action::RandomSeed | Action::Quit => None,
+      Action::ContourLines => Some(self.options.contour_lines),
+      Action::Mode(_)
+      | Action::NextThreshold
+      | Action::ContourInterval
+      | Action::RandomSeed
+      | Action::Quit => None,
     }
   }
 
@@ -207,6 +236,19 @@ impl App {
     session.tiles.update(ui.ctx(), settings, area);
     self.view.draw_tiles(&painter, rect, &session.tiles, settings.mode);
 
+    let topo = settings.mode == RenderMode::Topo;
+    if topo || settings.options.contour_lines {
+      let pixels_per_block = self.view.zoom() * f64::from(ui.ctx().pixels_per_point());
+      let interval = contours::interval(self.contours, pixels_per_block);
+      let style = if topo { Style::Topo } else { Style::Overlay };
+      self.view.draw_contours(&painter, rect, &session.tiles, settings.mode, interval, style);
+      if self.interval != interval {
+        self.interval = interval;
+        // The panel showing it has already been drawn.
+        ui.ctx().request_repaint();
+      }
+    }
+
     session.overlay.draw(
       &painter,
       rect,
@@ -243,7 +285,11 @@ impl App {
   }
 
   fn draw_color_key(&self, ctx: &egui::Context, map: egui::Rect) {
-    let (title, rows) = legend::color_key(self.render_settings().mode, self.sample_points);
+    let (title, mut rows) =
+      legend::color_key(self.render_settings().mode, self.sample_points, self.interval);
+    if self.options.contour_lines && self.mode != RenderMode::Topo {
+      rows.extend(legend::contour_key(self.interval, Style::Overlay));
+    }
 
     egui::Window::new(title)
       .id(egui::Id::new("color key"))
