@@ -8,6 +8,9 @@ thread_local! {
     RefCell::new(LruCache::new(NonZero::new(4096).unwrap()));
 }
 
+#[cfg(feature = "inspector")]
+pub(crate) fn clear_caches() { COLUMN_NOISE.with_borrow_mut(|c| c.clear()); }
+
 use rgen_placer::noise::{NoiseGenerator, OctavedNoise, OpenSimplexNoise};
 use rgen_spline::{Cosine, Spline, SplineStorage};
 
@@ -99,7 +102,7 @@ impl TerrainNoise {
 
   pub fn sample_peaks_valleys(&self, x: f64, z: f64) -> f64 {
     let detail = self.peaks_valleys_map.generate(x, z);
-    let value = if crate::feature::WATERSHEDS {
+    let value = if crate::feature::watersheds() {
       self.highlands_map.generate(x, z) * 0.8 + detail * 0.2
     } else {
       detail
@@ -129,7 +132,7 @@ impl TerrainNoise {
   }
 
   pub fn sample(&self, x: f64, z: f64) -> RawNoise {
-    if cfg!(feature = "inspector") {
+    if !crate::caching() {
       return self.sample_uncached(x, z);
     }
     let key = (self.seed, x.to_bits(), z.to_bits());
@@ -144,7 +147,7 @@ impl TerrainNoise {
 
   fn sample_uncached(&self, x: f64, z: f64) -> RawNoise {
     let mut noise = self.sample_unrouted(x, z);
-    if crate::feature::WATERSHEDS {
+    if crate::feature::watersheds() {
       noise.watershed = Some(self.watershed_sample(x, z));
     }
 
@@ -370,7 +373,7 @@ pub(crate) fn unrouted_height<S: SplineStorage + ?Sized>(
   // Broad watershed highland noise made that trough into large inland floods.
   // In watershed mode this field supplies relief only; the drainage graph
   // owns river/lake excavation. Preserve the original trough in legacy mode.
-  let p = if crate::feature::WATERSHEDS { p.max(0.0) } else { p };
+  let p = if crate::feature::watersheds() { p.max(0.0) } else { p };
   let e = erosion.sample::<Cosine>(noise.erosion);
 
   fn lerp(a: f64, b: f64, t: f64) -> f64 { a * (1.0 - t) + b * t }

@@ -49,6 +49,12 @@ thread_local! {
     RefCell::new(LruCache::new(NonZero::new(2048).unwrap()));
 }
 
+#[cfg(feature = "inspector")]
+pub(crate) fn clear_caches() {
+  SURFACES.with_borrow_mut(|c| c.clear());
+  SHAPES.with_borrow_mut(|c| c.clear());
+}
+
 impl WorldBiomes {
   pub(crate) fn inland_hilliness(&self, pos: Pos) -> GeographicType {
     profile_function!();
@@ -67,7 +73,7 @@ impl WorldBiomes {
   fn shape_at(&self, x: i32, z: i32) -> Shape {
     let calculate = || measure_shape(|dx, dz| self.geography_surface(x + dx, z + dz));
     // Inspector edits can change terrain without changing the seed.
-    if cfg!(feature = "inspector") {
+    if !crate::caching() {
       return calculate();
     }
     SHAPES.with(|cache| {
@@ -97,7 +103,7 @@ impl WorldBiomes {
       }
       63.0
     };
-    if cfg!(feature = "inspector") {
+    if !crate::caching() {
       return calculate();
     }
     SURFACES.with(|cache| {

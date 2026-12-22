@@ -72,3 +72,28 @@ raise the view distance to look at the world on a large scale.
 This is an application that shows the world from the top-down view, to get a quick look at where
 biomes are placed. It lets you see thousands of blocks at a time, so its good for getting a large
 scale view of the world.
+
+It also shows how the watersheds are planned: continents, broad elevation, drainage basins, runoff
+and channels.
+
+Drag to move and scroll to zoom. The side panel picks what to show, loads a seed, and describes the
+block under the mouse. Every keybind has a button or checkbox there with the key on it; the table of
+them is in `actions.rs`. The number row picks a map of the surface, the `Q` row a noise map, the `A`
+row a step of the watershed plan, and the `Z` row toggles options. Heights come from the height
+function alone, unless "Accurate height" is on, which scans each column so that the 3D noise is
+included, and is much slower.
+
+Surface maps are hillshaded from the slope alone. "Topo" is a topographic map with contour lines,
+and "Contour lines" draws them over any other mode (`contours.rs`). Their interval coarsens when
+zoomed out, and lines are thinned out on steep ground.
+
+Anything too slow to do while drawing a frame is done on background threads (`pool.rs`). The map is
+made in two steps. What is sampled from the generator is kept as layers of facts about each region
+(`facts.rs`, cached by `store.rs`), and images and contour lines are painted from those facts
+(`render.rs`, cached by `tiles.rs`). Changing what is shown only paints again, and only samples the
+layers that are new to it. What is on screen stays until its replacement is ready.
+
+Zoomed out, the map is sampled every 2, 4 or 8 blocks. Old layers and images are dropped once they
+use too much memory.
+
+Pass a seed as the first argument to use that seed, otherwise a random one is picked.

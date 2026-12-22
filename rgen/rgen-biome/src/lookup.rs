@@ -75,11 +75,11 @@ impl WorldBiomes {
       return ty;
     }
 
-    if let Some(geographic) = feature::GEOGRAPHIC_TYPE_OVERRIDE {
+    if let Some(geographic) = feature::geographic_override() {
       return geographic;
     }
 
-    if feature::FLAT_TERRAIN {
+    if feature::flat_terrain() {
       return watershed().unwrap_or_else(|| self.inland_hilliness(pos));
     }
 
@@ -118,13 +118,13 @@ impl WorldBiomes {
     if let Some(ty) = self.dev_settings.climate_type_override {
       return ty;
     }
-    if let Some(ty) = feature::CLIMATE_TYPE_OVERRIDE {
+    if let Some(ty) = feature::climate_override() {
       return ty;
     }
 
     let humidity = self.humidity(pos);
     let temperature = self.temperature(pos);
-    if feature::WORKING_CLIMATE_MIX {
+    if feature::working_climate_mix() {
       return if temperature >= 0.5 {
         if humidity < 0.47 { ClimateType::HotDesert } else { ClimateType::Savanna }
       } else if humidity < 0.42 {

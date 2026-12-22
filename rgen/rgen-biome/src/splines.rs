@@ -43,11 +43,42 @@ impl Splines {
   }
 }
 
+#[cfg(feature = "inspector")]
+impl Splines {
+  /// Formats the splines as the statics in `rgen-biome/src/lib.rs`.
+  pub fn to_rust(&self) -> String {
+    fn fmt(v: f64) -> String {
+      let s = format!("{v:.3}");
+      let s = s.trim_end_matches('0');
+      if s.ends_with('.') { format!("{s}0") } else { s.to_string() }
+    }
+    fn one(name: &str, spline: &Keys) -> String {
+      let mut out =
+        format!("  pub static ref {name}: Spline<&'static [(f64, f64)]> = Spline::new(&[\n");
+      for (t, v) in &spline.storage {
+        out.push_str(&format!("    ({}, {}),\n", fmt(*t), fmt(*v)));
+      }
+      out.push_str("  ]);\n");
+      out
+    }
+
+    [
+      one("CONTINENTALNESS", &self.continentalness),
+      one("EROSION", &self.erosion),
+      one("PEAKS_VALLEYS", &self.peaks_valleys),
+      one("HEIGHT_IMPACT", &self.height_impact),
+    ]
+    .join("\n")
+  }
+}
+
 /// The height function, with the splines that the generator is using.
 pub(crate) fn current_height_parts(noise: RawNoise) -> HeightParts {
   #[cfg(feature = "inspector")]
   {
-    dynamic::CURRENT.read().unwrap_or_else(|e| e.into_inner()).height_parts(noise)
+    crate::config::height_parts(noise).unwrap_or_else(|| {
+      dynamic::CURRENT.read().unwrap_or_else(|e| e.into_inner()).height_parts(noise)
+    })
   }
   #[cfg(not(feature = "inspector"))]
   {

@@ -110,32 +110,6 @@ impl Splines {
       height_impact:   self.height_impact.clone(),
     }
   }
-
-  /// Formats the splines as the statics in `rgen-biome/src/lib.rs`.
-  fn to_rust(&self) -> String {
-    fn fmt(v: f64) -> String {
-      let s = format!("{v:.3}");
-      let s = s.trim_end_matches('0');
-      if s.ends_with('.') { format!("{s}0") } else { s.to_string() }
-    }
-    fn one(name: &str, spline: &Keys) -> String {
-      let mut out =
-        format!("  pub static ref {name}: Spline<&'static [(f64, f64)]> = Spline::new(&[\n");
-      for (t, v) in &spline.storage {
-        out.push_str(&format!("    ({}, {}),\n", fmt(*t), fmt(*v)));
-      }
-      out.push_str("  ]);\n");
-      out
-    }
-
-    [
-      one("CONTINENTALNESS", &self.continentalness),
-      one("EROSION", &self.erosion),
-      one("PEAKS_VALLEYS", &self.peaks_valleys),
-      one("HEIGHT_IMPACT", &self.height_impact),
-    ]
-    .join("\n")
-  }
 }
 
 /// A line across the terrain, sampled directly from the noise (not the grid) so
@@ -460,7 +434,7 @@ impl App {
 
     ui.horizontal(|ui| {
       if ui.button("Copy as Rust").clicked() {
-        ui.ctx().copy_text(self.splines.to_rust());
+        ui.ctx().copy_text(self.splines.to_game().to_rust());
       }
       if ui.button("Reset splines").clicked() {
         self.splines = self.saved.clone();

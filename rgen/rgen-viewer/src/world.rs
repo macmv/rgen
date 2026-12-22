@@ -1,85 +1,76 @@
-use rgen_base::{Biome, Pos};
-use rgen_biome::{BiomeBuilder, WorldBiomes};
+use std::sync::Arc;
 
-use crate::color::Color;
+use rgen_base::Pos;
+use rgen_biome::{
+  WorldBiomes,
+  config::{Config, Settings},
+};
+use rgen_world::Context;
 
+pub const SEA_LEVEL: f64 = 64.0;
+
+/// The generator for one seed, and what it generates with.
 pub struct World {
-  pub generator: WorldBiomes,
+  pub seed:      u64,
+  pub generator: Arc<WorldBiomes>,
+  settings:      Arc<Settings>,
 }
 
+/// The top of one column.
 #[derive(Clone, Copy)]
-pub struct Column {
+pub struct Surface {
   /// The height of this column, in blocks.
   pub height: f64,
-
-  /// The biome at this column.
-  pub biome: BiomeInfo,
+  pub water:  bool,
 }
 
-#[derive(Clone, Copy)]
-pub struct BiomeInfo {
-  #[allow(dead_code)]
-  pub biome: Biome,
-  #[allow(dead_code)]
-  pub name:  &'static str,
-  pub color: Color,
+impl World {
+  /// The world of this seed, as the game generates it.
+  #[cfg(test)]
+  pub fn new(seed: u64) -> World { World::with_config(seed, Config::game()) }
 
-  pub continentalness: f64,
-  pub erosion:         f64,
-  pub peaks_valleys:   f64,
-}
+  pub fn with_config(seed: u64, config: Config) -> World {
+    let context = Context::new_test(seed);
+    let generator = Arc::new(WorldBiomes::new(&context.blocks, context.seed));
+    World { seed, generator, settings: Settings::new(config) }
+  }
 
-impl Column {
-  const EMPTY: Column = Column { height: 0.0, biome: BiomeInfo::VOID };
-}
-
-impl BiomeInfo {
-  const VOID: BiomeInfo = BiomeInfo {
-    biome:           Biome::Void,
-    name:            "void",
-    color:           Color::BLACK,
-    continentalness: 0.0,
-    erosion:         0.0,
-    peaks_valleys:   0.0,
-  };
-
-  pub fn new(
-    biome: &BiomeBuilder,
-    continentalness: f64,
-    erosion: f64,
-    peaks_valleys: f64,
-  ) -> BiomeInfo {
-    BiomeInfo {
-      biome: biome.id,
-      name: biome.name,
-      color: Color::from_hex(biome.color()),
-      continentalness,
-      erosion,
-      peaks_valleys,
+  /// The same world, generated with other settings.
+  pub fn reconfigured(&self, config: Config) -> World {
+    World {
+      seed:      self.seed,
+      generator: self.generator.clone(),
+      settings:  Settings::new(config),
     }
   }
-}
 
-impl Default for Column {
-  fn default() -> Column { Column::EMPTY }
-}
+  /// Makes this thread generate with the settings of this world. Call this
+  /// before using the generator.
+  pub fn enter(&self) { self.settings.enter(); }
 
-impl World {
-  pub fn new(generator: WorldBiomes) -> World { World { generator } }
-}
-
-impl World {
-  pub fn column_at(&self, pos: Pos) -> Column {
-    let biome = self.generator.choose_biome(pos);
-
-    let height = self.generator.sample_height(pos);
-
-    let continentalness = self.generator.sample_continentalness(pos);
-    let erosion = self.generator.sample_erosion(pos);
-    let peaks_valleys = self.generator.sample_peaks_valleys(pos);
-
-    Column { height, biome: BiomeInfo::new(biome, continentalness, erosion, peaks_valleys) }
+  /// The top of the column at `pos`. An accurate surface includes the 3D noise,
+  /// but is much slower.
+  pub fn surface(&self, pos: Pos, accurate: bool) -> Surface {
+    if accurate {
+      self.scanned_surface(pos)
+    } else {
+      let height = self.generator.sample_height(pos);
+      Surface { height, water: height < SEA_LEVEL }
+    }
   }
 
-  pub fn height_at(&self, pos: Pos) -> f64 { self.generator.sample_height(pos) }
+  /// Walks down the column to the highest solid block.
+  fn scanned_surface(&self, pos: Pos) -> Surface {
+    let mut column = self.generator.height_info(pos);
+    // The generator only places water in columns that are this low.
+    let low = column.max_height() < SEA_LEVEL;
+    for y in (0..column.max_height() as i32).rev() {
+      column.move_to(pos.with_y(y));
+      if column.underground() {
+        let height = f64::from(y + 1);
+        return Surface { height, water: low && height < SEA_LEVEL };
+      }
+    }
+    Surface { height: 0.0, water: low }
+  }
 }
