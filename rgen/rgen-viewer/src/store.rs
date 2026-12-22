@@ -211,11 +211,7 @@ impl<L: Clone> Cache<L> {
       kinds.dedup();
     }
 
-    // From the center of the screen outwards.
-    let area = demand.area;
-    let center = ((area.min.0 + area.max.0) / 2, (area.min.1 + area.max.1) / 2);
-    let mut regions: Vec<RegionPos> = area.regions().collect();
-    regions.sort_by_key(|region| (region.x - center.0).pow(2) + (region.z - center.1).pow(2));
+    let regions = demand.area.center_out();
 
     let mut tasks = vec![];
     for kinds in [base, overlays] {

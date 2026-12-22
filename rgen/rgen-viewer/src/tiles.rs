@@ -48,7 +48,7 @@ impl Area {
   }
 
   /// The regions, from the center of the screen outwards.
-  pub fn from_center(self) -> Vec<RegionPos> {
+  pub fn center_out(self) -> Vec<RegionPos> {
     let center = ((self.min.0 + self.max.0) / 2, (self.min.1 + self.max.1) / 2);
     let mut regions: Vec<RegionPos> = self.regions().collect();
     regions.sort_by_key(|region| (region.x - center.0).pow(2) + (region.z - center.1).pow(2));
@@ -209,7 +209,7 @@ impl Tiles {
     self.frame += 1;
     self.backlog.extend(self.pool.finished());
 
-    let regions = area.from_center();
+    let regions = area.center_out();
     let mut wanted = self.wanted(store, settings, &regions);
     self.upload(ctx, &mut wanted);
 
@@ -475,3 +475,143 @@ impl Tiles {
 }
 
 fn lines_bytes(lines: &[Contour]) -> usize { lines.iter().map(Contour::byte_size).sum() }
+
+#[cfg(test)]
+mod tests {
+  use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+  };
+
+  use super::*;
+  use crate::{render::RenderOptions, world::World};
+
+  fn area(level: u8) -> Area { Area { level, min: (0, 0), max: (1, 0) } }
+
+  fn settings(mode: RenderMode) -> RenderSettings {
+    let options =
+      RenderOptions { water_hatch: false, accurate_height: false, contour_lines: false };
+    RenderSettings { mode, options }
+  }
+
+  struct Viewer {
+    ctx:   egui::Context,
+    store: Store,
+    tiles: Tiles,
+  }
+
+  impl Viewer {
+    fn new() -> Viewer {
+      let ctx = egui::Context::default();
+      let store = Store::new(&ctx, &Arc::new(World::new(1234)));
+      let tiles = Tiles::new(&ctx);
+      Viewer { ctx, store, tiles }
+    }
+
+    fn frame(&mut self, settings: RenderSettings, area: Area) {
+      self.store.update(demand(settings, area));
+      self.tiles.update(&self.ctx, &self.store, settings, area);
+    }
+
+    /// Draws frames until everything is painted.
+    fn finish(&mut self, settings: RenderSettings, area: Area) {
+      let start = Instant::now();
+      let mode = settings.mode;
+      loop {
+        self.frame(settings, area);
+        let tiles = &self.tiles;
+        let current = |generation| generation == tiles.generation;
+        let done = area.regions().all(|region| {
+          tiles.images.get(&(mode, region)).is_some_and(|e| current(e.generation))
+            && (!settings.contour_lines()
+              || tiles.lines.get(&region).is_some_and(|e| current(e.generation)))
+        });
+        if done && tiles.wanted(&self.store, settings, &area.center_out()).is_empty() {
+          return;
+        }
+        assert!(start.elapsed() < Duration::from_secs(60), "timed out");
+        std::thread::sleep(Duration::from_millis(5));
+      }
+    }
+
+    fn images(&self) -> Vec<(u8, i32)> {
+      self
+        .tiles
+        .images()
+        .map(|(region, texture, _)| (region.level, texture.size()[0] as i32))
+        .collect()
+    }
+  }
+
+  #[test]
+  fn images_stay_until_they_are_replaced() {
+    let mut viewer = Viewer::new();
+    let mut settings = settings(RenderMode::Voronoi);
+    viewer.finish(settings, area(0));
+    let ids = |v: &Viewer| v.tiles.images().map(|(_, t, _)| t.id()).collect::<Vec<_>>();
+    let voronoi = ids(&viewer);
+    assert_eq!(voronoi.len(), 2);
+
+    // Another mode, before it has anything.
+    settings.mode = RenderMode::Height;
+    viewer.frame(settings, area(0));
+    assert_eq!(ids(&viewer), voronoi);
+    viewer.finish(settings, area(0));
+    let height = ids(&viewer);
+    assert_eq!(height.len(), 2);
+    assert_ne!(height, voronoi);
+
+    // Hatching waits for nothing new, and never blanks.
+    settings.options.water_hatch = true;
+    viewer.frame(settings, area(0));
+    assert_eq!(ids(&viewer), height);
+    viewer.finish(settings, area(0));
+    assert_eq!(viewer.images(), [(0, 512), (0, 512)]);
+
+    // Another zoom level.
+    viewer.frame(settings, area(1));
+    assert_eq!(viewer.images(), [(0, 512), (0, 512)]);
+
+    // Another world, of which nothing is painted yet.
+    viewer.finish(settings, area(0));
+    let before = ids(&viewer);
+    viewer.store.set_world(&viewer.ctx, &Arc::new(World::new(99)));
+    viewer.tiles.invalidate();
+    viewer.frame(settings, area(0));
+    assert_eq!(ids(&viewer), before);
+    viewer.finish(settings, area(0));
+    assert!(ids(&viewer).iter().all(|id| !before.contains(id)));
+  }
+
+  #[test]
+  fn lines_of_another_level_stand_in() {
+    let mut viewer = Viewer::new();
+    let mut settings = settings(RenderMode::Height);
+    settings.options.contour_lines = true;
+    viewer.finish(settings, area(0));
+    let groups = |v: &Viewer| {
+      v.tiles.lines().map(|g| (g.clip.map(|r| r.level), g.lines.len())).collect::<Vec<_>>()
+    };
+    assert_eq!(groups(&viewer), [(None, 2)]);
+
+    // Level 1's first region covers both of level 0, and its second neither.
+    viewer.frame(settings, area(1));
+    assert_eq!(groups(&viewer), [(Some(1), 2), (None, 0)]);
+    viewer.finish(settings, area(1));
+    assert_eq!(groups(&viewer), [(None, 2)]);
+  }
+
+  #[test]
+  fn lines_are_shared_between_modes() {
+    let mut viewer = Viewer::new();
+    let mut settings = settings(RenderMode::Height);
+    settings.options.contour_lines = true;
+    viewer.finish(settings, area(0));
+    let stamps =
+      |v: &Viewer| area(0).regions().map(|r| v.tiles.lines[&r].inputs).collect::<Vec<_>>();
+    let before = stamps(&viewer);
+    settings.mode = RenderMode::Topo;
+    viewer.finish(settings, area(0));
+    assert_eq!(stamps(&viewer), before);
+  }
+}
