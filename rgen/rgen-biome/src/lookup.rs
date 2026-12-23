@@ -9,7 +9,7 @@ use crate::{
   builder::BiomeBuilder,
   columns::ColumnBiome,
   feature,
-  table::{CLIMATE_TABLE, ClimateType, GeographicType},
+  table::{ClimateType, GeographicType, climate_from_table, rounded_climate_from_table},
   terrain::{is_canyon, is_delta, is_river, watershed_coast},
 };
 
@@ -122,38 +122,11 @@ impl WorldBiomes {
       return ty;
     }
 
-    let humidity = self.humidity(pos);
-    let temperature = self.temperature(pos);
     if feature::working_climate_mix() {
-      return if temperature >= 0.5 {
-        if humidity < 0.47 {
-          ClimateType::HotDesert
-        } else if humidity < 0.53 {
-          ClimateType::Savanna
-        } else if humidity < 0.59 {
-          ClimateType::Monsoon
-        } else {
-          ClimateType::Tropical
-        }
-      } else if humidity < 0.42 {
-        ClimateType::BadLands
-      } else if humidity < 0.47 {
-        ClimateType::DryTemperate
-      } else if temperature < 0.40 {
-        ClimateType::SubArctic
-      } else if temperature < 0.44 {
-        ClimateType::CoolTemperate
-      } else if humidity >= 0.60 {
-        ClimateType::WetTemperate
-      } else if (0.53..0.60).contains(&humidity) {
-        ClimateType::Mediterranean
-      } else {
-        ClimateType::WarmTemperate
-      };
+      let (temperature, humidity) = self.test_climate.sample(pos.x, pos.z);
+      return rounded_climate_from_table(temperature, humidity);
     }
-
-    CLIMATE_TABLE[(temperature * CLIMATE_TABLE.len() as f64) as usize]
-      [(humidity * CLIMATE_TABLE[0].len() as f64) as usize]
+    climate_from_table(self.temperature(pos), self.humidity(pos))
   }
 
   pub fn choose_surface_biome(&self, pos: Pos) -> &BiomeBuilder {

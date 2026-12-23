@@ -145,6 +145,14 @@ biome_categories!(
     let (GeographicType::Ocean, ClimateType::IceCap) = &[b!(1, glacier_error)];
     let (GeographicType::MushroomIsland, ClimateType::IceCap) = &[b!(1, glacier_error)];
 
+    let (GeographicType::Standard, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::River, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::Canyon, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::Hills, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::Mountains, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::Beach, ClimateType::Tundra) = &[b!(1, tundra)];
+    let (GeographicType::Delta, ClimateType::Tundra) = &[b!(1, tundra)];
+
     // Badlands groups: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
     let (GeographicType::Standard, ClimateType::BadLands) =
       &[b!(50, painted_mesa), b!(30, red_scrubland), b!(20, arid_woodland)];
@@ -469,20 +477,61 @@ impl ClimateType {
 }
 
 use ClimateType::*;
+
+pub(crate) fn climate_from_table(temperature: f64, humidity: f64) -> ClimateType {
+  let band = |sample: f64, count: usize| ((sample * count as f64) as usize).min(count - 1);
+  let row = CLIMATE_TABLE[band(humidity, CLIMATE_TABLE.len())];
+  row[band(temperature, row.len())]
+}
+
+/// Near a table junction, combine the contributions of cells sharing a climate.
+/// Along a straight boundary, the two sides still meet at the original cutoff.
+pub(crate) fn rounded_climate_from_table(temperature: f64, humidity: f64) -> ClimateType {
+  let neighborhood = |value: f64, count: usize| {
+    let pos = value.clamp(0.0, 1.0) * count as f64;
+    let edge = pos.round() as usize;
+    let weight = (0.5 + (pos - edge as f64) / 0.8).clamp(0.0, 1.0);
+    let weight = weight * weight * (3.0 - 2.0 * weight);
+    (edge.saturating_sub(1), edge.min(count - 1), weight)
+  };
+  let (left, right, x) = neighborhood(temperature, CLIMATE_TABLE[0].len());
+  let (top, bottom, y) = neighborhood(humidity, CLIMATE_TABLE.len());
+  let cells = [
+    (CLIMATE_TABLE[top][left], (1.0 - x) * (1.0 - y)),
+    (CLIMATE_TABLE[top][right], x * (1.0 - y)),
+    (CLIMATE_TABLE[bottom][left], (1.0 - x) * y),
+    (CLIMATE_TABLE[bottom][right], x * y),
+  ];
+  let mut winner = climate_from_table(temperature, humidity);
+  let score = |climate| cells.iter().filter(|(c, _)| *c == climate).map(|(_, w)| w).sum::<f64>();
+  let mut best = score(winner);
+  for (climate, weight) in cells {
+    if weight > 0.0 && climate != winner {
+      let total = score(climate);
+      if total > best {
+        best = total;
+        winner = climate;
+      }
+    }
+  }
+  winner
+}
+
+// Humidity increases down the rows, and temperature increases across the columns.
 #[rustfmt::skip]
-pub const CLIMATE_TABLE: ClimateTable = &[
-  &[IceCap, Tundra, Tundra, DryTemperate, Savanna, HotDesert, BadLands, BadLands],
-  &[IceCap, Tundra, Tundra, DryTemperate, Savanna, HotDesert, HotDesert, BadLands],
+const CLIMATE_TABLE: ClimateTable = &[
+  &[IceCap, Tundra, SubArctic, DryTemperate, Savanna, HotDesert, BadLands, BadLands],
+  &[IceCap, Tundra, SubArctic, DryTemperate, Savanna, HotDesert, HotDesert, BadLands],
   &[IceCap, Tundra, SubArctic, DryTemperate, DryTemperate, Savanna, HotDesert, HotDesert],
-  &[IceCap, Tundra, SubArctic, DryTemperate, WarmTemperate, Mediterranean, Savanna, HotDesert],
+  &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, Mediterranean, Savanna, HotDesert],
   &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, Mediterranean, Mediterranean, Savanna],
   &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, WarmTemperate, Mediterranean, Mediterranean],
   &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, WarmTemperate, WarmTemperate, Mediterranean],
-  &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, WarmTemperate, WetTemperate, WetTemperate],
-  &[IceCap, Tundra, SubArctic, CoolTemperate, WarmTemperate, WetTemperate, WetTemperate, Monsoon],
-  &[Tundra, SubArctic, CoolTemperate, CoolTemperate, WetTemperate, WetTemperate, Monsoon, Tropical],
-  &[Tundra, SubArctic, CoolTemperate, WetTemperate, WetTemperate, Monsoon, Tropical, Tropical],
-  &[Tundra, SubArctic, CoolTemperate, WetTemperate, WetTemperate, Monsoon, Tropical, Tropical],
+  &[Tundra, Tundra, SubArctic, CoolTemperate, WarmTemperate, WarmTemperate, WetTemperate, WetTemperate],
+  &[Tundra, SubArctic, SubArctic, CoolTemperate, WarmTemperate, WetTemperate, WetTemperate, Monsoon],
+  &[Tundra, SubArctic, CoolTemperate, CoolTemperate, WarmTemperate, WetTemperate, Monsoon, Tropical],
+  &[SubArctic, SubArctic, CoolTemperate, WarmTemperate, WetTemperate, Monsoon, Tropical, Tropical],
+  &[SubArctic, SubArctic, CoolTemperate, WarmTemperate, WetTemperate, Monsoon, Tropical, Tropical],
 ];
 
 fn composition(seed: u64, biome: BiomeFnCategory) -> BiomeComposition {
@@ -495,6 +544,50 @@ mod tests {
 
   #[test]
   fn composition() { CompositionLookup::new(0); }
+
+  #[test]
+  fn rounding_preserves_cell_centers_and_connects_diagonal_warm_temperate_cells() {
+    for (h, row) in CLIMATE_TABLE.iter().enumerate() {
+      for (t, climate) in row.iter().enumerate() {
+        assert_eq!(rounded_climate_from_table((t as f64 + 0.5) / 8.0, (h as f64 + 0.5) / 12.0), *climate);
+      }
+    }
+    // T4/T5 at H9/H10: two Warm Temperate cells meet diagonally.
+    for dt in [-0.04, 0.04] {
+      for dh in [-0.04, 0.04] {
+        assert_eq!(rounded_climate_from_table((4.0 + dt) / 8.0, (10.0 + dh) / 12.0), WarmTemperate);
+      }
+    }
+  }
+
+  #[test]
+  fn dry_cold_to_warm_crossing_follows_temperature_columns() {
+    let sequence = std::array::from_fn(|column| {
+      climate_from_table((column as f64 + 0.5) / 8.0, 0.0)
+    });
+    assert_eq!(
+      sequence,
+      [IceCap, Tundra, SubArctic, DryTemperate, Savanna, HotDesert, BadLands, BadLands]
+    );
+  }
+
+  #[test]
+  fn t5_h7_is_warm_temperate() {
+    assert_eq!(climate_from_table(4.5 / 8.0, 7.5 / 12.0), WarmTemperate);
+  }
+
+  #[test]
+  fn test_mix_covers_the_climate_table() {
+    let lookup = CompositionLookup::new(0);
+    for (row_index, row) in CLIMATE_TABLE.iter().enumerate() {
+      let humidity = (row_index as f64 + 0.5) / CLIMATE_TABLE.len() as f64;
+      for (column_index, &climate) in row.iter().enumerate() {
+        let temperature = (column_index as f64 + 0.5) / row.len() as f64;
+        assert_eq!(climate_from_table(temperature, humidity), climate);
+        assert!(lookup.mix(GeographicType::Standard, climate).is_some());
+      }
+    }
+  }
 
   #[test]
   fn badlands_variants_are_selected_in_full_mix() {

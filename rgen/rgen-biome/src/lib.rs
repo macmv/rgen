@@ -51,6 +51,7 @@ use config::caching;
 mod biome;
 mod builder;
 mod cave;
+mod climate;
 mod columns;
 mod continents;
 mod drainage;
@@ -95,6 +96,7 @@ pub struct WorldBiomes {
 
   temperature_map: OctavedNoise<PerlinNoise, 8>,
   humidity_map:    OctavedNoise<PerlinNoise, 8>,
+  test_climate:    climate::ClimateNoise,
 
   /// The continentalness, peaks and valleys, and erosion maps. See the docs on
   /// the sample functions below for what each one means.
@@ -254,6 +256,7 @@ impl WorldBiomes {
 
       temperature_map: OctavedNoise::new(seed, 1.0 / 2048.0),
       humidity_map: OctavedNoise::new(seed, 1.0 / 4096.0),
+      test_climate: climate::ClimateNoise::new(seed),
 
       terrain: TerrainNoise::new(seed),
       variance_map: organic_voronoi::OrganicVoronoi::new(seed),

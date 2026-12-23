@@ -7,6 +7,9 @@ pub use blank::*;
 mod ice_cap;
 pub use ice_cap::*;
 
+mod tundra;
+pub use tundra::*;
+
 mod geo_test;
 pub use geo_test::*;
 

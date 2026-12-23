@@ -21,9 +21,9 @@ pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 /// Overrides the climate type of the world.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
 
-/// Use the test climate thresholds and preview Sub-Arctic with a concrete
-/// surface. A single-climate override above takes priority over the thresholds.
-/// Disable this to restore the full climate table.
+/// Use 4,000-block climate noise and preview Sub-Arctic with concrete.
+/// Disable this to use the original temperature and humidity noise.
+/// A single-climate override above takes priority.
 pub const WORKING_CLIMATE_MIX: bool = true;
 
 /// Override the entire world to be a single biome (the blank biome).
