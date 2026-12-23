@@ -126,13 +126,25 @@ impl WorldBiomes {
     let temperature = self.temperature(pos);
     if feature::working_climate_mix() {
       return if temperature >= 0.5 {
-        if humidity < 0.47 { ClimateType::HotDesert } else { ClimateType::Savanna }
+        if humidity < 0.47 {
+          ClimateType::HotDesert
+        } else if humidity < 0.53 {
+          ClimateType::Savanna
+        } else if humidity < 0.59 {
+          ClimateType::Monsoon
+        } else {
+          ClimateType::Tropical
+        }
       } else if humidity < 0.42 {
         ClimateType::BadLands
       } else if humidity < 0.47 {
         ClimateType::DryTemperate
+      } else if temperature < 0.40 {
+        ClimateType::SubArctic
       } else if temperature < 0.44 {
         ClimateType::CoolTemperate
+      } else if humidity >= 0.60 {
+        ClimateType::WetTemperate
       } else if (0.53..0.60).contains(&humidity) {
         ClimateType::Mediterranean
       } else {
@@ -181,7 +193,7 @@ impl WorldBiomes {
     {
       return None;
     }
-    let groups = self.composition_lookup.lookup.get(&(GeographicType::Standard, key.climate))?;
+    let groups = self.composition_lookup.mix(GeographicType::Standard, key.climate)?;
     Some(weighted_biome(groups, key.variance).name)
   }
 

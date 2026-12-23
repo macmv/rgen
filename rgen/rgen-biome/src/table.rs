@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use rgen_base::{BlockState, biome, block};
+
 use crate::{biome::*, builder::BiomeBuilder};
 
 type BiomeFnCategory = &'static [(u32, &'static str, BiomeFn)];
@@ -17,6 +19,7 @@ pub struct CompositionLookup {
   pub blank:          BiomeComposition,
   pub override_biome: Option<BiomeBuilder>,
   override_variants:  HashMap<GeographicType, BiomeBuilder>,
+  concrete_previews:  HashMap<ClimateType, BiomeComposition>,
   pub lookup:         HashMap<(GeographicType, ClimateType), BiomeComposition>,
 }
 
@@ -71,6 +74,7 @@ macro_rules! biome_categories {
             .filter(|(parent, _, _, _)| crate::feature::NAMED_BIOME_OVERRIDE.is_some_and(|(name, _)| name == *parent))
             .map(|(_, geo, name, build)| (*geo, BiomeBuilder::build(seed, name, 1, *build)))
             .collect(),
+          concrete_previews: concrete_previews(seed),
           lookup,
         }
       }
@@ -87,8 +91,45 @@ impl CompositionLookup {
   }
 
   pub fn choose(&self, geographic: GeographicType, climate: ClimateType) -> &BiomeComposition {
-    self.lookup.get(&(geographic, climate)).unwrap_or(&self.blank)
+    self.mix(geographic, climate).unwrap_or(&self.blank)
   }
+
+  pub fn mix(
+    &self, geographic: GeographicType, climate: ClimateType,
+  ) -> Option<&BiomeComposition> {
+    if !matches!(geographic, GeographicType::Ocean | GeographicType::MushroomIsland)
+      && (climate != ClimateType::SubArctic || crate::feature::working_climate_mix())
+      && let Some(preview) = self.concrete_previews.get(&climate)
+    {
+      return Some(preview);
+    }
+    self.lookup.get(&(geographic, climate))
+  }
+}
+
+fn concrete_previews(seed: u64) -> HashMap<ClimateType, BiomeComposition> {
+  let preview = |name, surface: BlockState, color| {
+    let mut biome = BiomeBuilder::new(seed, name, 1);
+    biome.id = biome![plains];
+    biome.color = color;
+    biome.set_top_block(surface);
+    biome.finish();
+    vec![biome]
+  };
+  HashMap::from([
+    (
+      ClimateType::WetTemperate,
+      preview("wet_temperate_preview", block![concrete[color = "blue"]], "#4263A8"),
+    ),
+    (
+      ClimateType::Monsoon,
+      preview("monsoon_preview", block![concrete[color = "green"]], "#4E7336"),
+    ),
+    (
+      ClimateType::SubArctic,
+      preview("sub_arctic_preview", block![concrete[color = "gray"]], "#777777"),
+    ),
+  ])
 }
 
 // Climate compositions plus the GeoTest geography visualizer.
