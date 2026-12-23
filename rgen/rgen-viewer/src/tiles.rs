@@ -72,7 +72,9 @@ fn view_layers(settings: RenderSettings) -> Vec<LayerKind> {
   let RenderSettings { mode, options } = settings;
   let mut layers = render::base_layers(mode, options.accurate_height).to_vec();
   let surface = render::surface_layer(options.accurate_height);
-  if (render::shaded(mode) || settings.contour_lines()) && !layers.contains(&surface) {
+  if (render::shaded(mode) || options.water_hatching || settings.contour_lines())
+    && !layers.contains(&surface)
+  {
     layers.push(surface);
   }
   layers
@@ -93,7 +95,8 @@ enum Key {
 /// Everything that decides what is painted for a [`Key`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Inputs {
-  stamp: Stamp,
+  stamp:          Stamp,
+  water_hatching: bool,
 }
 
 /// One image, or one set of lines, to paint. Jobs are the same if they paint
@@ -112,7 +115,9 @@ impl Job {
 
   fn paint(&self) -> Painted {
     match self.key {
-      Key::Image(mode, region) => Painted::Image(render::paint(mode, region, &self.facts)),
+      Key::Image(mode, region) => {
+        Painted::Image(render::paint(mode, region, &self.facts, self.inputs.water_hatching))
+      }
       Key::Lines(region) => {
         let surface = self.facts.surface.as_deref().expect("lines are traced from the surface");
         Painted::Lines(render::contour_lines(region, surface))
@@ -246,7 +251,7 @@ impl Tiles {
     // What the image is painted from. Contour lines are drawn over it, so they
     // don't change it.
     let mut painted = base.to_vec();
-    if render::shaded(mode) && !painted.contains(&surface) {
+    if (render::shaded(mode) || options.water_hatching) && !painted.contains(&surface) {
       painted.push(surface);
     }
     let needed = view_layers(settings);
@@ -258,7 +263,7 @@ impl Tiles {
         continue;
       }
       if let Some(facts) = store.facts(region, &painted) {
-        let inputs = Inputs { stamp: facts.stamp };
+        let inputs = Inputs { stamp: facts.stamp, water_hatching: options.water_hatching };
         if self.images.get(&(mode, region)).is_none_or(|old| old.inputs != inputs) {
           jobs.push(Job { key: Key::Image(mode, region), inputs, generation, facts });
         }
@@ -266,7 +271,7 @@ impl Tiles {
       if settings.contour_lines()
         && let Some(facts) = store.facts(region, &[surface])
       {
-        let inputs = Inputs { stamp: facts.stamp };
+        let inputs = Inputs { stamp: facts.stamp, water_hatching: false };
         if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
           jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
         }
@@ -498,7 +503,7 @@ mod tests {
   fn area(level: u8) -> Area { Area { level, min: (0, 0), max: (1, 0) } }
 
   fn settings(mode: RenderMode) -> RenderSettings {
-    let options = RenderOptions { accurate_height: false, contour_lines: false };
+    let options = RenderOptions::default();
     RenderSettings { mode, options }
   }
 

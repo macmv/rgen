@@ -64,7 +64,7 @@ pub enum RenderMode {
 }
 
 /// Settings, other than the mode, that change what is drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RenderOptions {
   /// Find the surface by scanning each column, rather than from the height
   /// function alone.
@@ -72,6 +72,8 @@ pub struct RenderOptions {
   /// Trace contour lines in modes other than the topographic map, which always
   /// has them.
   pub contour_lines:   bool,
+  /// Draw diagonal hatches over water from the surface layer.
+  pub water_hatching:  bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,7 +205,7 @@ const BLANK: u32 = 0;
 
 /// The image of one region. `facts` needs the [`base_layers`] of the mode. With
 /// the surface as well, [`shaded`] modes are hillshaded.
-pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts) -> ColorImage {
+pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatching: bool) -> ColorImage {
   let stride = region.stride();
   let border = if mode == RenderMode::Topo { PAINT_BORDER } else { 0 };
   let mut tile = Tile::new(border);
@@ -212,14 +214,41 @@ pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts) -> ColorImage {
     .as_deref()
     .filter(|_| shaded(mode) || mode == RenderMode::Topo)
     .map(|surface| Relief::new(surface, stride));
+  let water_surface = water_hatching.then(|| {
+    facts.surface.as_deref().expect("water hatching needs the surface layer")
+  });
 
   for x in -border..REGION_SIZE + border {
     for z in -border..REGION_SIZE + border {
-      tile.set(x, z, column_color(mode, facts, relief.as_ref(), x, z, stride));
+      let color = water_surface
+        .and_then(|surface| water_ink(x, z, |x, z| surface.get(x, z).water))
+        .unwrap_or_else(|| column_color(mode, facts, relief.as_ref(), x, z, stride));
+      tile.set(x, z, color);
     }
   }
 
   tile.image
+}
+
+const HATCH_BLUE: u32 = 0x223f65;
+const SHORELINE_BLUE: u32 = 0x142c4e;
+
+fn water_ink(x: i32, z: i32, is_water: impl Fn(i32, i32) -> bool) -> Option<Color> {
+  if !is_water(x, z) {
+    return None;
+  }
+
+  // Use two samples on the water side of the shore, including across tile edges.
+  let near_land = (-2_i32..=2).any(|dx| {
+    let reach = 2 - dx.abs();
+    (-reach..=reach).any(|dz| (dx != 0 || dz != 0) && !is_water(x + dx, z + dz))
+  });
+  if near_land {
+    return Some(Color::from_hex(SHORELINE_BLUE));
+  }
+
+  // Eight samples divide the tile width, so the stripes line up at its edges.
+  ((x + z).rem_euclid(8) == 0).then(|| Color::from_hex(HATCH_BLUE))
 }
 
 /// The color of one column of a region, which is `rel_x` and `rel_z` samples
@@ -323,7 +352,7 @@ mod tests {
         surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
         ..Facts::default()
       };
-      let image = paint(RenderMode::Terrain, region, &facts);
+      let image = paint(RenderMode::Terrain, region, &facts, false);
       for (x, z) in (0..REGION_SIZE).step_by(5).flat_map(|x| [(x, 0), (x, 64), (x, x)]) {
         let pos = crate::facts::sample_pos(region, x, z);
         let west = pos + rgen_base::Pos::new(-SHADE_SPAN, 0, 0);
@@ -351,12 +380,17 @@ mod tests {
         ..Facts::default()
       };
       for mode in [RenderMode::Terrain, RenderMode::Topo, RenderMode::Biomes] {
-        let image = paint(mode, region, &facts);
+        let image = paint(mode, region, &facts, false);
+        let hatched = paint(mode, region, &facts, true);
         let border = (image.size[0] as i32 - REGION_SIZE) / 2;
         for (x, z) in (0..REGION_SIZE).flat_map(|x| (0..REGION_SIZE).map(move |z| (x, z))) {
           let water = facts.surface.as_deref().unwrap().get(x, z).water;
-          let pixel = image.pixels[(z + border) as usize * image.size[0] + (x + border) as usize];
+          let index = (z + border) as usize * image.size[0] + (x + border) as usize;
+          let pixel = image.pixels[index];
           assert_eq!(pixel == navy, water, "{mode:?} {level} {x} {z}");
+          if !water {
+            assert_eq!(hatched.pixels[index], pixel, "{mode:?} {level} {x} {z}");
+          }
           wet += u32::from(water);
         }
       }
@@ -365,13 +399,23 @@ mod tests {
   }
 
   #[test]
+  fn water_outline_is_two_samples_wide_and_stays_inside_the_shore() {
+    let is_water = |x, _| x >= 0;
+    assert_eq!(water_ink(-1, 1, is_water), None);
+    assert_eq!(water_ink(0, 1, is_water), Some(Color::from_hex(SHORELINE_BLUE)));
+    assert_eq!(water_ink(1, 1, is_water), Some(Color::from_hex(SHORELINE_BLUE)));
+    assert_eq!(water_ink(2, 1, is_water), None);
+    assert_eq!(water_ink(2, 6, is_water), Some(Color::from_hex(HATCH_BLUE)));
+  }
+
+  #[test]
   fn surfaces_only_shade_what_has_them() {
     let world = World::new(1234);
     let region = RegionPos::new(0, 0, 0);
     let mut facts =
       Facts { noise: Some(Arc::new(NoiseLayer::new(&world, region))), ..Facts::default() };
-    let flat = paint(RenderMode::Climate, region, &facts);
+    let flat = paint(RenderMode::Climate, region, &facts, false);
     facts.surface = Some(Arc::new(SurfaceLayer::new(&world, region, false)));
-    assert_ne!(paint(RenderMode::Climate, region, &facts).pixels, flat.pixels);
+    assert_ne!(paint(RenderMode::Climate, region, &facts, false).pixels, flat.pixels);
   }
 }

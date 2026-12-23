@@ -115,7 +115,7 @@ impl App {
       applied,
       applied_at: (Instant::now(), 0),
       mode: RenderMode::Biomes,
-      options: RenderOptions { accurate_height: false, contour_lines: false },
+      options: RenderOptions::default(),
       vectors: false,
       chunk_borders: false,
       color_key: false,
@@ -203,6 +203,7 @@ impl App {
     match action {
       Action::Mode(mode) => self.mode = mode,
       Action::AccurateHeight => self.options.accurate_height ^= true,
+      Action::WaterHatching => self.options.water_hatching ^= true,
       Action::ChunkBorders => self.chunk_borders ^= true,
       Action::Vectors => self.vectors ^= true,
       Action::ColorKey => self.color_key ^= true,
@@ -229,6 +230,7 @@ impl App {
   pub fn toggled(&self, action: Action) -> Option<bool> {
     match action {
       Action::AccurateHeight => Some(self.options.accurate_height),
+      Action::WaterHatching => Some(self.options.water_hatching),
       Action::ChunkBorders => Some(self.chunk_borders),
       Action::Vectors => Some(self.vectors),
       Action::ColorKey => Some(self.color_key),
