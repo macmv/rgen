@@ -174,8 +174,43 @@ struct Reach {
   runoff:                 u64,
 }
 
+#[derive(Default)]
+struct Channels {
+  reaches: Vec<Reach>,
+  mouths: Vec<Mouth>,
+}
+
+struct Mouth {
+  x: i32,
+  z: i32,
+  direction: (f64, f64),
+  magnitude: f64,
+  wet: f64,
+}
+
+impl Mouth {
+  fn cut(&self, pos: Pos, ground: f64, width_factor: f64, depth_factor: f64) -> f64 {
+    let dx = f64::from(pos.x - self.x);
+    let dz = f64::from(pos.z - self.z);
+    let (ux, uz) = self.direction;
+    let along = dx * ux + dz * uz;
+    let length = 32.0 + 1.5 * self.magnitude;
+    let t = (along / length).clamp(0.0, 1.0);
+    let smooth = |v: f64| v * v * (3.0 - 2.0 * v);
+    let inlet = (3.0 + self.magnitude) * width_factor * (0.55 + 0.45 * self.wet);
+    let width = inlet + 0.5 * length * smooth(t);
+    // Round the inlet behind the crossing so diagonal shores join the banks.
+    let across = (dx * uz - dz * ux).hypot(along.min(0.0));
+    if across >= width || along >= length { return ground; }
+    let depth = (2.0 + 0.3 * self.magnitude) * depth_factor * (0.45 + 0.55 * self.wet);
+    let bed = 63.0 - (depth + 3.0 * t) * (1.0 - (across / width).powi(2));
+    let fade = smooth(((1.0 - t) / 0.4).min(1.0));
+    ground - (ground - bed).max(0.0) * fade
+  }
+}
+
 thread_local! {
-  static REACHES: RefCell<LruCache<(u64,i32,i32),Vec<Reach>>> =
+  static REACHES: RefCell<LruCache<(u64,i32,i32),Channels>> =
     RefCell::new(LruCache::new(NonZeroUsize::new(256).unwrap()));
 }
 
@@ -236,16 +271,16 @@ impl WorldBiomes {
   }
 
   /// Y of the top solid block. Water fills through Y=63 in the chunk pass.
-  pub(crate) fn carve_ground(&self, pos: Pos, ground: f64) -> (f64, Option<GeographicType>) {
-    if ground < 64.0 {
+  pub(crate) fn carve_ground(&self, pos: Pos, ground: f64, ocean: bool) -> (f64, Option<GeographicType>) {
+    if !ocean && ground < 64.0 {
       return (ground, None);
     }
     let gx = pos.x.div_euclid(STEP);
     let gz = pos.z.div_euclid(STEP);
     REACHES.with(|cache| {
       let mut cache = cache.borrow_mut();
-      let reaches = cache.get_or_insert((self.seed, gx, gz), || {
-        let mut reaches = Vec::new();
+      let channels = cache.get_or_insert((self.seed, gx, gz), || {
+        let mut channels = Channels::default();
         // All carving tapers to zero within one grid step of its segment.
         for z in gz - 2..=gz + 3 {
           for x in gx - 2..=gx + 3 {
@@ -273,6 +308,26 @@ impl WorldBiomes {
               });
             for (index, pair) in self.channel_path(node, (dx, dz)).windows(2).enumerate() {
               let [(ax, az), (bx, bz)] = *pair else { unreachable!() };
+              if runoff >= 64 && self.is_continent_land(Pos::new(ax, 0, az))
+                && !self.is_continent_land(Pos::new(bx, 0, bz))
+              {
+                let length = f64::from(bx - ax).hypot(f64::from(bz - az));
+                let steps = (bx - ax).abs().max((bz - az).abs());
+                for i in 1..=steps {
+                  let t = f64::from(i) / f64::from(steps);
+                  let x = ax + (t * f64::from(bx - ax)).round() as i32;
+                  let z = az + (t * f64::from(bz - az)).round() as i32;
+                  if !self.is_continent_land(Pos::new(x, 0, z)) {
+                    let growth = (index as f64 + t) / 8.0;
+                    channels.mouths.push(Mouth {
+                      x, z, direction: (f64::from(bx - ax) / length, f64::from(bz - az) / length),
+                      magnitude: (runoff as f64 / 16.0).log2().min(12.0),
+                      wet: if headwater { growth * growth * (3.0 - 2.0 * growth) } else { 1.0 },
+                    });
+                    break;
+                  }
+                }
+              }
               let radius =
                 ((24.0 + (runoff as f64 / 16.0).log2().min(12.0) * 2.5) * 1.25).ceil() as i32;
               if ax.max(bx) + radius < gx * STEP
@@ -287,7 +342,7 @@ impl WorldBiomes {
               if dx == 0.0 && dz == 0.0 {
                 continue;
               }
-              reaches.push(Reach {
+              channels.reaches.push(Reach {
                 x: ax,
                 z: az,
                 dx,
@@ -299,14 +354,20 @@ impl WorldBiomes {
             }
           }
         }
-        reaches
+        channels
       });
-      if reaches.is_empty() {
+      if (ocean && channels.mouths.is_empty()) || (!ocean && channels.reaches.is_empty()) {
         return (ground, None);
       }
       let noise = |salt, scale| crate::continents::field(self.seed ^ salt, pos.x, pos.z, scale);
       let width_factor = 0.65 + 0.80 * noise(0x71ad, 91);
       let depth_factor = 0.70 + 0.90 * noise(0x8a34, 53);
+      if ocean {
+        let surface = channels.mouths.iter().fold(ground, |lowest, mouth| {
+          lowest.min(mouth.cut(pos, ground, width_factor, depth_factor))
+        });
+        return (surface, None);
+      }
       let slope_factor = noise(0xc172, 47);
       let bank_variation = crate::continents::bank_noise(self.seed, pos.x, pos.z) * 0.5;
       // Fade the sea-level cut over the last six blocks of natural elevation.
@@ -315,7 +376,7 @@ impl WorldBiomes {
       let mut surface = ground;
       let mut river_bank = false;
       let mut canyon_floor = false;
-      for r in reaches.iter() {
+      for r in &channels.reaches {
         let x = f64::from(pos.x - r.x);
         let z = f64::from(pos.z - r.z);
         let t = ((x * r.dx + z * r.dz) * r.inverse_length_squared).clamp(0.0, 1.0);

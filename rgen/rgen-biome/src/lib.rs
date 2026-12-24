@@ -413,7 +413,7 @@ impl WorldBiomes {
       63.0 - 14.0 * shore + (offshore.min(62.0) - 49.0) * inland
     };
     let (carved, drainage_geo) =
-      if land { self.carve_ground(pos, natural - 1.0) } else { (natural - 1.0, None) };
+      if land { self.carve_ground(pos, natural - 1.0, false) } else { (natural - 1.0, None) };
     let mut beach = false;
     // The coarse coast distance shapes the hills. Resolve the dry beach at
     // block resolution so even a diagonal shoreline has a level approach.
@@ -438,7 +438,14 @@ impl WorldBiomes {
       let t = ((offshore - 1.0) / 11.0).clamp(0.0, 1.0);
       natural = 63.0 + (natural - 63.0) * t * t * (3.0 - 2.0 * t);
     }
-    let height = if land { carved.min(natural - 1.0).floor() + 1.0 } else { natural.floor() };
+    let height = if land {
+      carved.min(natural - 1.0).floor() + 1.0
+    } else {
+      let bed = natural - 1.0;
+      // Even the deepest mouth floor is above Y=50. Skip deeper ocean.
+      let bed = if bed > 50.0 { self.carve_ground(pos, bed, true).0 } else { bed };
+      bed.floor() + 1.0
+    };
     let geo = if !land {
       Some(GeographicType::Ocean)
     } else if drainage_geo.is_some() {
