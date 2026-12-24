@@ -87,6 +87,15 @@ pub struct NoiseSample {
   pub region_roll:     u32,
 }
 
+pub struct RegionClimates(Grid<ClimateType>);
+
+impl RegionClimates {
+  pub fn boundary(&self, x: i32, z: i32) -> bool {
+    let here = self.0.get(x, z);
+    here != self.0.get(x - 1, z) || here != self.0.get(x, z - 1)
+  }
+}
+
 pub struct NoiseLayer {
   region:  RegionPos,
   samples: Grid<NoiseSample>,
@@ -251,6 +260,7 @@ impl WatershedLayer {
 /// layer of one world depends on, so the two make a cache key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LayerKind {
+  RegionClimates,
   Noise,
   Surface {
     /// Find the surface by scanning each column, rather than from the height
@@ -264,6 +274,7 @@ pub enum LayerKind {
 /// A generated layer, which is cheap to clone.
 #[derive(Clone)]
 pub enum Layer {
+  RegionClimates(Arc<RegionClimates>),
   Noise(Arc<NoiseLayer>),
   Surface(Arc<SurfaceLayer>),
   Biomes(Arc<BiomesLayer>),
@@ -273,6 +284,7 @@ pub enum Layer {
 impl Layer {
   pub fn kind(&self) -> LayerKind {
     match self {
+      Layer::RegionClimates(_) => LayerKind::RegionClimates,
       Layer::Noise(_) => LayerKind::Noise,
       Layer::Surface(surface) => LayerKind::Surface { accurate: surface.accurate },
       Layer::Biomes(_) => LayerKind::Biomes,
@@ -283,6 +295,7 @@ impl Layer {
   /// The memory that this layer takes up.
   pub fn byte_size(&self) -> usize {
     match self {
+      Layer::RegionClimates(layer) => layer.0.byte_size(),
       Layer::Noise(layer) => layer.byte_size(),
       Layer::Surface(layer) => layer.byte_size(),
       Layer::Biomes(layer) => layer.byte_size(),
@@ -305,6 +318,13 @@ pub fn generate(
 ) -> Vec<Layer> {
   let new_noise = || Arc::new(NoiseLayer::new(world, region));
   match kind {
+    LayerKind::RegionClimates => {
+      world.enter();
+      let grid = Grid::region(PAINT_BORDER + 1, |x, z| {
+        world.generator.region_climate_at(sample_pos(region, x, z))
+      });
+      vec![Layer::RegionClimates(Arc::new(RegionClimates(grid)))]
+    }
     LayerKind::Noise => vec![Layer::Noise(new_noise())],
     LayerKind::Surface { accurate } => {
       vec![Layer::Surface(Arc::new(SurfaceLayer::new(world, region, accurate)))]

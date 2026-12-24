@@ -74,6 +74,7 @@ pub struct RenderOptions {
   pub contour_lines:   bool,
   /// Draw diagonal hatches over water from the surface layer.
   pub water_hatching:  bool,
+  pub exact_climate_boundaries: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -220,6 +221,10 @@ pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatching:
 
   for x in -border..REGION_SIZE + border {
     for z in -border..REGION_SIZE + border {
+      if facts.region_climates.as_ref().is_some_and(|regions| regions.boundary(x, z)) {
+        tile.set(x, z, Color::from_hex(0));
+        continue;
+      }
       let color = water_surface
         .and_then(|surface| water_ink(x, z, |x, z| surface.get(x, z).water))
         .unwrap_or_else(|| column_color(mode, facts, relief.as_ref(), x, z, stride));

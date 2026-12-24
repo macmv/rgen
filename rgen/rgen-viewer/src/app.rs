@@ -203,6 +203,7 @@ impl App {
     match action {
       Action::Mode(mode) => self.mode = mode,
       Action::AccurateHeight => self.options.accurate_height ^= true,
+      Action::ExactClimateBoundaries => self.options.exact_climate_boundaries ^= true,
       Action::WaterHatching => self.options.water_hatching ^= true,
       Action::ChunkBorders => self.chunk_borders ^= true,
       Action::Vectors => self.vectors ^= true,
@@ -230,6 +231,7 @@ impl App {
   pub fn toggled(&self, action: Action) -> Option<bool> {
     match action {
       Action::AccurateHeight => Some(self.options.accurate_height),
+      Action::ExactClimateBoundaries => Some(self.options.exact_climate_boundaries),
       Action::WaterHatching => Some(self.options.water_hatching),
       Action::ChunkBorders => Some(self.chunk_borders),
       Action::Vectors => Some(self.vectors),
