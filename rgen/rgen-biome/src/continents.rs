@@ -27,6 +27,10 @@ pub(crate) fn field(seed: u64, x: i32, z: i32, scale: i32) -> f64 {
   a + (row(1) - a) * fade(z)
 }
 
+// Sites sit in the middle half of their grid square. Any site outside the
+// 3×3 neighborhood is at least 320 blocks away, so its weight is zero.
+const COAST_RADIUS: i32 = SPACING + SPACING / 4;
+
 // Cache the nine candidate sites per worker. All columns in a grid square
 // share them, even when different chunks generate in a different order.
 type Sites = [(i32, i32, bool); 9];
@@ -37,7 +41,7 @@ thread_local! {
 pub fn land(seed: u64, x: i32, z: i32) -> bool {
   let bend = |salt| ((field(seed ^ salt, x, z, 96) - 0.5) * 72.0) as i32;
   let (x, z) = (x + bend(0xc11a), z + bend(0xb323));
-  let island_pos = (x, z);
+  let (world_x, world_z) = (x, z);
   let key = (seed, x.div_euclid(SPACING), z.div_euclid(SPACING));
   let x = x.rem_euclid(SPACING);
   let z = z.rem_euclid(SPACING);
@@ -63,8 +67,31 @@ pub fn land(seed: u64, x: i32, z: i32) -> bool {
         sites
       }
     };
-    sites.iter().min_by_key(|&&(sx, sz, _)| (sx - x).pow(2) + (sz - z).pow(2)).unwrap().2
-  }) || field(seed ^ 0x1a7d, island_pos.0, island_pos.1, 192) > 0.935
+    let mut land_weight = 0.0;
+    let mut sea_weight = 0.0;
+    for (sx, sz, on_land) in sites {
+      let remaining = COAST_RADIUS.pow(2) - (sx - x).pow(2) - (sz - z).pow(2);
+      if remaining > 0 {
+        let weight = f64::from(remaining).powi(3);
+        if on_land {
+          land_weight += weight;
+        } else {
+          sea_weight += weight;
+        }
+      }
+    }
+
+    // Only sample coastal detail where it could change the decision. Keeping
+    // the cutoff bounded leaves solid interiors and offshore islands intact.
+    let margin = land_weight - sea_weight;
+    let total = land_weight + sea_weight;
+    if margin.abs() >= 0.4 * total {
+      return margin > 0.0;
+    }
+    let noise = |salt, scale| 2.0 * field(seed ^ salt, world_x, world_z, scale) - 1.0;
+    let coast = 0.31 * noise(0x8e21, 208) + 0.09 * noise(0xd0ab, 47);
+    margin + coast * total > 0.0
+  }) || field(seed ^ 0x1a7d, world_x, world_z, 192) > 0.935
 }
 
 // One bounded cache per generator worker. Adjacent grid squares share corners,
