@@ -71,6 +71,7 @@ fn overlaps(a: RegionPos, b: RegionPos) -> bool {
 fn view_layers(settings: RenderSettings) -> Vec<LayerKind> {
   let RenderSettings { mode, options } = settings;
   let mut layers = render::base_layers(mode, options.accurate_height).to_vec();
+  if options.exact_climate_boundaries { layers.push(LayerKind::RegionClimates); }
   let surface = render::surface_layer(options.accurate_height);
   if (render::shaded(mode) || options.water_hatching || settings.contour_lines())
     && !layers.contains(&surface)
@@ -251,6 +252,7 @@ impl Tiles {
     // What the image is painted from. Contour lines are drawn over it, so they
     // don't change it.
     let mut painted = base.to_vec();
+    if options.exact_climate_boundaries { painted.push(LayerKind::RegionClimates); }
     if (render::shaded(mode) || options.water_hatching) && !painted.contains(&surface) {
       painted.push(surface);
     }

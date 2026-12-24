@@ -113,16 +113,21 @@ impl WorldBiomes {
     self.inland_hilliness(pos)
   }
 
-  pub fn climate_type(&self, pos: Pos) -> ClimateType {
+  fn forced_climate(&self) -> Option<ClimateType> {
     #[cfg(feature = "dev")]
     if let Some(ty) = self.dev_settings.climate_type_override {
-      return ty;
+      return Some(ty);
     }
-    if let Some(ty) = feature::climate_override() {
-      return ty;
-    }
+    feature::climate_override()
+  }
 
-    if feature::working_climate_mix() {
+  pub fn climate_type(&self, pos: Pos) -> ClimateType {
+    self.forced_climate().unwrap_or_else(|| self.sample_climate(pos, feature::working_climate_mix()))
+  }
+
+  fn sample_climate(&self, pos: Pos, working_mix: bool) -> ClimateType {
+
+    if working_mix {
       let (temperature, humidity) = self.test_climate.sample(pos.x, pos.z);
       return rounded_climate_from_table(temperature, humidity);
     }
@@ -227,7 +232,41 @@ impl WorldBiomes {
   }
 
   pub(crate) fn biome_key(&self, pos: Pos, geographic: GeographicType) -> BiomeKey {
-    BiomeKey { geographic, climate: self.climate_type(pos), variance: self.biome_region_roll(pos) }
+    let owner = self.variance_map.owner_at(pos.x, pos.z);
+    let climate = if matches!(geographic, GeographicType::Ocean | GeographicType::MushroomIsland) {
+      self.climate_type(pos)
+    } else {
+      self.forced_climate().unwrap_or_else(|| self.region_climate(pos, owner))
+    };
+    BiomeKey { geographic, climate, variance: self.variance_map.roll(owner) }
+  }
+
+  /// Winning climate of the biome-roll region at this world column.
+  pub fn region_climate_at(&self, pos: Pos) -> ClimateType {
+    self.forced_climate().unwrap_or_else(|| self.region_climate(pos, self.variance_map.owner_at(pos.x, pos.z)))
+  }
+
+  fn region_climate(&self, pos: Pos, owner: u16) -> ClimateType {
+    // The region shapes repeat, while the climate fields use absolute world coordinates.
+    let origin = self.variance_map.region_origin(owner, pos.x, pos.z);
+    let working_mix = feature::working_climate_mix();
+    type Key = (u64, (i32, i32), bool);
+    thread_local! {
+      static WINNERS: RefCell<LruCache<Key, ClimateType>> =
+        RefCell::new(LruCache::new(NonZero::new(4096).unwrap()));
+    }
+    WINNERS.with_borrow_mut(|cache| *cache.get_or_insert((self.seed, origin, working_mix), || {
+      let mut votes = Vec::<(ClimateType, u32)>::new();
+      self.variance_map.visit_blocks(owner, origin, |x, z| {
+        let climate = self.sample_climate(Pos::new(x, 0, z), working_mix);
+        if let Some((_, count)) = votes.iter_mut().find(|(c, _)| *c == climate) {
+          *count += 1;
+        } else {
+          votes.push((climate, 1));
+        }
+      });
+      votes.into_iter().max_by_key(|&(c, n)| (n, std::cmp::Reverse(c as u8))).unwrap().0
+    }))
   }
 
   pub fn continentalness_category(&self, pos: Pos) -> ContinentalnessCategory {
@@ -288,7 +327,7 @@ impl WorldBiomes {
   }
 
   /// Stable weighted-selection roll shared by all columns in this region.
-  pub fn biome_region_roll(&self, pos: Pos) -> u32 { self.variance_map.sample(pos.x, pos.z) }
+  pub fn biome_region_roll(&self, pos: Pos) -> u32 { self.variance_map.roll(self.variance_map.owner_at(pos.x, pos.z)) }
 }
 
 fn weighted_biome(biomes: &[BiomeBuilder], roll: u32) -> &BiomeBuilder {

@@ -50,6 +50,7 @@ const MARKER: Color32 = Color32::from_rgb(200, 75, 0);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Stale {
   noise:    bool,
+  climate:  bool,
   /// The surface from the height function alone.
   fast:     bool,
   /// The surface from scanning each column.
@@ -83,6 +84,7 @@ impl Stale {
     let noise_3d = *noise_3d != old.noise_3d;
     Stale {
       noise: drainage || climate,
+      climate,
       fast: height,
       accurate: height || noise_3d,
       // Geography comes from the shape of the surface.
@@ -98,6 +100,7 @@ impl Stale {
   pub fn contains(self, kind: LayerKind) -> bool {
     match kind {
       LayerKind::Noise => self.noise,
+      LayerKind::RegionClimates => self.climate,
       LayerKind::Surface { accurate: false } => self.fast,
       LayerKind::Surface { accurate: true } => self.accurate,
       LayerKind::Biomes => self.biomes,
