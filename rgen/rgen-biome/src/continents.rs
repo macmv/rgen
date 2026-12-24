@@ -144,7 +144,6 @@ pub fn broad_land_height(terrain: &crate::TerrainNoise, seed: u64, x: i32, z: i3
         if !land(seed, x, z) {
           return 64.0;
         }
-        let plains = field(seed ^ 0x2d1a, x, z, 1536);
         // Offset the smaller fields from the planning lattice to break up broad
         // slopes.
         let hills = field(seed ^ 0x821d, x + 71, z - 43, 320) - 0.5;
@@ -153,10 +152,7 @@ pub fn broad_land_height(terrain: &crate::TerrainNoise, seed: u64, x: i32, z: i3
         let pv = terrain.sample_peaks_valleys(x as f64, z as f64);
         let shape = crate::PEAKS_VALLEYS.sample::<rgen_spline::Cosine>(pv);
         let ridge = shape.max(0.0) * 12.0 / 256.0 + shape.min(0.0) * 4.0 / 22.0;
-        let relief = (30.0 * plains.powi(2)
-          + 92.0 * belt
-          + ridge * relief_strength(terrain, x, z) * (1.0 - belt))
-          .max(0.0);
+        let relief = (92.0 * belt + ridge * relief_strength(terrain, x, z) * (1.0 - belt)).max(0.0);
         // Ease negative variations near sea level so lowlands retain their
         // slopes.
         let detail = 38.0 * hills + 18.0 * local;
