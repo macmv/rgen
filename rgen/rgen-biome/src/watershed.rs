@@ -909,9 +909,6 @@ impl TerrainNoise {
   /// Read-only vector query for tools. Does not generate Minecraft chunks.
   pub fn drainage_vectors(&self, x: f64, z: f64, width: f64, height: f64) -> Vec<DrainageVector> {
     let mut result = Vec::new();
-    if !crate::feature::watersheds() {
-      return result;
-    }
     for mz in ((z - BASIN_RADIUS) / MOUTH_SPACING).floor() as i32 - 1
       ..=((z + height + BASIN_RADIUS) / MOUTH_SPACING).floor() as i32
     {

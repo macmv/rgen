@@ -19,7 +19,7 @@ use crate::{
   facts::LayerKind,
   pool::Pool,
   region::{REGION_SIZE, RegionPos},
-  render::{self, RenderMode, RenderSettings},
+  render::{self, RenderMode, RenderSettings, WaterOverlay},
   store::{Demand, Facts, Stamp, Store},
 };
 
@@ -71,9 +71,10 @@ fn overlaps(a: RegionPos, b: RegionPos) -> bool {
 fn view_layers(settings: RenderSettings) -> Vec<LayerKind> {
   let RenderSettings { mode, options } = settings;
   let mut layers = render::base_layers(mode, options.accurate_height).to_vec();
+  if options.ecoregion_boundaries { layers.push(LayerKind::Ecoregions); }
   if options.exact_climate_boundaries { layers.push(LayerKind::RegionClimates); }
   let surface = render::surface_layer(options.accurate_height);
-  if (render::shaded(mode) || options.water_hatching || settings.contour_lines())
+  if (render::shaded(mode) || options.water.enabled() || settings.contour_lines())
     && !layers.contains(&surface)
   {
     layers.push(surface);
@@ -96,8 +97,8 @@ enum Key {
 /// Everything that decides what is painted for a [`Key`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Inputs {
-  stamp:          Stamp,
-  water_hatching: bool,
+  stamp: Stamp,
+  water: WaterOverlay,
 }
 
 /// One image, or one set of lines, to paint. Jobs are the same if they paint
@@ -117,7 +118,7 @@ impl Job {
   fn paint(&self) -> Painted {
     match self.key {
       Key::Image(mode, region) => {
-        Painted::Image(render::paint(mode, region, &self.facts, self.inputs.water_hatching))
+        Painted::Image(render::paint(mode, region, &self.facts, self.inputs.water))
       }
       Key::Lines(region) => {
         let surface = self.facts.surface.as_deref().expect("lines are traced from the surface");
@@ -252,8 +253,9 @@ impl Tiles {
     // What the image is painted from. Contour lines are drawn over it, so they
     // don't change it.
     let mut painted = base.to_vec();
+    if options.ecoregion_boundaries { painted.push(LayerKind::Ecoregions); }
     if options.exact_climate_boundaries { painted.push(LayerKind::RegionClimates); }
-    if (render::shaded(mode) || options.water_hatching) && !painted.contains(&surface) {
+    if (render::shaded(mode) || options.water.enabled()) && !painted.contains(&surface) {
       painted.push(surface);
     }
     let needed = view_layers(settings);
@@ -265,7 +267,7 @@ impl Tiles {
         continue;
       }
       if let Some(facts) = store.facts(region, &painted) {
-        let inputs = Inputs { stamp: facts.stamp, water_hatching: options.water_hatching };
+        let inputs = Inputs { stamp: facts.stamp, water: options.water };
         if self.images.get(&(mode, region)).is_none_or(|old| old.inputs != inputs) {
           jobs.push(Job { key: Key::Image(mode, region), inputs, generation, facts });
         }
@@ -273,7 +275,7 @@ impl Tiles {
       if settings.contour_lines()
         && let Some(facts) = store.facts(region, &[surface])
       {
-        let inputs = Inputs { stamp: facts.stamp, water_hatching: false };
+        let inputs = Inputs { stamp: facts.stamp, water: WaterOverlay::default() };
         if self.lines.get(&region).is_none_or(|old| old.inputs != inputs) {
           jobs.push(Job { key: Key::Lines(region), inputs, generation, facts });
         }

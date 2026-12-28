@@ -10,7 +10,7 @@ use crate::{
   facts::{LayerKind, PAINT_BORDER, SurfaceLayer},
   legend::{
     BEIGE, CHANNEL_LAND, HIGH_LAND, LAND, LOW_LAND, NAVY, TERRAIN_STOPS, basin_color,
-    climate_color, geography_color,
+    climate_color, ecoregion_color, geography_color,
   },
   region::{REGION_SIZE, RegionPos},
   relief,
@@ -21,7 +21,7 @@ use crate::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RenderMode {
-  /// Renders biome colors.
+  /// Renders each ecoregion in a shade of its climate color.
   Biomes,
 
   /// Renders the continentalness map.
@@ -38,7 +38,7 @@ pub enum RenderMode {
   /// A topographic map, with contour lines.
   Topo,
 
-  /// Regions used for weighted biome selection.
+  /// Ecoregions used for weighted biome selection.
   Voronoi,
 
   /// Renders the continent land/water mask.
@@ -61,6 +61,25 @@ pub enum RenderMode {
 
   /// Climate category used for surface biome selection.
   Climate,
+  ClimateFormula(FormulaChannels),
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FormulaChannels {
+  #[default]
+  Both,
+  Temperature,
+  Humidity,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct WaterOverlay {
+  pub hatching: bool,
+  pub fill: bool,
+}
+
+impl WaterOverlay {
+  pub fn enabled(self) -> bool { self.fill || self.hatching }
 }
 
 /// Settings, other than the mode, that change what is drawn.
@@ -72,8 +91,9 @@ pub struct RenderOptions {
   /// Trace contour lines in modes other than the topographic map, which always
   /// has them.
   pub contour_lines:   bool,
-  /// Draw diagonal hatches over water from the surface layer.
-  pub water_hatching:  bool,
+  /// Paint water from the surface layer.
+  pub water: WaterOverlay,
+  pub ecoregion_boundaries: bool,
   pub exact_climate_boundaries: bool,
 }
 
@@ -156,6 +176,7 @@ pub fn base_layers(mode: RenderMode, accurate: bool) -> &'static [LayerKind] {
       &[Noise, Watershed]
     }
     RenderMode::Climate
+    | RenderMode::ClimateFormula(_)
     | RenderMode::Voronoi
     | RenderMode::Continentalness
     | RenderMode::Erosion
@@ -201,12 +222,11 @@ impl Relief {
   }
 }
 
-/// The color of the blank biome.
-const BLANK: u32 = 0;
+const ECOREGION_BOUNDARY_GRAY: u32 = 0x909090;
 
 /// The image of one region. `facts` needs the [`base_layers`] of the mode. With
 /// the surface as well, [`shaded`] modes are hillshaded.
-pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatching: bool) -> ColorImage {
+pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water: WaterOverlay) -> ColorImage {
   let stride = region.stride();
   let border = if mode == RenderMode::Topo { PAINT_BORDER } else { 0 };
   let mut tile = Tile::new(border);
@@ -215,8 +235,8 @@ pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatching:
     .as_deref()
     .filter(|_| shaded(mode) || mode == RenderMode::Topo)
     .map(|surface| Relief::new(surface, stride));
-  let water_surface = water_hatching.then(|| {
-    facts.surface.as_deref().expect("water hatching needs the surface layer")
+  let water_surface = water.enabled().then(|| {
+    facts.surface.as_deref().expect("water overlays need the surface layer")
   });
 
   for x in -border..REGION_SIZE + border {
@@ -225,8 +245,17 @@ pub fn paint(mode: RenderMode, region: RegionPos, facts: &Facts, water_hatching:
         tile.set(x, z, Color::from_hex(0));
         continue;
       }
+      if facts.ecoregions.as_ref().is_some_and(|regions| regions.boundary(x, z)) {
+        tile.set(x, z, Color::from_hex(ECOREGION_BOUNDARY_GRAY));
+        continue;
+      }
       let color = water_surface
-        .and_then(|surface| water_ink(x, z, |x, z| surface.get(x, z).water))
+        .and_then(|surface| {
+          if water.hatching && let Some(ink) = water_ink(x, z, |x, z| surface.get(x, z).water) {
+            return Some(ink);
+          }
+          (water.fill && surface.get(x, z).water).then(|| Color::from_hex(NAVY))
+        })
         .unwrap_or_else(|| column_color(mode, facts, relief.as_ref(), x, z, stride));
       tile.set(x, z, color);
     }
@@ -273,23 +302,17 @@ fn column_color(
   let biomes = || facts.biomes.as_deref().expect(MISSING);
   let watershed = || facts.watershed.as_deref().expect(MISSING).get(x, z);
   let slope = |relief: &Relief| relief::gradient(|dx, dz| relief.get(x + dx, z + dz), stride);
+  let strength = if mode == RenderMode::Biomes { topo::HILLSHADE_STRENGTH } else { 0.65 };
   let lit = |color| match relief {
-    Some(relief) => relief::hillshade(color, slope(relief), 0.65),
+    Some(relief) => relief::hillshade(color, slope(relief), strength),
     None => color,
   };
   let water = Color::from_hex(NAVY);
 
   match mode {
     RenderMode::Biomes => {
-      let color = biomes().biome(x, z).color;
-      let wet = match facts.surface.as_deref() {
-        Some(surface) => surface.get(x, z).water,
-        // The blank biome, of the oceans, has no color of its own. Without the
-        // surface, this is the only sign of water.
-        None => color == BLANK,
-      };
-      // Water isn't lit, so that it is the same color everywhere.
-      if wet { water } else { lit(Color::from_hex(color)) }
+      let (climate, row, count) = biomes().ecoregion(x, z);
+      lit(ecoregion_color(climate, row, count))
     }
     RenderMode::Height => lit(Color::from_gray(surface().height as f32 / 256.0)),
     RenderMode::Topo => topo::base_color(surface().water, slope(relief.expect(MISSING))),
@@ -300,6 +323,14 @@ fn column_color(
     }
     RenderMode::RiverNetwork => Color::from_hex(if noise().land { BEIGE } else { NAVY }),
     RenderMode::Geography => lit(geography_color(biomes().geography(x, z))),
+    RenderMode::ClimateFormula(channels) => {
+      let sample = noise();
+      Color {
+        r: if channels == FormulaChannels::Humidity { 0.0 } else { sample.temperature },
+        g: 0.0,
+        b: if channels == FormulaChannels::Temperature { 0.0 } else { sample.humidity },
+      }
+    }
     RenderMode::Climate => lit(climate_color(noise().climate)),
     RenderMode::Continentalness => Color::from_gray(noise().continentalness),
     RenderMode::Erosion => Color::from_gray(noise().erosion),
@@ -342,7 +373,7 @@ mod tests {
 
   use super::*;
   use crate::{
-    facts::{BiomesLayer, NoiseLayer, SHADE_SPAN},
+    facts::{NoiseLayer, SHADE_SPAN},
     world::World,
   };
 
@@ -357,7 +388,7 @@ mod tests {
         surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
         ..Facts::default()
       };
-      let image = paint(RenderMode::Terrain, region, &facts, false);
+      let image = paint(RenderMode::Terrain, region, &facts, WaterOverlay::default());
       for (x, z) in (0..REGION_SIZE).step_by(5).flat_map(|x| [(x, 0), (x, 64), (x, x)]) {
         let pos = crate::facts::sample_pos(region, x, z);
         let west = pos + rgen_base::Pos::new(-SHADE_SPAN, 0, 0);
@@ -371,6 +402,62 @@ mod tests {
     }
   }
 
+  #[test]
+  fn preview_climates_show_their_defined_ecoregion_shades() {
+    use rgen_biome::{ClimateType, config::Config};
+    use crate::facts::BiomesLayer;
+
+    for climate in [ClimateType::WetTemperate, ClimateType::Monsoon] {
+      let world = World::with_config(1234, Config {
+        climate_override: Some(climate), ..Config::game()
+      });
+      let region = RegionPos::new(4, 0, 0);
+      let facts = Facts {
+        biomes: Some(Arc::new(BiomesLayer::new(&world, region))),
+        ..Facts::default()
+      };
+      let image = paint(RenderMode::Biomes, region, &facts, WaterOverlay::default());
+      let mut colors = image.pixels;
+      colors.sort_unstable_by_key(|pixel| pixel.to_array());
+      colors.dedup();
+      assert_eq!(colors.len(), 4);
+      for row in 0..4 {
+        assert!(colors.contains(&ecoregion_color(climate, row, 4).to_egui()));
+      }
+    }
+  }
+
+  #[test]
+  fn ecoregions_use_topographic_relief_on_land_and_solid_water() {
+    use crate::facts::BiomesLayer;
+    use rgen_biome::config::Config;
+    let world = World::with_config(1234, Config { flat_terrain: false, ..Config::game() });
+    let region = RegionPos::new(3, -1, 1);
+    let biomes = Arc::new(BiomesLayer::new(&world, region));
+    let surface = Arc::new(SurfaceLayer::new(&world, region, false));
+    let relief = Relief::new(&surface, region.stride());
+    let facts = Facts { biomes: Some(biomes.clone()), surface: Some(surface.clone()), ..Facts::default() };
+    let water = WaterOverlay { fill: true, hatching: false };
+    let image = paint(RenderMode::Biomes, region, &facts, water);
+    let mut shaded_land = false;
+    for z in 0..REGION_SIZE {
+      for x in 0..REGION_SIZE {
+        let expected = if surface.get(x, z).water {
+          Color::from_hex(NAVY)
+        } else {
+          let (climate, row, count) = biomes.ecoregion(x, z);
+          let base = ecoregion_color(climate, row, count);
+          let slope = relief::gradient(|dx, dz| relief.get(x + dx, z + dz), region.stride());
+          let color = relief::hillshade(base, slope, topo::HILLSHADE_STRENGTH);
+          shaded_land |= color.to_egui() != base.to_egui();
+          color
+        };
+        assert_eq!(image.pixels[(z * REGION_SIZE + x) as usize], expected.to_egui());
+      }
+    }
+    assert!(shaded_land);
+  }
+
   /// Water is where the generator places it, in one color.
   #[test]
   fn water_is_painted_where_there_is_water() {
@@ -380,13 +467,12 @@ mod tests {
     for level in [0, 3] {
       let region = RegionPos::new(level, -1, 1);
       let facts = Facts {
-        biomes: Some(Arc::new(BiomesLayer::new(&world, region))),
         surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
         ..Facts::default()
       };
-      for mode in [RenderMode::Terrain, RenderMode::Topo, RenderMode::Biomes] {
-        let image = paint(mode, region, &facts, false);
-        let hatched = paint(mode, region, &facts, true);
+      for mode in [RenderMode::Terrain, RenderMode::Topo] {
+        let image = paint(mode, region, &facts, WaterOverlay::default());
+        let hatched = paint(mode, region, &facts, WaterOverlay { hatching: true, fill: false });
         let border = (image.size[0] as i32 - REGION_SIZE) / 2;
         for (x, z) in (0..REGION_SIZE).flat_map(|x| (0..REGION_SIZE).map(move |z| (x, z))) {
           let water = facts.surface.as_deref().unwrap().get(x, z).water;
@@ -414,13 +500,74 @@ mod tests {
   }
 
   #[test]
+  fn ecoregion_outlines_follow_cell_ownership_across_tile_edges() {
+    use crate::facts::{Layer, generate, sample_pos};
+    let world = World::new(1234);
+    let mut edge_pixels = 0;
+    for region in [RegionPos::new(3, -1, 0), RegionPos::new(3, 0, 0)] {
+      let mut facts = Facts {
+        noise: Some(Arc::new(NoiseLayer::new(&world, region))),
+        ..Facts::default()
+      };
+      let base = paint(RenderMode::Voronoi, region, &facts, WaterOverlay::default());
+      let [Layer::Ecoregions(labels)] = &generate(&world, LayerKind::Ecoregions, region, None)[..]
+      else { panic!("expected ecoregion cells") };
+      facts.ecoregions = Some(labels.clone());
+      let outlined = paint(RenderMode::Voronoi, region, &facts, WaterOverlay::default());
+      let cell = |x, z| world.generator.ecoregion_cell(sample_pos(region, x, z));
+      for z in 0..REGION_SIZE {
+        for x in 0..REGION_SIZE {
+          let index = (z * REGION_SIZE + x) as usize;
+          let here = cell(x, z);
+          let expected = if here != cell(x - 1, z) || here != cell(x, z - 1) {
+            edge_pixels += 1;
+            Color32::from_gray(144)
+          } else {
+            base.pixels[index]
+          };
+          assert_eq!(outlined.pixels[index], expected);
+        }
+      }
+    }
+    assert!(edge_pixels > 0);
+  }
+
+  #[test]
+  fn climate_formula_channels_and_solid_water_use_the_sampled_fields() {
+    let world = World::new(1234);
+    let region = RegionPos::new(3, -1, 1);
+    let facts = Facts {
+      noise: Some(Arc::new(NoiseLayer::new(&world, region))),
+      surface: Some(Arc::new(SurfaceLayer::new(&world, region, false))),
+      ..Facts::default()
+    };
+    for channels in [FormulaChannels::Both, FormulaChannels::Temperature, FormulaChannels::Humidity] {
+      let mode = RenderMode::ClimateFormula(channels);
+      let image = paint(mode, region, &facts, WaterOverlay::default());
+      let filled = paint(mode, region, &facts, WaterOverlay { fill: true, hatching: false });
+      for x in 0..REGION_SIZE {
+        for z in 0..REGION_SIZE {
+          let sample = facts.noise.as_ref().unwrap().get(x, z);
+          let red = if channels == FormulaChannels::Humidity { 0 } else { (255.0 * sample.temperature) as u8 };
+          let blue = if channels == FormulaChannels::Temperature { 0 } else { (255.0 * sample.humidity) as u8 };
+          let index = (z * REGION_SIZE + x) as usize;
+          let base = Color32::from_rgb(red, 0, blue);
+          assert_eq!(image.pixels[index], base);
+          let water = facts.surface.as_ref().unwrap().get(x, z).water;
+          assert_eq!(filled.pixels[index], if water { Color::from_hex(NAVY).to_egui() } else { base });
+        }
+      }
+    }
+  }
+
+  #[test]
   fn surfaces_only_shade_what_has_them() {
     let world = World::new(1234);
     let region = RegionPos::new(0, 0, 0);
     let mut facts =
       Facts { noise: Some(Arc::new(NoiseLayer::new(&world, region))), ..Facts::default() };
-    let flat = paint(RenderMode::Climate, region, &facts, false);
+    let flat = paint(RenderMode::Climate, region, &facts, WaterOverlay::default());
     facts.surface = Some(Arc::new(SurfaceLayer::new(&world, region, false)));
-    assert_ne!(paint(RenderMode::Climate, region, &facts, false).pixels, flat.pixels);
+    assert_ne!(paint(RenderMode::Climate, region, &facts, WaterOverlay::default()).pixels, flat.pixels);
   }
 }

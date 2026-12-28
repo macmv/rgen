@@ -4,10 +4,11 @@
 use eframe::egui::{self, Color32, Sense, Vec2};
 
 use crate::{
-  actions::{self, Action, BINDINGS, Binding, MODE_GROUPS},
+  actions::{Action, BINDINGS, Binding, MODE_GROUPS},
   app::{App, THRESHOLDS},
   contours,
   keycap::{KeyControl, Kind},
+  render::{FormulaChannels, RenderMode},
 };
 
 const DEFAULT_WIDTH: f32 = 300.0;
@@ -37,17 +38,17 @@ impl App {
     ui.separator();
     self.mode_controls(ui);
 
+    self.mode_options(ui);
+
     ui.separator();
     ui.heading("Options");
     let options: Vec<&Binding> = BINDINGS
       .iter()
       .filter(|b| self.toggled(b.action).is_some() && !b.action.mode_specific())
-      .filter(|b| self.applies(b.action))
       .collect();
     for binding in options {
       self.control(ui, binding);
     }
-    self.mode_options(ui);
 
     ui.separator();
     // Above the readout, whose height changes as the mouse leaves the map.
@@ -67,18 +68,20 @@ impl App {
       (Action::Mode(mode), None) => Kind::Choice(mode == self.mode()),
       (_, None) => Kind::Button,
     };
-    if ui.add(KeyControl { binding, kind }).clicked() {
+    if ui.add_enabled(self.applies(binding.action), KeyControl { binding, kind }).clicked() {
       self.run(ui.ctx(), binding.action);
     }
   }
 
   fn seed_controls(&mut self, ui: &mut egui::Ui) {
-    ui.heading("Seed");
-    let field = ui.add(
-      egui::TextEdit::singleline(&mut self.seed_text)
-        .id_source("seed")
-        .desired_width(f32::INFINITY),
-    );
+    let field = ui.horizontal(|ui| {
+      ui.label("Seed");
+      ui.add(
+        egui::TextEdit::singleline(&mut self.seed_text)
+          .id_source("seed")
+          .desired_width(f32::INFINITY),
+      )
+    }).inner;
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     ui.horizontal(|ui| {
       if ui.button("Load").clicked() || entered {
@@ -96,16 +99,6 @@ impl App {
 
   fn mode_controls(&mut self, ui: &mut egui::Ui) {
     ui.heading("Mode");
-    let selected = self.mode_binding().map_or("", |b| b.name);
-    egui::ComboBox::from_id_source("mode")
-      .width(ui.available_width())
-      .selected_text(selected)
-      .show_ui(ui, |ui| {
-        for binding in actions::modes() {
-          self.control(ui, binding);
-        }
-      });
-
     let column = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
     for (group, modes) in MODE_GROUPS {
       ui.weak(*group);
@@ -123,20 +116,24 @@ impl App {
     }
   }
 
-  fn mode_binding(&self) -> Option<&'static Binding> {
-    actions::modes().find(|b| b.action == Action::Mode(self.mode()))
-  }
-
   /// The options that only the current mode has.
   fn mode_options(&mut self, ui: &mut egui::Ui) {
     let bindings: Vec<&Binding> =
       BINDINGS.iter().filter(|b| b.action.mode_specific() && self.applies(b.action)).collect();
-    if bindings.is_empty() {
-      return;
-    }
-
     ui.separator();
-    ui.heading(format!("{} options", self.mode_binding().map_or("Mode", |b| b.name)));
+    ui.heading("Mode Options");
+    if bindings.is_empty() && !matches!(self.mode(), RenderMode::ClimateFormula(_)) {
+      ui.weak("None for this mode");
+    }
+    if matches!(self.mode(), RenderMode::ClimateFormula(_)) {
+      for (channels, label) in [
+        (FormulaChannels::Both, "Temperature and humidity"),
+        (FormulaChannels::Temperature, "Temperature only (X, red)"),
+        (FormulaChannels::Humidity, "Humidity only (Y, blue)"),
+      ] {
+        ui.radio_value(&mut self.formula_channels, channels, label);
+      }
+    }
     for binding in bindings {
       if binding.action == Action::NextThreshold {
         ui.horizontal(|ui| {

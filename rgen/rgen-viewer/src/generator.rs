@@ -100,6 +100,7 @@ impl Stale {
   pub fn contains(self, kind: LayerKind) -> bool {
     match kind {
       LayerKind::Noise => self.noise,
+      LayerKind::Ecoregions => false, // Cell ownership depends only on the seed.
       LayerKind::RegionClimates => self.climate,
       LayerKind::Surface { accurate: false } => self.fast,
       LayerKind::Surface { accurate: true } => self.accurate,

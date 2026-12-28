@@ -18,7 +18,7 @@ const fn geography_legend() -> [(GeographicType, &'static str); 9] {
   ]
 }
 
-const fn climate_legend() -> [(ClimateType, &'static str); 14] {
+pub fn climate_legend() -> [(ClimateType, &'static str); 14] {
   [
     (ClimateType::IceCap, "Ice Cap"),
     (ClimateType::Tundra, "Tundra"),
@@ -174,6 +174,18 @@ pub fn climate_color(category: ClimateType) -> Color {
   })
 }
 
+/// Spread rows from dark to light around the climate's existing map color.
+pub fn ecoregion_color(climate: ClimateType, row: usize, count: usize) -> Color {
+  let base = climate_color(climate);
+  if count <= 1 { return base; }
+  let t = row as f32 / (count - 1) as f32;
+  if t <= 0.5 {
+    base.fade(Color::from_gray(0.0), 0.52 + 0.96 * t)
+  } else {
+    base.fade(Color::from_gray(1.0), 1.0 - (t - 0.5) * 0.84)
+  }
+}
+
 /// The title and rows of the color key of a render mode. `points` is whether
 /// the elevation sample points are shown, and `interval` is that of the
 /// contours.
@@ -190,12 +202,19 @@ pub fn color_key(
   const UPSTREAM: &str = "Upstream cells (64x64 blocks)";
 
   match mode {
-    RenderMode::Biomes => ("Biomes", rows(&[(LAND, "Biome surface"), (NAVY, "Water")])),
+    RenderMode::Biomes => ("Biomes(Ecoregion)", Vec::new()),
     RenderMode::Height => ("Height", gray()),
     RenderMode::Geography => (
       "Geography",
       geography_legend().into_iter().map(|(c, name)| (geography_color(c), name)).collect(),
     ),
+    RenderMode::ClimateFormula(channels) => {
+      use crate::render::FormulaChannels::*;
+      let mut key = vec![];
+      if channels != Humidity { key.extend(rows(&[(0xff0000, "Temperature (X)")])); }
+      if channels != Temperature { key.extend(rows(&[(0x0000ff, "Humidity (Y)")])); }
+      ("Climate Formula", key)
+    }
     RenderMode::Climate => {
       ("Climate", climate_legend().into_iter().map(|(c, name)| (climate_color(c), name)).collect())
     }
@@ -214,7 +233,7 @@ pub fn color_key(
       key.extend(contour_key(interval, Style::Topo));
       ("Topographic", key)
     }
-    RenderMode::Voronoi => ("Biome regions", rows(&[(0xff00ff, "Colors identify regions")])),
+    RenderMode::Voronoi => ("Ecoregions", rows(&[(0xff00ff, "Colors identify regions")])),
     RenderMode::Continentalness => ("Continentalness", gray()),
     RenderMode::Erosion => ("Erosion", gray()),
     RenderMode::PeaksValleys => ("Peaks and valleys", gray()),

@@ -43,7 +43,9 @@ impl Widget for KeyControl<'_> {
     };
 
     // Everything left of the name.
-    let prefix = padding.x + checkbox_width + CAP_SIZE.x + CAP_SPACING;
+    let key = binding.key_name();
+    let cap_width = key.map_or(0.0, |label| CAP_SIZE.x.max(label.len() as f32 * 7.0 + 6.0));
+    let prefix = padding.x + checkbox_width + key.map_or(0.0, |_| cap_width + CAP_SPACING);
     let name = WidgetText::from(binding.name).into_galley(
       ui,
       None,
@@ -110,10 +112,12 @@ impl Widget for KeyControl<'_> {
       left += checkbox_width;
     }
 
-    let cap = Rect::from_min_size(pos2(left, rect.center().y - CAP_SIZE.y / 2.0), CAP_SIZE);
-    paint_cap(ui, cap, binding.key_name(), response.hovered());
-
-    let name_pos = pos2(cap.right() + CAP_SPACING, rect.center().y - name.size().y / 2.0);
+    if let Some(label) = key {
+      let cap = Rect::from_min_size(pos2(left, rect.center().y - CAP_SIZE.y / 2.0), vec2(cap_width, CAP_SIZE.y));
+      paint_cap(ui, cap, label, response.hovered());
+      left = cap.right() + CAP_SPACING;
+    }
+    let name_pos = pos2(left, rect.center().y - name.size().y / 2.0);
     ui.painter().galley(name_pos, name, visuals.text_color());
 
     response

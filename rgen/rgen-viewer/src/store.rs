@@ -24,7 +24,7 @@ use std::{
 use eframe::egui;
 
 use crate::{
-  facts::{self, BiomesLayer, Layer, LayerKind, NoiseLayer, RegionClimates, SurfaceLayer, WatershedLayer},
+  facts::{self, BiomesLayer, Layer, LayerKind, NoiseLayer, RegionLabels, SurfaceLayer, WatershedLayer},
   pool::Pool,
   region::RegionPos,
   tiles::Area,
@@ -54,7 +54,8 @@ pub struct Stamp([u64; SLOTS]);
 /// The layers of one region that were asked for. The others are `None`.
 #[derive(Clone, Default)]
 pub struct Facts {
-  pub region_climates: Option<Arc<RegionClimates>>,
+  pub region_climates: Option<Arc<RegionLabels<rgen_biome::ClimateType>>>,
+  pub ecoregions: Option<Arc<RegionLabels<u16>>>,
   pub noise:     Option<Arc<NoiseLayer>>,
   pub surface:   Option<Arc<SurfaceLayer>>,
   pub biomes:    Option<Arc<BiomesLayer>>,
@@ -63,7 +64,7 @@ pub struct Facts {
 }
 
 /// The number of kinds of layer, not counting their settings.
-const SLOTS: usize = 5;
+const SLOTS: usize = 6;
 
 /// The index of a kind of layer. A layer only depends on those of lower slots.
 fn slot(kind: LayerKind) -> usize {
@@ -73,6 +74,7 @@ fn slot(kind: LayerKind) -> usize {
     LayerKind::Biomes => 2,
     LayerKind::Watershed => 3,
     LayerKind::RegionClimates => 4,
+    LayerKind::Ecoregions => 5,
   }
 }
 
@@ -83,10 +85,11 @@ const ALL_KINDS: [LayerKind; KINDS] = [
   LayerKind::Biomes,
   LayerKind::Watershed,
   LayerKind::RegionClimates,
+  LayerKind::Ecoregions,
 ];
 
 /// The number of kinds of layer, counting their settings.
-const KINDS: usize = 6;
+const KINDS: usize = 7;
 
 fn kind_index(kind: LayerKind) -> usize {
   match kind {
@@ -96,6 +99,7 @@ fn kind_index(kind: LayerKind) -> usize {
     LayerKind::Biomes => 3,
     LayerKind::Watershed => 4,
     LayerKind::RegionClimates => 5,
+    LayerKind::Ecoregions => 6,
   }
 }
 
@@ -384,6 +388,7 @@ impl Store {
     let mut facts = Facts { stamp, ..Facts::default() };
     for layer in layers {
       match layer.clone() {
+        Layer::Ecoregions(layer) => facts.ecoregions = Some(layer),
         Layer::RegionClimates(layer) => facts.region_climates = Some(layer),
         Layer::Noise(layer) => facts.noise = Some(layer),
         Layer::Surface(layer) => facts.surface = Some(layer),

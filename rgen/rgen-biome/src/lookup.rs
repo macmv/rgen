@@ -126,12 +126,23 @@ impl WorldBiomes {
   }
 
   fn sample_climate(&self, pos: Pos, working_mix: bool) -> ClimateType {
+    self.climate_fields(pos, working_mix).0
+  }
 
+  /// Climate and its underlying temperature (X) and humidity (Y) for map displays.
+  pub fn climate_inputs(&self, pos: Pos) -> (ClimateType, f64, f64) {
+    let (climate, temperature, humidity) = self.climate_fields(pos, feature::working_climate_mix());
+    (self.forced_climate().unwrap_or(climate), temperature, humidity)
+  }
+
+  fn climate_fields(&self, pos: Pos, working_mix: bool) -> (ClimateType, f64, f64) {
     if working_mix {
-      let (temperature, humidity) = self.test_climate.sample(pos.x, pos.z);
-      return rounded_climate_from_table(temperature, humidity);
+      let (t, h) = self.test_climate.sample(pos.x, pos.z);
+      (rounded_climate_from_table(t, h), t, h)
+    } else {
+      let (t, h) = (self.temperature(pos), self.humidity(pos));
+      (climate_from_table(t, h), t, h)
     }
-    climate_from_table(self.temperature(pos), self.humidity(pos))
   }
 
   pub fn choose_surface_biome(&self, pos: Pos) -> &BiomeBuilder {
@@ -241,6 +252,21 @@ impl WorldBiomes {
     BiomeKey { geographic, climate, variance: self.variance_map.roll(owner) }
   }
 
+  /// Standard ecoregion rows before geography variants or concrete previews are applied.
+  pub fn ecoregion_rows(&self, climate: ClimateType) -> &[BiomeBuilder] {
+    self.composition_lookup.lookup.get(&(GeographicType::Standard, climate))
+      .map_or(&[], Vec::as_slice)
+  }
+
+  /// Climate and weighted row of the ecoregion cell under a map sample.
+  pub fn ecoregion_row_at(&self, pos: Pos) -> (ClimateType, usize) {
+    let owner = self.variance_map.owner_at(pos.x, pos.z);
+    let climate = self.forced_climate().unwrap_or_else(|| self.region_climate(pos, owner));
+    let rows = self.ecoregion_rows(climate);
+    let row = if rows.is_empty() { 0 } else { weighted_index(rows, self.variance_map.roll(owner)) };
+    (climate, row)
+  }
+
   /// Winning climate of the biome-roll region at this world column.
   pub fn region_climate_at(&self, pos: Pos) -> ClimateType {
     self.forced_climate().unwrap_or_else(|| self.region_climate(pos, self.variance_map.owner_at(pos.x, pos.z)))
@@ -326,18 +352,25 @@ impl WorldBiomes {
     self.humidity_map.generate(pos.x as f64, pos.z as f64) * 0.5 + 0.5
   }
 
+  /// Ownership cell used by the ecoregion noise map.
+  pub fn ecoregion_cell(&self, pos: Pos) -> u16 { self.variance_map.owner_at(pos.x, pos.z) }
+
   /// Stable weighted-selection roll shared by all columns in this region.
-  pub fn biome_region_roll(&self, pos: Pos) -> u32 { self.variance_map.roll(self.variance_map.owner_at(pos.x, pos.z)) }
+  pub fn biome_region_roll(&self, pos: Pos) -> u32 { self.variance_map.roll(self.ecoregion_cell(pos)) }
 }
 
 fn weighted_biome(biomes: &[BiomeBuilder], roll: u32) -> &BiomeBuilder {
+  &biomes[weighted_index(biomes, roll)]
+}
+
+fn weighted_index(biomes: &[BiomeBuilder], roll: u32) -> usize {
   let total = biomes.iter().map(|b| b.rarity).sum::<u32>();
   let mut variance = roll % total;
-  for biome in biomes {
+  for (index, biome) in biomes.iter().enumerate() {
     variance = match variance.checked_sub(biome.rarity) {
       Some(v) => v,
-      None => return biome,
+      None => return index,
     };
   }
-  &biomes[0]
+  0
 }

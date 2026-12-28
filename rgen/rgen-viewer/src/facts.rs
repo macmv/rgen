@@ -83,13 +83,15 @@ pub struct NoiseSample {
   /// The continent land/water mask.
   pub land:            bool,
   pub climate:         ClimateType,
+  pub temperature:     f32,
+  pub humidity:        f32,
   /// The weighted biome roll.
   pub region_roll:     u32,
 }
 
-pub struct RegionClimates(Grid<ClimateType>);
+pub struct RegionLabels<T>(Grid<T>);
 
-impl RegionClimates {
+impl<T: Copy + Eq> RegionLabels<T> {
   pub fn boundary(&self, x: i32, z: i32) -> bool {
     let here = self.0.get(x, z);
     here != self.0.get(x - 1, z) || here != self.0.get(x, z - 1)
@@ -107,12 +109,15 @@ impl NoiseLayer {
     let g = &world.generator;
     let samples = Grid::region(PAINT_BORDER, |x, z| {
       let pos = sample_pos(region, x, z);
+      let (climate, temperature, humidity) = g.climate_inputs(pos);
       NoiseSample {
         continentalness: g.sample_continentalness(pos) as f32,
         erosion:         g.sample_erosion(pos) as f32,
         peaks_valleys:   g.sample_peaks_valleys(pos) as f32,
         land:            g.is_continent_land(pos),
-        climate:         g.climate_type(pos),
+        climate,
+        temperature: temperature as f32,
+        humidity: humidity as f32,
         region_roll:     g.biome_region_roll(pos),
       }
     });
@@ -168,26 +173,15 @@ impl SurfaceLayer {
   pub fn byte_size(&self) -> usize { self.surfaces.byte_size() + self.west.byte_size() }
 }
 
-/// A surface biome.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct BiomeInfo {
-  pub name:  &'static str,
-  /// As `0xrrggbb`.
-  pub color: u32,
-}
-
 #[derive(Clone, Copy)]
 struct BiomeSample {
-  /// An index into [`BiomesLayer::palette`].
-  biome:     u16,
   geography: GeographicType,
+  climate: ClimateType,
+  row: u16,
+  row_count: u16,
 }
 
-/// The biome and geography of each column. These depend on the shape of the
-/// terrain, so they are much slower than the noise.
 pub struct BiomesLayer {
-  /// The biomes that are in this region.
-  palette: Vec<BiomeInfo>,
   samples: Grid<BiomeSample>,
 }
 
@@ -195,29 +189,28 @@ impl BiomesLayer {
   pub fn new(world: &World, region: RegionPos) -> BiomesLayer {
     world.enter();
     let g = &world.generator;
-    let mut palette = Vec::<BiomeInfo>::new();
     let samples = Grid::region(0, |x, z| {
       let pos = sample_pos(region, x, z);
-      let builder = g.choose_biome(pos);
-      let biome = BiomeInfo { name: builder.name, color: builder.color() };
-      let index = palette.iter().position(|&b| b == biome).unwrap_or_else(|| {
-        palette.push(biome);
-        palette.len() - 1
-      });
-      BiomeSample { biome: index as u16, geography: g.geographic_type(pos) }
+      let (climate, row) = g.ecoregion_row_at(pos);
+      let count = g.ecoregion_rows(climate).len();
+      BiomeSample {
+        geography: g.geographic_type(pos),
+        climate,
+        row: u16::try_from(row).expect("ecoregion row fits in a tile sample"),
+        row_count: u16::try_from(count).expect("ecoregion count fits in a tile sample"),
+      }
     });
-    BiomesLayer { palette, samples }
+    BiomesLayer { samples }
   }
 
-  pub fn biome(&self, x: i32, z: i32) -> BiomeInfo {
-    self.palette[usize::from(self.samples.get(x, z).biome)]
+  pub fn ecoregion(&self, x: i32, z: i32) -> (ClimateType, usize, usize) {
+    let sample = self.samples.get(x, z);
+    (sample.climate, usize::from(sample.row), usize::from(sample.row_count))
   }
 
   pub fn geography(&self, x: i32, z: i32) -> GeographicType { self.samples.get(x, z).geography }
 
-  pub fn byte_size(&self) -> usize {
-    self.samples.byte_size() + self.palette.len() * size_of::<BiomeInfo>()
-  }
+  pub fn byte_size(&self) -> usize { self.samples.byte_size() }
 }
 
 /// How one column drains.
@@ -261,6 +254,7 @@ impl WatershedLayer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LayerKind {
   RegionClimates,
+  Ecoregions,
   Noise,
   Surface {
     /// Find the surface by scanning each column, rather than from the height
@@ -274,7 +268,8 @@ pub enum LayerKind {
 /// A generated layer, which is cheap to clone.
 #[derive(Clone)]
 pub enum Layer {
-  RegionClimates(Arc<RegionClimates>),
+  RegionClimates(Arc<RegionLabels<ClimateType>>),
+  Ecoregions(Arc<RegionLabels<u16>>),
   Noise(Arc<NoiseLayer>),
   Surface(Arc<SurfaceLayer>),
   Biomes(Arc<BiomesLayer>),
@@ -284,6 +279,7 @@ pub enum Layer {
 impl Layer {
   pub fn kind(&self) -> LayerKind {
     match self {
+      Layer::Ecoregions(_) => LayerKind::Ecoregions,
       Layer::RegionClimates(_) => LayerKind::RegionClimates,
       Layer::Noise(_) => LayerKind::Noise,
       Layer::Surface(surface) => LayerKind::Surface { accurate: surface.accurate },
@@ -295,6 +291,7 @@ impl Layer {
   /// The memory that this layer takes up.
   pub fn byte_size(&self) -> usize {
     match self {
+      Layer::Ecoregions(layer) => layer.0.byte_size(),
       Layer::RegionClimates(layer) => layer.0.byte_size(),
       Layer::Noise(layer) => layer.byte_size(),
       Layer::Surface(layer) => layer.byte_size(),
@@ -318,12 +315,18 @@ pub fn generate(
 ) -> Vec<Layer> {
   let new_noise = || Arc::new(NoiseLayer::new(world, region));
   match kind {
+    LayerKind::Ecoregions => {
+      let grid = Grid::region(PAINT_BORDER + 1, |x, z| {
+        world.generator.ecoregion_cell(sample_pos(region, x, z))
+      });
+      vec![Layer::Ecoregions(Arc::new(RegionLabels(grid)))]
+    }
     LayerKind::RegionClimates => {
       world.enter();
       let grid = Grid::region(PAINT_BORDER + 1, |x, z| {
         world.generator.region_climate_at(sample_pos(region, x, z))
       });
-      vec![Layer::RegionClimates(Arc::new(RegionClimates(grid)))]
+      vec![Layer::RegionClimates(Arc::new(RegionLabels(grid)))]
     }
     LayerKind::Noise => vec![Layer::Noise(new_noise())],
     LayerKind::Surface { accurate } => {
@@ -413,15 +416,20 @@ mod tests {
   }
 
   #[test]
-  fn biomes_match_generator() {
+  fn ecoregion_shades_match_weighted_climate_rows() {
     let world = World::new(1234);
     let g = &world.generator;
     for region in regions() {
       let layer = BiomesLayer::new(&world, region);
       for (x, z) in samples() {
         let pos = sample_pos(region, x, z);
-        let biome = g.choose_biome(pos);
-        assert_eq!(layer.biome(x, z), BiomeInfo { name: biome.name, color: biome.color() });
+        let climate = g.region_climate_at(pos);
+        let rows = g.ecoregion_rows(climate);
+        let mut roll = g.biome_region_roll(pos) % rows.iter().map(|b| b.rarity).sum::<u32>();
+        let row = rows.iter().position(|b| {
+          if roll < b.rarity { true } else { roll -= b.rarity; false }
+        }).unwrap();
+        assert_eq!(layer.ecoregion(x, z), (climate, row, rows.len()));
         assert_eq!(layer.geography(x, z), g.geographic_type(pos));
       }
     }

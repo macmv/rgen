@@ -15,7 +15,7 @@ use crate::{
   legend,
   map::MapView,
   overlay::Overlay,
-  render::{RenderMode, RenderOptions, RenderSettings},
+  render::{FormulaChannels, RenderMode, RenderOptions, RenderSettings},
   store::Store,
   tiles::{self, Tiles},
   vectors::VectorOverlay,
@@ -72,7 +72,7 @@ pub struct App {
 
   pub seed_text:  String,
   pub seed_error: Option<String>,
-  /// Whether a widget, such as a text field, had keyboard focus last frame.
+  /// Whether a text editor had keyboard focus last frame.
   typing:         bool,
 
   pub generator: Generator,
@@ -85,6 +85,8 @@ pub struct App {
   /// [`App::render_settings`].
   mode:             RenderMode,
   options:          RenderOptions,
+  ecoregion_water:   bool,
+  pub formula_channels: FormulaChannels,
   vectors:          bool,
   chunk_borders:    bool,
   color_key:        bool,
@@ -116,6 +118,8 @@ impl App {
       applied_at: (Instant::now(), 0),
       mode: RenderMode::Biomes,
       options: RenderOptions::default(),
+      ecoregion_water: true,
+      formula_channels: FormulaChannels::Both,
       vectors: false,
       chunk_borders: false,
       color_key: false,
@@ -140,9 +144,14 @@ impl App {
   fn render_settings(&self) -> RenderSettings {
     let mode = match self.mode {
       RenderMode::Channels if self.watershed_colors => RenderMode::WatershedChannels,
+      RenderMode::ClimateFormula(_) => RenderMode::ClimateFormula(self.formula_channels),
       mode => mode,
     };
-    RenderSettings { mode, options: self.options }
+    let mut options = self.options;
+    if mode == RenderMode::Biomes {
+      options.water.fill = self.ecoregion_water;
+    }
+    RenderSettings { mode, options }
   }
 
   fn set_seed(&mut self, ctx: &egui::Context, seed: u64) {
@@ -201,10 +210,18 @@ impl App {
       return;
     }
     match action {
-      Action::Mode(mode) => self.mode = mode,
+      Action::Mode(mode) => {
+        if mode == RenderMode::Biomes && self.mode != mode {
+          self.ecoregion_water = true;
+        }
+        self.mode = mode;
+      }
       Action::AccurateHeight => self.options.accurate_height ^= true,
+      Action::EcoregionBoundaries => self.options.ecoregion_boundaries ^= true,
       Action::ExactClimateBoundaries => self.options.exact_climate_boundaries ^= true,
-      Action::WaterHatching => self.options.water_hatching ^= true,
+      Action::Water if self.mode == RenderMode::Biomes => self.ecoregion_water ^= true,
+      Action::Water => self.options.water.fill ^= true,
+      Action::WaterHatching => self.options.water.hatching ^= true,
       Action::ChunkBorders => self.chunk_borders ^= true,
       Action::Vectors => self.vectors ^= true,
       Action::ColorKey => self.color_key ^= true,
@@ -231,14 +248,16 @@ impl App {
   pub fn toggled(&self, action: Action) -> Option<bool> {
     match action {
       Action::AccurateHeight => Some(self.options.accurate_height),
+      Action::EcoregionBoundaries => Some(self.options.ecoregion_boundaries),
       Action::ExactClimateBoundaries => Some(self.options.exact_climate_boundaries),
-      Action::WaterHatching => Some(self.options.water_hatching),
+      Action::Water => Some(self.render_settings().options.water.fill),
+      Action::WaterHatching => Some(self.options.water.hatching),
       Action::ChunkBorders => Some(self.chunk_borders),
       Action::Vectors => Some(self.vectors),
       Action::ColorKey => Some(self.color_key),
       Action::WatershedColors => Some(self.watershed_colors),
       Action::SamplePoints => Some(self.sample_points),
-      Action::ContourLines => Some(self.options.contour_lines),
+      Action::ContourLines => Some(self.options.contour_lines || self.mode == RenderMode::Topo),
       Action::Mode(_)
       | Action::NextThreshold
       | Action::ContourInterval
@@ -248,15 +267,8 @@ impl App {
   }
 
   fn keyboard(&mut self, ctx: &egui::Context) {
-    // Keys typed into the seed field, or a number of a spline, aren't commands.
-    // egui drops focus on the same frame that Escape is pressed, so this has to
-    // look at the last frame, or leaving the field would quit.
+    // Leave shortcut characters available to an active text editor.
     if self.typing {
-      return;
-    }
-    // Escape closes an open dropdown, rather than quitting. egui closes it
-    // later in this frame, so it still counts as open here.
-    if ctx.memory(|memory| memory.any_popup_open()) {
       return;
     }
     let pressed: Vec<Action> = ctx.input(|input| {
@@ -264,10 +276,8 @@ impl App {
         .events
         .iter()
         .filter_map(|event| match event {
-          egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
-            if modifiers.is_none() =>
-          {
-            actions::all().find(|b| b.key == *key).map(|b| b.action)
+          egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. } => {
+            actions::all().find(|b| b.matches(*key, *modifiers)).map(|b| b.action)
           }
           _ => None,
         })
@@ -331,7 +341,7 @@ impl App {
       self.threshold,
       self.sample_points,
     );
-    if self.vectors {
+    if self.vectors && self.mode == RenderMode::Drainage {
       session.vectors.draw(&painter, rect, &self.view);
       let visuals = ui.visuals();
       let caption = painter.layout_no_wrap(
@@ -366,6 +376,9 @@ impl App {
   fn draw_color_key(&self, ctx: &egui::Context, map: egui::Rect) {
     let (title, mut rows) =
       legend::color_key(self.render_settings().mode, self.sample_points, self.interval);
+    if self.mode == RenderMode::Biomes && self.ecoregion_water {
+      rows.push((crate::color::Color::from_hex(legend::NAVY), "Water"));
+    }
     if self.options.contour_lines && self.mode != RenderMode::Topo {
       rows.extend(legend::contour_key(self.interval, Style::Overlay));
     }
@@ -376,18 +389,47 @@ impl App {
       .fixed_pos(map.right_top() + Vec2::new(-12.0, 12.0))
       .collapsible(false)
       .resizable(false)
+      .vscroll(self.mode == RenderMode::Biomes)
       .show(ctx, |ui| {
+        if self.mode == RenderMode::Biomes {
+          let generator = &self.session.world.generator;
+          for (climate, label) in legend::climate_legend().into_iter()
+            .chain([(rgen_biome::ClimateType::GeoTest, "Geo Test")]) {
+            let regions = generator.ecoregion_rows(climate);
+            let heading = egui::RichText::new(label)
+              .background_color(legend::climate_color(climate).to_egui())
+              .color(Color32::BLACK);
+            ui.collapsing(heading, |ui| {
+              if regions.is_empty() {
+                key_row(ui, legend::climate_color(climate), label);
+              }
+              for (index, region) in regions.iter().enumerate() {
+                use rgen_biome::ClimateType::*;
+                let name = match (climate, index) {
+                  (Tropical, 1) => "Mangrove Rainforest",
+                  (HotDesert, 1) => "Green Desert",
+                  _ => region.name,
+                };
+                key_row(ui, legend::ecoregion_color(climate, index, regions.len()), &name.replace('_', " "));
+              }
+            });
+          }
+        }
         for (color, name) in rows {
-          ui.horizontal(|ui| {
-            let (swatch, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-            // Some colors are close to that of the window.
-            let border = ui.visuals().window_stroke;
-            ui.painter().rect(swatch, 0.0, color.to_egui(), border);
-            ui.label(name);
-          });
+          key_row(ui, color, name);
         }
       });
   }
+}
+
+fn key_row(ui: &mut egui::Ui, color: crate::color::Color, name: &str) {
+  ui.horizontal(|ui| {
+    let (swatch, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
+    // Some colors are close to that of the window.
+    let border = ui.visuals().window_stroke;
+    ui.painter().rect(swatch, 0.0, color.to_egui(), border);
+    ui.label(name);
+  });
 }
 
 /// How far the wheel was turned this frame.
@@ -413,6 +455,27 @@ impl eframe::App for App {
     self.side_panel(ctx);
     self.apply_settings(ctx);
     egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| self.map(ui));
-    self.typing = ctx.memory(|memory| memory.focus().is_some());
+    self.typing = ctx.memory(|m| m.focus())
+      .is_some_and(|id| egui::text_edit::TextEditState::load(ctx, id).is_some());
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn entering_ecoregions_enables_water_and_preserves_other_modes_water_setting() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&ctx, 1234);
+    assert!(app.render_settings().options.water.fill);
+    app.run(&ctx, Action::Water);
+    assert_eq!(app.toggled(Action::Water), Some(false));
+    app.run(&ctx, Action::Mode(RenderMode::Climate));
+    assert!(!app.render_settings().options.water.fill);
+    app.run(&ctx, Action::Mode(RenderMode::Biomes));
+    assert!(app.render_settings().options.water.fill);
+    app.run(&ctx, Action::Mode(RenderMode::Height));
+    assert!(!app.render_settings().options.water.fill);
   }
 }
