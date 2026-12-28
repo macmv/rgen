@@ -2,8 +2,9 @@ use rgen_placer::{Random, Rng};
 
 const TILE_BLOCKS: i32 = 4;
 const BORDER_BEND: i32 = 3;
-const SEED_SPACING: usize = 32;
-const SIDE: usize = SEED_SPACING * 64;
+// One ecoregion seed per 256-by-256-block square on the 4-block growth grid.
+const SEED_SPACING: usize = 64;
+const SIDE: usize = 2048; // The ownership map repeats every 8192 world blocks.
 const UNCLAIMED: u16 = u16::MAX;
 
 /// World-seeded regions grown on a wrapping grid. The wrap keeps growth
