@@ -1,0 +1,6 @@
+{
+  "parent": "block/tinted_cross",
+  "textures": {
+    "cross": "rgen:block/plants/elephant_grass/grass_b_1"
+  }
+}

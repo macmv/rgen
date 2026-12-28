@@ -35,13 +35,14 @@ pub use clump::{BushClumps, Clumps, GrassClumps};
 pub use crevasse::*;
 pub use lush_cave::LushCaveMoss;
 pub use ore::Ore;
-pub use pool::{BogPools, Pool};
+pub use pool::{BogPools, MudPools, Pool};
 pub use riverside::RiverSide;
 pub use scatter::Scatter;
 pub use snow_snow::SnowOnSnowSurface;
 pub use snow_stone::SnowOnStoneSurface;
 pub use splatter::Splatter;
 pub use splotch::{MixedSplotch, Splotch};
+pub(crate) use splotch::Footprint;
 pub use spread::Spread;
 pub use water_resources::WaterResources;
 

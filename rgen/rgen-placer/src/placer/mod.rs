@@ -10,5 +10,5 @@ pub use clump::{Clumps, CreepingLeaves, DriedGrassClumps, GrassClumps, LeafClump
 pub use log::{BetterDriftwood, DeadSnag, DriftwoodSpecies, FallenLog, LogAndStump};
 pub use rock::MossBoulder;
 pub use scatter::{DoubleScatter, Scatter};
-pub use spread::Spread;
+pub use spread::{DriedMudSplotch, MossSplotch, Spread};
 pub use tree::*;

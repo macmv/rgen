@@ -79,6 +79,7 @@ ids! { Biome, biome
   IcePlains => minecraft:ice_flats,
   Plains => minecraft:plains,
   Forest => minecraft:forest,
+  MushroomIsland => minecraft:mushroom_island,
   Beaches => minecraft:beaches,
   ColdBeach => minecraft:cold_beach,
   RoofedForest => minecraft:roofed_forest,

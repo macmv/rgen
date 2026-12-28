@@ -82,6 +82,7 @@ public class RItems {
   public static final Item YELLOW_SEASONAL_LEAF_LITTER = registerBlockItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER, new LeafLitterItem(RBlocks.YELLOW_SEASONAL_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item FIR_LEAF_LITTER = registerBlockItem(RBlocks.FIR_LEAF_LITTER, new LeafLitterItem(RBlocks.FIR_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item SPRUCE_LEAF_LITTER = registerBlockItem(RBlocks.SPRUCE_LEAF_LITTER, new LeafLitterItem(RBlocks.SPRUCE_LEAF_LITTER).setCreativeTab(RCreativeTabs.DECORATIONS));
+  public static final Item MUSHROOM_CARPET_BROWN = registerBlockItem(RBlocks.MUSHROOM_CARPET_BROWN, new LeafLitterItem(RBlocks.MUSHROOM_CARPET_BROWN).setCreativeTab(RCreativeTabs.DECORATIONS));
   public static final Item SWEET_BERRIES = registerItem("sweet_berries", () -> new BerryItem(RBlocks.SWEET_BERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item BILBERRIES = registerItem("bilberries", () -> new BerryItem(RBlocks.BILBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);
   public static final Item ELDERBERRIES = registerItem("elderberries", () -> new BerryItem(RBlocks.ELDERBERRY_BUSH)).setCreativeTab(RCreativeTabs.DECORATIONS);

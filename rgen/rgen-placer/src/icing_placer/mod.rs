@@ -12,7 +12,7 @@ mod scatter;
 pub use fire::Fire;
 mod spread;
 pub use clump::{
-  BeachGrassAndFerns, Clumps, DoubleClumps, DriedGrassClumps, DriedGrassColor, GrassClumps,
+  BeachGrassAndFerns, Clumps, DoubleClumps, DriedGrassClumps, DriedGrassColor, ElephantGrassClumps, GrassClumps,
   MixedGrassClumps,
 };
 pub use scatter::{DoubleScatter, Scatter};

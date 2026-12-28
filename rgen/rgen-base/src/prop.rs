@@ -402,6 +402,7 @@ intern! { PropName, prop_name
   Powered     => powered,
   Rotation    => rotation,
   Seamless    => seamless,
+  Section     => section,
   Shape       => shape,
   Short       => short,
   Size        => size,
@@ -412,8 +413,10 @@ intern! { PropName, prop_name
   Type        => type,
   Up          => up,
   Variant     => variant,
+  VariantB    => variant_b,
   West        => west,
   Wet         => wet,
+  Waterlogged => waterlogged,
 }
 
 intern! { PropEnum, prop_enum

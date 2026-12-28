@@ -39,12 +39,34 @@ impl Placer for BasicTree {
 pub struct BasicJungleTree {
   pub place_above:   BlockFilter,
   pub avg_per_chunk: f64,
-  pub water_only:    bool,
-  pub extra_vines:   bool,
+  pub water_only: bool,
+  pub extra_vines: bool,
+  pub canopy_vines: bool,
+}
+
+impl BasicJungleTree {
+  pub fn above_ground_height(self, min_ground_y: i32) -> impl Placer {
+    RaisedJungleTree { tree: self, min_ground_y }
+  }
+}
+
+struct RaisedJungleTree {
+  tree: BasicJungleTree,
+  min_ground_y: i32,
+}
+
+impl Placer for RaisedJungleTree {
+  fn radius(&self) -> u8 { self.tree.radius() }
+  fn avg_per_chunk(&self) -> f64 { self.tree.avg_per_chunk() }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    if pos.y - 1 < self.min_ground_y { return Err(UndoError); }
+    self.tree.place(world, rng, pos)
+  }
 }
 
 impl Placer for BasicJungleTree {
-  fn radius(&self) -> u8 { 2 }
+  fn radius(&self) -> u8 { if self.canopy_vines { 3 } else { 2 } }
   fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
 
   fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
@@ -117,6 +139,22 @@ impl Placer for BasicJungleTree {
         let target = pos + offset + Pos::new(0, y, 0);
         if world.get(target) == block![air] {
           world.set(target, vine);
+        }
+      }
+    }
+    if self.canopy_vines {
+      for leaf in crown.iter().copied().filter(|p| p.y < pos.y + height - 1) {
+        if world.get(leaf) != leaves { continue; }
+        for &(offset, attachment) in &sides {
+          let mut target = leaf + offset;
+          if world.get(target) != block![air] || rng.range(0..5) != 0 { continue; }
+          let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+          vine.set_prop(attachment, true);
+          for _ in 0..rng.range(2..=5) {
+            if target.y < pos.y || world.get(target) != block![air] { break; }
+            world.set(target, vine);
+            target = target - up;
+          }
         }
       }
     }
@@ -337,4 +375,61 @@ pub(super) fn boulder_in_3x3(world: &PartialWorld, pos: Pos) -> bool {
     }
   }
   false
+}
+
+pub struct SwampOak {
+  pub ground: BlockFilter,
+  pub avg_per_chunk: f64,
+  pub vine_density: i32,
+}
+
+impl Placer for SwampOak {
+  fn radius(&self) -> u8 { 3 }
+  fn avg_per_chunk(&self) -> f64 { self.avg_per_chunk }
+
+  fn place(&self, world: &mut PartialWorld, rng: &mut Rng, pos: Pos) -> Result {
+    let trunk = block![log[variant = "oak", axis = "y"]];
+    let leaves = block![leaves[variant = "oak", check_decay = false, decayable = true]];
+    let height = rng.range(5..=8);
+    let up = Pos::new(0, 1, 0);
+    if pos.y <= 1 || pos.y + height + 1 >= 255
+      || (0..height).any(|y| world.get(pos + up * y) != block![air]) {
+      return Err(UndoError);
+    }
+    let mut crown = Vec::new();
+    BasicTree {
+      place_above: self.ground.clone(), trunk, leaves, avg_per_chunk: self.avg_per_chunk,
+      trunk_height: height..=height,
+    }.place_tree(world, rng, pos, |p| crown.push(p))?;
+
+    for (direction, attachment) in [
+      (Pos::new(1, 0, 0), "west"), (Pos::new(-1, 0, 0), "east"),
+      (Pos::new(0, 0, 1), "north"), (Pos::new(0, 0, -1), "south"),
+    ] {
+      let mut vine = block![vine[east = false, west = false, north = false, south = false, up = false]];
+      vine.set_prop(attachment, true);
+      for _ in 0..self.vine_density {
+        let bottom = rng.range(0..height - 2);
+        for y in bottom..(bottom + rng.range(2..=4)).min(height) {
+          let target = pos + up * y + direction;
+          if world.get(target) == block![air] { world.set(target, vine); }
+        }
+      }
+
+    }
+
+    for leaf in crown {
+      let mut target = leaf - up;
+      if world.get(leaf) != leaves || world.get(target) != block![air]
+        || rng.range(0..12) >= self.vine_density {
+        continue;
+      }
+      for _ in 0..rng.range(2..=4) {
+        if target.y < pos.y || world.get(target) != block![air] { break; }
+        world.set(target, block![rgen:hanging_vines[type = "bottom", flower = "none"]]);
+        target = target - up;
+      }
+    }
+    Ok(())
+  }
 }

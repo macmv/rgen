@@ -107,6 +107,7 @@ pub fn rainforest(g: &mut BiomeBuilder) {
     "Rainforest basic jungle trees",
     PlacerStage::Tree,
     placer::BasicJungleTree {
+      canopy_vines:  false,
       water_only:    false,
       extra_vines:   false,
       place_above:   block![grass].into(),
@@ -153,6 +154,7 @@ pub fn jungle_thicket(g: &mut BiomeBuilder) {
     "Jungle Thicket basic jungle trees",
     PlacerStage::Tree,
     placer::BasicJungleTree {
+      canopy_vines:  false,
       water_only:    false,
       extra_vines:   false,
       place_above:   ground.clone(),
@@ -224,16 +226,7 @@ pub fn bamboo_forest(g: &mut BiomeBuilder) {
   let grass = block![grass];
   let dirt = block![dirt];
   let podzol = block![dirt[variant = "podzol"]];
-  for (radius, avg_per_chunk) in [(0..=0, 5.0), (3..=6, 0.8)] {
-    g.place_chunk(chunk_placer::Splotch {
-      replace: grass.into(),
-      below_replace: dirt.into(),
-      place: podzol,
-      radius,
-      depth: 1..=1,
-      avg_per_chunk,
-    });
-  }
+  add_bamboo_podzol(g, true);
   let bush_ground = rgen_base::BlockFilter::from([grass, dirt, podzol]);
   g.place(
     "Bamboo Forest basic jungle bushes",
@@ -276,6 +269,20 @@ pub fn bamboo_forest(g: &mut BiomeBuilder) {
     ],
     false,
   );
+}
+
+pub(super) fn add_bamboo_podzol(g: &mut BiomeBuilder, scatter: bool) {
+  let patches = [(0..=0, 5.0), (3..=6, 0.8)];
+  for (radius, avg_per_chunk) in patches.into_iter().skip(usize::from(!scatter)) {
+    g.place_chunk(chunk_placer::Splotch {
+      replace: block![grass].into(),
+      below_replace: block![dirt].into(),
+      place: block![dirt[variant = "podzol"]],
+      radius,
+      depth: 1..=1,
+      avg_per_chunk,
+    });
+  }
 }
 
 pub fn river_jungle(g: &mut BiomeBuilder) {
@@ -427,6 +434,7 @@ pub fn cloud_forest(g: &mut BiomeBuilder) {
     "Cloud Forest basic jungle trees",
     PlacerStage::Tree,
     placer::BasicJungleTree {
+      canopy_vines:  false,
       water_only:    false,
       extra_vines:   false,
       place_above:   [grass, dirt].into(),
@@ -503,6 +511,7 @@ pub fn flooded_rainforest(g: &mut BiomeBuilder) {
     "Flooded Rainforest shallow-water jungle trees",
     PlacerStage::Tree,
     placer::BasicJungleTree {
+      canopy_vines:  false,
       place_above:   ground.clone(),
       avg_per_chunk: 3.0,
       water_only:    true,
@@ -631,7 +640,41 @@ pub fn tropical_beach(g: &mut BiomeBuilder) {
 }
 
 pub fn mangrove_swamp(g: &mut BiomeBuilder) {
-  build_jungle_base(g, biome![swampland], 1.0, vec![]);
+  let mud = block![rgen:mud];
+  g.id = biome![swampland];
+  g.color = "#347749";
+  g.set_top_block(mud);
+  g.add_layer(mud, 3, 5);
+  g.set_underwater_block(mud);
+  g.add_underwater_layer(mud, 3, 5);
+  g.place_chunk(chunk_placer::Splotch {
+    replace: mud.into(),
+    below_replace: mud.into(),
+    place: block![sand],
+    radius: 2..=4,
+    depth: 1..=1,
+    avg_per_chunk: 0.2,
+  });
+  add_mangrove_trees(g, 2.0, 0.125);
+  g.place_icing(icing_placer::Reeds {
+    radius: 1..=3,
+    attempts: 27,
+    avg_per_chunk: 0.4,
+    ..Default::default()
+  });
+  g.place_icing(icing_placer::Clumps {
+    place_above: block![water[level = 0]].into(),
+    place: block![waterlily],
+    radius: 0..=0,
+    attempts: 1,
+    avg_per_chunk: 0.45,
+  });
+}
+
+pub(super) fn add_mangrove_trees(g: &mut BiomeBuilder, avg_per_chunk: f64, vine_chance: f64) {
+  let mut tree = placer::MangroveTree { avg_per_chunk, vine_chance, ..Default::default() };
+  tree.view = crate::feature::MANGROVE_VIEW;
+  g.place("Mangrove trees", PlacerStage::Tree, tree);
 }
 
 pub fn deep_jungle_ocean(g: &mut BiomeBuilder) {

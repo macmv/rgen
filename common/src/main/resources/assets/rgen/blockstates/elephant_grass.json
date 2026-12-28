@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "section=0,variant_b=false": {
+      "model": "rgen:plants/elephant_grass/grass_ab_0"
+    },
+    "section=1,variant_b=false": {
+      "model": "rgen:plants/elephant_grass/grass_a_1"
+    },
+    "section=2,variant_b=false": {
+      "model": "rgen:plants/elephant_grass/grass_a_2"
+    },
+    "section=0,variant_b=true": {
+      "model": "rgen:plants/elephant_grass/grass_ab_0"
+    },
+    "section=1,variant_b=true": {
+      "model": "rgen:plants/elephant_grass/grass_b_1"
+    },
+    "section=2,variant_b=true": {
+      "model": "rgen:plants/elephant_grass/grass_b_2"
+    }
+  }
+}

@@ -38,7 +38,7 @@ impl ChunkRelPos {
 ///
 /// The X, Y and Z coordinates are unbounded. Positions outside the world will
 /// generally be considered air, and ignored when placed on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Pos {
   pub x: i32,
   pub y: i32,
