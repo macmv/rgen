@@ -159,7 +159,8 @@ el("file").onchange = async event => {
 };
 
 const main = document.querySelector("main"), handle = el("handle");
-function resize(height) {
+function resize(height, manual = true) {
+  if (manual) main.classList.add("manually-sized");
   const max = Math.max(54, main.clientHeight - 52);
   const value = Math.round(Math.max(54, Math.min(max,height)));
   main.style.setProperty("--edit-height",value + "px");
@@ -177,8 +178,8 @@ handle.onkeydown = event => {
   resize(event.key === "Home" ? 54 : event.key === "End" ? main.clientHeight :
     el("edit").offsetHeight + (event.key === "ArrowUp" ? 24 : -24));
 };
-window.onresize = () => resize(el("edit").offsetHeight);
-resize(el("edit").offsetHeight);
+window.onresize = () => resize(el("edit").offsetHeight, false);
+requestAnimationFrame(() => resize(el("edit").offsetHeight, false));
 load(JSON.parse(el("initial-data").textContent));
 if (location.protocol === "http:" || location.protocol === "https:") {
   fetch("../../rgen/climates.json").then(r => {
