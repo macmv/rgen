@@ -26,118 +26,115 @@
     "default_curve_value": 1.25
   },
   {
+    "type": "families",
+    "families": {
+      "Polar": ["A", "B"],
+      "Boreal": ["C"],
+      "Arid": ["D", "J"],
+      "Temperate": ["E", "F", "G", "H"],
+      "Subtropical": ["I", "K"],
+      "Tropical": ["L", "M", "N"]
+    }
+  },
+  {
     "type": "climates",
     "climates": [
       {
         "name": "Ice Cap",
         "color": null,
         "key": "A",
-        "family": "Polar",
-        "ecoregions": ["Ice Sheet", "Glacial Barrens"],
+        "ecoregions": [{"name": "Ice Sheet", "percentage": 50}, {"name": "Glacial Barrens", "percentage": 50}],
         "also_eligible": []
       },
       {
         "name": "Tundra",
         "color": null,
         "key": "B",
-        "family": "Polar",
-        "ecoregions": ["Lichen Tundra", "Dwarf Birch Tundra", "Frost Barrens", "Open Boreal"],
+        "ecoregions": [{"name": "Lichen Tundra", "percentage": 25}, {"name": "Dwarf Birch Tundra", "percentage": 25}, {"name": "Frost Barrens", "percentage": 25}, {"name": "Open Boreal", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Subarctic",
         "color": null,
         "key": "C",
-        "family": "Boreal",
-        "ecoregions": ["Boreal Forest", "Northern Birch Woodland", "Open Boreal", "Larch Taiga", "Muskeg"],
+        "ecoregions": [{"name": "Boreal Forest", "percentage": 20}, {"name": "Northern Birch Woodland", "percentage": 20}, {"name": "Open Boreal", "percentage": 20}, {"name": "Larch Taiga", "percentage": 20}, {"name": "Muskeg", "percentage": 20}],
         "also_eligible": []
       },
       {
         "name": "Cold Desert",
         "color": null,
         "key": "D",
-        "family": "Arid",
-        "ecoregions": ["Gravel Desert", "Cold Steppe", "Painted Mesa"],
+        "ecoregions": [{"name": "Gravel Desert", "percentage": 50}, {"name": "Cold Steppe", "percentage": 50}],
         "also_eligible": []
       },
       {
         "name": "Dry Temperate",
         "color": null,
         "key": "E",
-        "family": "Temperate",
-        "ecoregions": ["Prairie", "Shrub Steppe", "Open Conifer Woodland"],
+        "ecoregions": [{"name": "Prairie", "percentage": 34}, {"name": "Shrub Steppe", "percentage": 33}, {"name": "Open Conifer Woodland", "percentage": 33}],
         "also_eligible": ["Painted Mesa"]
       },
       {
         "name": "Cool Temperate",
         "color": null,
         "key": "F",
-        "family": "Temperate",
-        "ecoregions": ["Seasonal Woodland", "Conifer Woodland", "Heather Moorland", "Cragland"],
+        "ecoregions": [{"name": "Seasonal Woodland", "percentage": 25}, {"name": "Conifer Woodland", "percentage": 25}, {"name": "Heather Moorland", "percentage": 25}, {"name": "Cragland", "percentage": 25}],
         "also_eligible": ["Birch Woodland", "Cedar Woodland", "Prairie"]
       },
       {
         "name": "Warm Temperate",
         "color": null,
         "key": "G",
-        "family": "Temperate",
-        "ecoregions": ["Woodland", "Birch Woodland", "Cherry Blossom", "Open Plains"],
+        "ecoregions": [{"name": "Woodland", "percentage": 25}, {"name": "Birch Woodland", "percentage": 25}, {"name": "Cherry Blossom", "percentage": 25}, {"name": "Open Plains", "percentage": 25}],
         "also_eligible": ["Redwood Grove"]
       },
       {
         "name": "Wet Temperate",
         "color": null,
         "key": "H",
-        "family": "Temperate",
-        "ecoregions": ["Old Growth", "Cedar Woodland", "Mossy Woodland", "Fungal Woodland", "Redwood Grove"],
+        "ecoregions": [{"name": "Old Growth", "percentage": 20}, {"name": "Cedar Woodland", "percentage": 20}, {"name": "Mossy Woodland", "percentage": 20}, {"name": "Fungal Woodland", "percentage": 20}, {"name": "Redwood Grove", "percentage": 20}],
         "also_eligible": []
       },
       {
         "name": "Mediterranean",
         "color": null,
         "key": "I",
-        "family": "Subtropical",
-        "ecoregions": ["Chaparral", "Redwood Grove", "Open Plains", "Cork Oak Parkland"],
+        "ecoregions": [{"name": "Chaparral", "percentage": 25}, {"name": "Redwood Grove", "percentage": 25}, {"name": "Open Plains", "percentage": 25}, {"name": "Cork Oak Parkland", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Hot Desert",
         "color": null,
         "key": "J",
-        "family": "Arid",
-        "ecoregions": ["Open Dune", "Salt Flats", "Painted Mesa", "Desert Scrub", "Joshua Tree Woodland"],
+        "ecoregions": [{"name": "Open Dune", "percentage": 20}, {"name": "Salt Flats", "percentage": 20}, {"name": "Painted Mesa", "percentage": 20}, {"name": "Desert Scrub", "percentage": 20}, {"name": "Joshua Tree Woodland", "percentage": 20}],
         "also_eligible": []
       },
       {
         "name": "Humid Subtropical",
         "color": null,
         "key": "K",
-        "family": "Subtropical",
-        "ecoregions": ["Cypress Woodland", "Longleaf Pine Savanna", "Evergreen Broadleaf Forest", "Bamboo Woodland"],
+        "ecoregions": [{"name": "Cypress Woodland", "percentage": 25}, {"name": "Longleaf Pine Savanna", "percentage": 25}, {"name": "Evergreen Broadleaf Forest", "percentage": 25}, {"name": "Bamboo Woodland", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Dry Tropical",
         "color": null,
         "key": "L",
-        "family": "Tropical",
-        "ecoregions": ["Open Savanna", "Wooded Savanna", "Savanna Scrub", "Monsoon Parkland"],
+        "ecoregions": [{"name": "Open Savanna", "percentage": 25}, {"name": "Wooded Savanna", "percentage": 25}, {"name": "Savanna Scrub", "percentage": 25}, {"name": "Monsoon Parkland", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Tropical Monsoon",
         "color": null,
         "key": "M",
-        "family": "Tropical",
-        "ecoregions": ["Monsoon Forest", "Monsoon Parkland", "Bamboo Woodland", "Elephant Grassland"],
+        "ecoregions": [{"name": "Monsoon Forest", "percentage": 25}, {"name": "Monsoon Parkland", "percentage": 25}, {"name": "Bamboo Woodland", "percentage": 25}, {"name": "Elephant Grassland", "percentage": 25}],
         "also_eligible": ["Wooded Savanna"]
       },
       {
         "name": "Wet Tropical",
         "color": null,
         "key": "N",
-        "family": "Tropical",
-        "ecoregions": ["Rainforest", "Jungle Thicket", "Bamboo Forest", "Monsoon Forest"],
+        "ecoregions": [{"name": "Rainforest", "percentage": 25}, {"name": "Jungle Thicket", "percentage": 25}, {"name": "Bamboo Forest", "percentage": 25}, {"name": "Monsoon Forest", "percentage": 25}],
         "also_eligible": ["Bamboo Woodland"]
       }
     ]
