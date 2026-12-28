@@ -13,12 +13,6 @@ for (const [label, ids] of Object.entries(biomeNames)) {
     if (id.includes("(")) biomeAliases.set(id.replace("(", "_").slice(0, -1), id);
   }
 }
-for (const [current, retired] of Object.entries(retiredBiomeIds)) {
-  for (const id of retired) {
-    biomeAliases.set(id, current);
-    if (id.includes("(")) biomeAliases.set(id.replace("(", "_").slice(0, -1), current);
-  }
-}
 function qualifiedBiome(id) { return biomeAliases.get(id) || id; }
 function biomeLabel(id) { return biomeLabels.get(qualifiedBiome(id)) || id; }
 

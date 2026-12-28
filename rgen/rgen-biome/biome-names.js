@@ -96,13 +96,3 @@ const biomeNames = {
   "Wooded Savanna": ["wooded_savanna"],
   "Woodland": ["woodland", "woodland(beach)", "woodland(river)"]
 };
-
-const retiredBiomeIds = {
-  "chaparral_flats": ["chaparral_flats(canyon)"],
-  "desert_mountain": ["desert_mountain(hills)", "desert_mountain(hills_salt)", "desert_mountain(salt)", "desert_mountain(scrub)"],
-  "lebanon_cedar_woodland": ["lebanon_cedar_woodland(canyon)"],
-  "lush_desert": ["lush_desert(canyon)"],
-  "open_dune": ["open_dune(beach)", "open_dune(canyon)", "open_dune(delta)"],
-  "open_plains": ["open_plains(canyon)", "open_plains(hills)", "open_plains(standard)"],
-  "salt_flats": ["salt_flats(canyon)", "salt_flats(standard)"]
-};
