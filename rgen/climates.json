@@ -1,0 +1,198 @@
+[
+  {
+    "type": "climate_table",
+    "rows": "humidity",
+    "columns": "temperature",
+    "raw_climate_table": [
+      ["A", "B", "B", "B", "D", "D", "D", "D", "D", "E", "J", "J", "J", "J", "J", "J"],
+      ["A", "B", "B", "B", "C", "D", "D", "D", "E", "E", "E", "J", "J", "J", "J", "J"],
+      ["A", "B", "B", "C", "C", "C", "E", "E", "E", "E", "E", "E", "J", "J", "J", "J"],
+      ["", "", "B", "C", "C", "C", "F", "E", "E", "E", "I", "E", "I", "L", "L", "L"],
+      ["", "", "", "C", "C", "C", "F", "F", "F", "G", "I", "I", "I", "L", "L", "L"],
+      ["", "", "", "", "", "C", "F", "F", "F", "G", "G", "I", "I", "L", "L", "L"],
+      ["", "", "", "", "", "", "F", "F", "H", "G", "G", "I", "G", "L", "L", "L"],
+      ["", "", "", "", "", "", "", "H", "H", "H", "G", "G", "G", "M", "L", "M"],
+      ["", "", "", "", "", "", "", "", "H", "H", "H", "G", "K", "M", "M", "M"],
+      ["", "", "", "", "", "", "", "", "", "H", "H", "K", "K", "M", "M", "M"],
+      ["", "", "", "", "", "", "", "", "", "", "H", "K", "K", "M", "M", "M"],
+      ["", "", "", "", "", "", "", "", "", "", "", "K", "K", "M", "M", "M"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "K", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "N"]
+    ],
+    "magnus_formula": "k = (magnus_curve_value == null || magnus_curve_value == \"\") ? default_curve_value : magnus_curve_value; humidity <= round(2 + 13 * (temperature / 15) ^ k) ? raw_climate_table[humidity][temperature] : \"X\"",
+    "magnus_curve_value": 1.25,
+    "default_curve_value": 1.25
+  },
+  {
+    "type": "climates",
+    "climates": [
+      {
+        "name": "Ice Cap",
+        "color": null,
+        "key": "A",
+        "family": "Polar",
+        "ecoregions": ["Ice Sheet", "Glacial Barrens"],
+        "also_eligible": []
+      },
+      {
+        "name": "Tundra",
+        "color": null,
+        "key": "B",
+        "family": "Polar",
+        "ecoregions": ["Lichen Tundra", "Dwarf Birch Tundra", "Frost Barrens", "Open Boreal"],
+        "also_eligible": []
+      },
+      {
+        "name": "Subarctic",
+        "color": null,
+        "key": "C",
+        "family": "Boreal",
+        "ecoregions": ["Boreal Forest", "Northern Birch Woodland", "Open Boreal", "Larch Taiga", "Muskeg"],
+        "also_eligible": []
+      },
+      {
+        "name": "Cold Desert",
+        "color": null,
+        "key": "D",
+        "family": "Arid",
+        "ecoregions": ["Gravel Desert", "Cold Steppe", "Painted Mesa"],
+        "also_eligible": []
+      },
+      {
+        "name": "Dry Temperate",
+        "color": null,
+        "key": "E",
+        "family": "Temperate",
+        "ecoregions": ["Prairie", "Shrub Steppe", "Open Conifer Woodland"],
+        "also_eligible": ["Painted Mesa"]
+      },
+      {
+        "name": "Cool Temperate",
+        "color": null,
+        "key": "F",
+        "family": "Temperate",
+        "ecoregions": ["Seasonal Woodland", "Conifer Woodland", "Heather Moorland", "Cragland"],
+        "also_eligible": ["Birch Woodland", "Cedar Woodland", "Prairie"]
+      },
+      {
+        "name": "Warm Temperate",
+        "color": null,
+        "key": "G",
+        "family": "Temperate",
+        "ecoregions": ["Woodland", "Birch Woodland", "Cherry Blossom", "Open Plains"],
+        "also_eligible": ["Redwood Grove"]
+      },
+      {
+        "name": "Wet Temperate",
+        "color": null,
+        "key": "H",
+        "family": "Temperate",
+        "ecoregions": ["Old Growth", "Cedar Woodland", "Mossy Woodland", "Fungal Woodland", "Redwood Grove"],
+        "also_eligible": []
+      },
+      {
+        "name": "Mediterranean",
+        "color": null,
+        "key": "I",
+        "family": "Subtropical",
+        "ecoregions": ["Chaparral", "Redwood Grove", "Open Plains", "Cork Oak Parkland"],
+        "also_eligible": []
+      },
+      {
+        "name": "Hot Desert",
+        "color": null,
+        "key": "J",
+        "family": "Arid",
+        "ecoregions": ["Open Dune", "Salt Flats", "Painted Mesa", "Desert Scrub", "Joshua Tree Woodland"],
+        "also_eligible": []
+      },
+      {
+        "name": "Humid Subtropical",
+        "color": null,
+        "key": "K",
+        "family": "Subtropical",
+        "ecoregions": ["Cypress Woodland", "Longleaf Pine Savanna", "Evergreen Broadleaf Forest", "Bamboo Woodland"],
+        "also_eligible": []
+      },
+      {
+        "name": "Dry Tropical",
+        "color": null,
+        "key": "L",
+        "family": "Tropical",
+        "ecoregions": ["Open Savanna", "Wooded Savanna", "Savanna Scrub", "Monsoon Parkland"],
+        "also_eligible": []
+      },
+      {
+        "name": "Tropical Monsoon",
+        "color": null,
+        "key": "M",
+        "family": "Tropical",
+        "ecoregions": ["Monsoon Forest", "Monsoon Parkland", "Bamboo Woodland", "Elephant Grassland"],
+        "also_eligible": ["Wooded Savanna"]
+      },
+      {
+        "name": "Wet Tropical",
+        "color": null,
+        "key": "N",
+        "family": "Tropical",
+        "ecoregions": ["Rainforest", "Jungle Thicket", "Bamboo Forest", "Monsoon Forest"],
+        "also_eligible": ["Bamboo Woodland"]
+      }
+    ]
+  },
+  {
+    "type": "ecoregions",
+    "ecoregions": [
+      {"name": "Ice Sheet"},
+      {"name": "Glacial Barrens"},
+      {"name": "Lichen Tundra"},
+      {"name": "Dwarf Birch Tundra"},
+      {"name": "Frost Barrens"},
+      {"name": "Open Boreal"},
+      {"name": "Boreal Forest"},
+      {"name": "Northern Birch Woodland"},
+      {"name": "Larch Taiga"},
+      {"name": "Muskeg"},
+      {"name": "Gravel Desert"},
+      {"name": "Cold Steppe"},
+      {"name": "Painted Mesa"},
+      {"name": "Prairie"},
+      {"name": "Shrub Steppe"},
+      {"name": "Open Conifer Woodland"},
+      {"name": "Seasonal Woodland"},
+      {"name": "Conifer Woodland"},
+      {"name": "Heather Moorland"},
+      {"name": "Cragland"},
+      {"name": "Birch Woodland"},
+      {"name": "Cedar Woodland"},
+      {"name": "Woodland"},
+      {"name": "Cherry Blossom"},
+      {"name": "Open Plains"},
+      {"name": "Redwood Grove"},
+      {"name": "Old Growth"},
+      {"name": "Mossy Woodland"},
+      {"name": "Fungal Woodland"},
+      {"name": "Chaparral"},
+      {"name": "Cork Oak Parkland"},
+      {"name": "Open Dune"},
+      {"name": "Salt Flats"},
+      {"name": "Desert Scrub"},
+      {"name": "Joshua Tree Woodland"},
+      {"name": "Cypress Woodland"},
+      {"name": "Longleaf Pine Savanna"},
+      {"name": "Evergreen Broadleaf Forest"},
+      {"name": "Bamboo Woodland"},
+      {"name": "Open Savanna"},
+      {"name": "Wooded Savanna"},
+      {"name": "Savanna Scrub"},
+      {"name": "Monsoon Parkland"},
+      {"name": "Monsoon Forest"},
+      {"name": "Elephant Grassland"},
+      {"name": "Rainforest"},
+      {"name": "Jungle Thicket"},
+      {"name": "Bamboo Forest"}
+    ]
+  }
+]
