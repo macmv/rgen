@@ -83,3 +83,20 @@ dialog form{display:grid;gap:12px}.dialog-actions{justify-content:flex-end}
 #bookmark-page svg{stroke:currentColor;stroke-width:1.6;fill:none}
 #bookmark-page[aria-pressed=true] svg{fill:currentColor}
 @media(max-width:690px){.hierarchy-scroll{flex:auto;max-height:55vh}}
+
+.mix-editor{grid-template-columns:clamp(68px,9vw,135px) minmax(300px,425px) minmax(355px,1fr)}
+.geo-panel{min-width:0;border-left:1px solid var(--line);padding-left:16px}
+.geo-header h3{margin:0}
+.geo-header,.geo-row{display:grid;grid-template-columns:minmax(7em,1fr) minmax(0,3fr);align-items:center;gap:8px;border-top:1px solid var(--line);padding:5px 0}
+.geo-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.geo-header{border-top:0}
+.geo-header .geo-grid{grid-column:-2/-1}
+.geo-header img{display:block;justify-self:center;width:24px;max-width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+#edit .geo-bar{font-size:12px;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#geo-dialog{width:min(440px,93vw)}
+#geo-dialog fieldset{border:1px solid var(--line)}
+#geo-targets{display:flex;flex-wrap:wrap;gap:6px 12px}
+#geo-targets label{white-space:nowrap}
+#geo-biome{width:100%}
+@media(max-width:950px){.mix-editor{grid-template-columns:clamp(68px,12vw,135px) minmax(0,425px)}.geo-panel{grid-column:1/-1;border-left:0;padding:0}}
+@media(max-width:500px){.mix-editor{grid-template-columns:1fr}.geo-header,.geo-row{grid-template-columns:minmax(5.5em,1fr) minmax(0,3fr)}}

@@ -33,6 +33,7 @@ function renderClimateMix(body, climate) {
   const handles = [];
   slider.className = "mix-slider";
   mix.append(chart, controls);
+  renderGeographicBiomes(mix, climate);
   body.append(mix);
   const inputs = [];
   const available = [...regions.keys()].filter(name => !names.includes(name));

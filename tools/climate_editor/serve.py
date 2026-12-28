@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 EDITOR = Path(__file__).resolve().parent
 CLIMATES = EDITOR.parents[1] / "rgen" / "climates.json"
 ASSETS = {
+    "/geography.js": ("geography.js", "text/javascript"),
     "/climate-mix.js": ("climate-mix.js", "text/javascript"),
     "/nouislider.min.js": ("nouislider.min.js", "text/javascript"),
     "/nouislider.min.css": ("nouislider.min.css", "text/css"),
@@ -18,6 +19,10 @@ ASSETS = {
     "/editor.css": ("editor.css", "text/css"),
 }
 
+ICON_DIR = EDITOR.parents[1] / "art" / "icons" / "geography"
+for icon in ICON_DIR.glob("*.png"):
+    ASSETS["/art/icons/geography/" + icon.name] = (icon, "image/png")
+
 
 def revision(content):
     return '"' + hashlib.sha256(content).hexdigest() + '"'
@@ -26,7 +31,7 @@ def revision(content):
 class Editor(BaseHTTPRequestHandler):
     def respond(self, status, content=b"", media="text/plain", etag=None):
         self.send_response(status)
-        self.send_header("Content-Type", media + "; charset=utf-8")
+        self.send_header("Content-Type", media + ("; charset=utf-8" if media.startswith(("text/", "application/json")) else ""))
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         if etag:

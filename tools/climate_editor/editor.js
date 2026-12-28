@@ -171,7 +171,7 @@ function renderBookmarks() {
     const climate = climates.find(c => c.key === mark.climate);
     if (mark.family ? !familyMembers.has(mark.family) : !climate) continue;
     if (mark.region && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) continue;
-    if (mark.biome && !(regions.get(mark.region)?.biomes || []).some(b => refName(b) === mark.biome)) continue;
+    if (mark.biome && !regionBiomeNames(regions.get(mark.region)).includes(mark.biome)) continue;
     const path = [mark.family || climate.name, mark.region, mark.biome].filter(Boolean);
     const button = node("button", path[path.length - 1]);
     button.title = path.join(" / ");
@@ -223,8 +223,7 @@ function renderHierarchy() {
   if (selectedBiome) { level = selectedBiome; }
   else if (selectedRegion) {
     level = "Biomes";
-    for (const item of regions.get(selectedRegion)?.biomes || []) {
-      const name = typeof item === "string" ? item : item.name;
+    for (const name of regionBiomeNames(regions.get(selectedRegion))) {
       entry(name, "", () => { selectedBiome = name; renderHierarchy(); });
     }
     if (!entries.childElementCount) {
@@ -379,7 +378,7 @@ function renameItem(type, before) {
       case "Climate": names = climates.map(c => c.name); break;
       case "Ecoregion": names = [...regions.keys(), ...climates.flatMap(c =>
         [...c.ecoregions, ...(c.also_eligible || [])].map(refName))]; break;
-      case "Biome": names = [...regions.values()].flatMap(r => (r.biomes || []).map(refName)); break;
+      case "Biome": names = [...regions.values()].flatMap(regionBiomeNames); break;
     }
     if (!after || names.some(n => n !== before && n.toLowerCase() === after.toLowerCase())) {
       field.setCustomValidity(after ? "That name is already in use." : "Enter a name.");
@@ -413,7 +412,12 @@ function renameItem(type, before) {
         break;
       }
       case "Biome":
-        for (const region of regions.values()) renameRefs(region.biomes, before, after);
+        for (const region of regions.values()) {
+          renameRefs(region.biomes, before, after);
+          for (const [geo, biome] of Object.entries(region.geography_biomes || {})) {
+            if (biome === before) region.geography_biomes[geo] = after;
+          }
+        }
         selectedBiome = after;
         break;
     }
