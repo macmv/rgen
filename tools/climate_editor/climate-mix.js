@@ -129,7 +129,14 @@ function renderClimateMix(body, climate) {
       save();
       renderHierarchy();
     };
-    row.append(swatch, select, input, node("span", "%"), remove);
+    const jump = node("button", "→");
+    jump.title = "Open " + name;
+    jump.setAttribute("aria-label", jump.title);
+    jump.onclick = () => {
+      chooseRegion(name);
+      el("path").lastElementChild.focus();
+    };
+    row.append(swatch, select, input, node("span", "%"), remove, jump);
     controls.append(row);
   });
   if (names.length > 1) {

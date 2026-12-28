@@ -46,7 +46,7 @@ dialog form{display:grid;gap:12px}.dialog-actions{justify-content:flex-end}
 .mix-editor{display:grid;grid-template-columns:clamp(68px,12vw,135px) minmax(0,425px);align-items:start;gap:18px;padding:4px 0 10px}
 .mix-ring{width:100%;aspect-ratio:1;border-radius:50%;position:relative}
 .mix-ring::after{content:"";position:absolute;inset:29%;border-radius:50%;background:var(--paper)}
-.mix-row{display:grid;grid-template-columns:14px minmax(0,1fr) 5em auto auto;gap:5px;align-items:center;margin-bottom:4px}
+.mix-row{display:grid;grid-template-columns:14px minmax(0,1fr) 5em auto auto auto;gap:5px;align-items:center;margin-bottom:4px}
 .mix-row i{width:14px;height:14px;border-radius:3px}
 .mix-row select,.mix-row input{min-width:0;width:100%}
 .mix-row input{padding:5px 3px;text-align:right;border:1px solid var(--line);border-radius:4px;font:inherit;color:inherit;background:var(--paper)}
@@ -71,3 +71,15 @@ dialog form{display:grid;gap:12px}.dialog-actions{justify-content:flex-end}
 #cell-choices button:hover,#cell-choices [aria-current]{background:#eef2e9;border-color:#748e7f}
 #cell-choices b{flex:none;width:24px;text-align:center;border-radius:3px}
 #cell-choices small{margin-left:auto}
+
+.panel.hierarchy{display:flex;flex-direction:column;padding:0;min-width:0;overflow:hidden}
+.hierarchy-scroll{flex:1;min-height:0;overflow:auto;padding:14px 18px}
+.bookmark-pane{display:flex;align-items:center;gap:12px;flex:none;min-height:40px;border-top:1px solid var(--line);padding:4px 12px;background:#f1f4eb}
+.bookmark-pane h3{font-size:13px}
+#bookmarks{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:3px;min-width:0}
+#bookmarks button{flex:none;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);padding:3px 8px;font-size:13px}
+#bookmarks button[aria-current]{border-color:var(--ink)}
+#edit #bookmark-page{padding:3px 5px;border:0;background:transparent;color:var(--ink);line-height:0}
+#bookmark-page svg{stroke:currentColor;stroke-width:1.6;fill:none}
+#bookmark-page[aria-pressed=true] svg{fill:currentColor}
+@media(max-width:690px){.hierarchy-scroll{flex:auto;max-height:55vh}}

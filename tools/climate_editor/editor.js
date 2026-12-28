@@ -21,6 +21,8 @@ function paint(element, climate) {
 let originalDocument, fileHandle, rememberedHandle, projectRevision;
 const projectMode = location.pathname === "/project" && location.hostname === "127.0.0.1";
 
+let bookmarkStore, bookmarks;
+
 function load(data, handle = null) {
   const original = structuredClone(data);
   const t = data.find(s => s.type === "climate_table");
@@ -61,6 +63,11 @@ function load(data, handle = null) {
   familySection.families = Object.fromEntries([...members].map(([name, keys]) => [name, [...keys]]));
   delete climateSection.families;
   for (const c of cs) delete c.family;
+  const storageKey = "rgen.bookmarks:" + location.pathname + ":" + (handle?.name || "");
+  if (bookmarkStore !== storageKey) {
+    bookmarkStore = storageKey;
+    bookmarks = readBookmarks();
+  }
   climateDocument = data;
   familyMembers = members;
   viewingUnassigned = false;
@@ -122,6 +129,72 @@ function chooseClimate(c) {
   selectedClimate = c; selectedFamily = familyOf(c); viewingUnassigned = !selectedFamily;
   selectedRegion = selectedBiome = null; renderHierarchy();
 }
+function chooseRegion(name) {
+  selectedRegion = name;
+  selectedBiome = null;
+  renderHierarchy();
+}
+
+function readBookmarks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(bookmarkStore) || "[]");
+    return Array.isArray(saved) ? saved.filter(p => p && typeof p === "object") : [];
+  } catch { return []; }
+}
+
+function saveBookmarks() {
+  try { localStorage.setItem(bookmarkStore, JSON.stringify(bookmarks)); }
+  catch { /* Bookmarks remain available for this session when storage is disabled. */ }
+}
+
+function renderBookmarks() {
+  const page = selectedClimate ? {climate: selectedClimate.key, region: selectedRegion, biome: selectedBiome} :
+    selectedFamily ? {family: selectedFamily} : null;
+  const matches = mark => page && mark.family === page.family && mark.climate === page.climate &&
+    mark.region === page.region && mark.biome === page.biome;
+  const index = bookmarks.findIndex(matches);
+  const toggle = el("bookmark-page");
+  toggle.hidden = !page;
+  toggle.setAttribute("aria-pressed", String(index >= 0));
+  toggle.title = index >= 0 ? "Remove bookmark" : "Bookmark this page";
+  toggle.setAttribute("aria-label", toggle.title);
+  toggle.onclick = () => {
+    if (index >= 0) bookmarks.splice(index, 1);
+    else bookmarks.push(page);
+    saveBookmarks();
+    renderBookmarks();
+  };
+
+  const list = el("bookmarks");
+  list.replaceChildren();
+  for (const mark of bookmarks) {
+    const climate = climates.find(c => c.key === mark.climate);
+    if (mark.family ? !familyMembers.has(mark.family) : !climate) continue;
+    if (mark.region && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) continue;
+    if (mark.biome && !(regions.get(mark.region)?.biomes || []).some(b => refName(b) === mark.biome)) continue;
+    const path = [mark.family || climate.name, mark.region, mark.biome].filter(Boolean);
+    const button = node("button", path[path.length - 1]);
+    button.title = path.join(" / ");
+    button.setAttribute("aria-label", button.title);
+    if (matches(mark)) button.setAttribute("aria-current", "page");
+    button.onclick = () => {
+      if (mark.family) {
+        el("families").checked = true;
+        editFamily(mark.family);
+      } else {
+        selectedClimate = climate;
+        selectedFamily = familyOf(climate);
+        viewingUnassigned = !selectedFamily;
+        selectedRegion = mark.region;
+        selectedBiome = mark.biome;
+        renderHierarchy();
+      }
+      toggle.focus({preventScroll: true});
+    };
+    list.append(button);
+  }
+}
+
 function renderHierarchy() {
   const families = el("families").checked;
   const path = el("path"), entries = el("entries");
@@ -168,8 +241,7 @@ function renderHierarchy() {
       if (!choices.has(name)) choices.set(name, "Also eligible");
     }
     for (const [name, detail] of choices) {
-      entry(name, detail,
-        () => { selectedRegion = name; renderHierarchy(); }).dataset.region = name;
+      entry(name, detail, () => chooseRegion(name)).dataset.region = name;
     }
   } else if (!families || selectedFamily || viewingUnassigned) {
     level = "Climates";
@@ -188,6 +260,7 @@ function renderHierarchy() {
     }
   }
   renderEditPanel(families);
+  renderBookmarks();
   el("level").textContent = level;
   el("count").textContent = selectedBiome ? "" : String(entries.querySelectorAll("button").length);
 }
@@ -343,6 +416,11 @@ function renameItem(type, before) {
         for (const region of regions.values()) renameRefs(region.biomes, before, after);
         selectedBiome = after;
         break;
+    }
+    const bookmarkField = {Family: "family", Ecoregion: "region", Biome: "biome"}[type];
+    if (bookmarkField) {
+      for (const mark of bookmarks) if (mark[bookmarkField] === before) mark[bookmarkField] = after;
+      saveBookmarks();
     }
     changed();
     el("rename-item").focus();
