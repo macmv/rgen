@@ -42,7 +42,7 @@ macro_rules! biome_categories {
         if let Some((climate, ecoregion)) = crate::feature::ECOREGION_OVERRIDE {
           let ecoregion_index = lookup
             .get(&(GeographicType::Standard, climate))
-            .and_then(|mix| mix.iter().position(|biome| biome.name == ecoregion))
+            .and_then(|mix| mix.iter().position(|biome| biome.name == crate::biome_identity(ecoregion).0))
             .unwrap_or_else(|| panic!("Unknown ecoregion '{}' for {:?}", ecoregion, climate));
 
           for geographic in [
@@ -71,7 +71,7 @@ macro_rules! biome_categories {
           override_biome: crate::feature::NAMED_BIOME_OVERRIDE
             .map(|(name, build)| BiomeBuilder::build(seed, name, 1, build)),
           override_variants: crate::feature::NAMED_BIOME_VARIANTS.iter()
-            .filter(|(parent, _, _, _)| crate::feature::NAMED_BIOME_OVERRIDE.is_some_and(|(name, _)| name == *parent))
+            .filter(|(parent, _, _, _)| crate::feature::NAMED_BIOME_OVERRIDE.is_some_and(|(name, _)| crate::biome_identity(name).0 == crate::biome_identity(parent).0))
             .map(|(_, geo, name, build)| (*geo, BiomeBuilder::build(seed, name, 1, *build)))
             .collect(),
           concrete_previews: concrete_previews(seed),
@@ -171,22 +171,17 @@ biome_categories!(
 
     // Hot Desert ecoregions: Open Dune 80%, Green Desert 10%, Salt Desert 10%.
     let (GeographicType::Standard, ClimateType::HotDesert) =
-      &[b!(80, open_dune), b!(10, open_dune), b!(10, salt_flats_standard)];
+      &[b!(80, open_dune), b!(10, open_dune), b!(10, salt_flats)];
     let (GeographicType::River, ClimateType::HotDesert) =
       &[b!(80, open_dune_river), b!(10, lush_desert_river), b!(10, salt_flats_river)];
     let (GeographicType::Canyon, ClimateType::HotDesert) =
-      &[b!(80, open_dune_canyon), b!(10, lush_desert_canyon), b!(10, salt_flats_canyon)];
-    let (GeographicType::Hills, ClimateType::HotDesert) = &[
-      b!(80, desert_mountain_hills),
-      b!(10, desert_mountain_hills),
-      b!(10, desert_mountain_hills_salt),
-    ];
-    let (GeographicType::Mountains, ClimateType::HotDesert) =
-      &[b!(80, desert_mountain), b!(10, desert_mountain_scrub), b!(10, desert_mountain_salt)];
+      &[b!(80, open_dune), b!(10, open_dune), b!(10, salt_flats)];
+    let (GeographicType::Hills, ClimateType::HotDesert) = &[b!(100, desert_mountain)];
+    let (GeographicType::Mountains, ClimateType::HotDesert) = &[b!(100, desert_mountain)];
     let (GeographicType::Beach, ClimateType::HotDesert) =
-      &[b!(80, open_dune_beach), b!(10, lush_desert_beach), b!(10, salt_flats_beach)];
+      &[b!(80, open_dune), b!(10, lush_desert_beach), b!(10, salt_flats_beach)];
     let (GeographicType::Delta, ClimateType::HotDesert) =
-      &[b!(80, open_dune_delta), b!(10, lush_desert_delta), b!(10, salt_flats_delta)];
+      &[b!(80, open_dune), b!(10, lush_desert_delta), b!(10, salt_flats_delta)];
 
     // Warm Temperate ecoregions from the climate page.
     let (GeographicType::Standard, ClimateType::WarmTemperate) =
@@ -216,21 +211,21 @@ biome_categories!(
     let (GeographicType::Mountains, ClimateType::GeoTest) = &[b!(1, geo_test_mountains)];
 
     let (GeographicType::Standard, ClimateType::Mediterranean) =
-      &[b!(20, lebanon_cedar_woodland), b!(45, chaparral_flats), b!(35, open_plains_standard)];
+      &[b!(20, lebanon_cedar_woodland), b!(45, chaparral_flats), b!(35, open_plains)];
     let (GeographicType::River, ClimateType::Mediterranean) = &[
       b!(20, lebanon_cedar_woodland_river),
       b!(45, chaparral_flats_river),
       b!(35, open_plains_river),
     ];
     let (GeographicType::Canyon, ClimateType::Mediterranean) = &[
-      b!(20, lebanon_cedar_woodland_canyon),
-      b!(45, chaparral_flats_canyon),
-      b!(35, open_plains_canyon),
+      b!(20, lebanon_cedar_woodland),
+      b!(45, chaparral_flats),
+      b!(35, open_plains),
     ];
     let (GeographicType::Hills, ClimateType::Mediterranean) = &[
       b!(20, lebanon_cedar_woodland_hills),
       b!(45, chaparral_flats_hills),
-      b!(35, open_plains_hills),
+      b!(35, open_plains),
     ];
     let (GeographicType::Mountains, ClimateType::Mediterranean) = &[
       b!(20, lebanon_cedar_woodland_mountains),
@@ -682,7 +677,7 @@ mod tests {
     let lookup = CompositionLookup::new(0);
     assert_eq!(
       lookup.choose(GeographicType::River, ClimateType::BadLands)[0].name,
-      "painted_mesa_river"
+      "painted_mesa(river)"
     );
     assert_eq!(
       lookup.choose(GeographicType::Standard, ClimateType::BadLands)[0].name,
@@ -690,7 +685,10 @@ mod tests {
     );
     assert!(lookup.override_for(GeographicType::Standard).is_none());
     let delta = &lookup.choose(GeographicType::Delta, ClimateType::BadLands)[0];
-    assert_eq!(delta.name, "painted_mesa_delta");
+    assert_eq!(delta.name, "painted_mesa(delta)");
+    assert_eq!(delta.display_name, "Painted Mesa");
+    assert_eq!(crate::biome_identity("painted_mesa_delta"), (delta.name, delta.display_name));
+    assert_eq!(crate::biome_identity("desert_mountain"), ("desert_mountain", "Desert Mountain"));
     assert_eq!(delta.top_block(), rgen_base::block![rgen:packed_mud]);
     assert_eq!(delta.underwater_layers[0].state, rgen_base::block![sand[variant = "red_sand"]]);
     assert_eq!(

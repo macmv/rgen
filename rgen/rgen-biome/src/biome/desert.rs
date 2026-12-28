@@ -29,19 +29,8 @@ pub fn open_dune_river(g: &mut BiomeBuilder) {
   }
 }
 
-pub fn open_dune_delta(g: &mut BiomeBuilder) { build_open_dune(g); }
-
 /// Green Desert standard biome.
 pub fn lush_desert(g: &mut BiomeBuilder) { build_lush_desert(g, 0.8, 0.8, false); }
-
-pub fn lush_desert_canyon(g: &mut BiomeBuilder) { build_lush_desert(g, 0.8, 0.8, false); }
-
-/// The Salt Desert standard assignment remains an Open Dune.
-pub fn open_dune_salt_transition(g: &mut BiomeBuilder) { build_open_dune(g); }
-
-pub fn open_dune_canyon(g: &mut BiomeBuilder) { build_open_dune(g); }
-
-pub fn open_dune_beach(g: &mut BiomeBuilder) { build_open_dune(g); }
 
 fn build_open_dune(g: &mut BiomeBuilder) {
   g.id = biome![desert];
@@ -412,11 +401,9 @@ pub fn salt_flats_beach(g: &mut BiomeBuilder) {
   );
 }
 
-pub fn salt_flats_standard(g: &mut BiomeBuilder) { build_salt_flats(g, 0.06); }
+pub fn salt_flats(g: &mut BiomeBuilder) { build_salt_flats(g, 0.06); }
 
 pub fn salt_flats_river(g: &mut BiomeBuilder) { build_salt_flats(g, 0.1); }
-
-pub fn salt_flats_canyon(g: &mut BiomeBuilder) { build_salt_flats(g, 0.06); }
 
 pub fn salt_flats_delta(g: &mut BiomeBuilder) { build_salt_flats(g, 0.16); }
 
@@ -468,17 +455,7 @@ fn build_salt_flats(g: &mut BiomeBuilder, brine_rate: f64) {
   );
 }
 
-pub fn desert_mountain(g: &mut BiomeBuilder) { build_desert_mountain(g); }
-
-pub fn desert_mountain_scrub(g: &mut BiomeBuilder) { build_desert_mountain(g); }
-
-pub fn desert_mountain_salt(g: &mut BiomeBuilder) { build_desert_mountain(g); }
-
-pub fn desert_mountain_hills(g: &mut BiomeBuilder) { build_desert_mountain(g); }
-
-pub fn desert_mountain_hills_salt(g: &mut BiomeBuilder) { build_desert_mountain(g); }
-
-fn build_desert_mountain(g: &mut BiomeBuilder) {
+pub fn desert_mountain(g: &mut BiomeBuilder) {
   g.id = biome![desert];
   g.color = "#A99B78";
   g.set_top_block(block![sand]);

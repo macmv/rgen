@@ -408,9 +408,9 @@ impl App {
                 let name = match (climate, index) {
                   (Tropical, 1) => "Mangrove Rainforest",
                   (HotDesert, 1) => "Green Desert",
-                  _ => region.name,
+                  _ => region.display_name,
                 };
-                key_row(ui, legend::ecoregion_color(climate, index, regions.len()), &name.replace('_', " "));
+                key_row(ui, legend::ecoregion_color(climate, index, regions.len()), name);
               }
             });
           }

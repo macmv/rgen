@@ -63,10 +63,12 @@ function load(data, handle = null) {
   familySection.families = Object.fromEntries([...members].map(([name, keys]) => [name, [...keys]]));
   delete climateSection.families;
   for (const c of cs) delete c.family;
+  rs.forEach(migrateBiomeRefs);
   const storageKey = "rgen.bookmarks:" + location.pathname + ":" + (handle?.name || "");
   if (bookmarkStore !== storageKey) {
     bookmarkStore = storageKey;
     bookmarks = readBookmarks();
+    for (const mark of bookmarks) if (mark.biome) mark.biome = qualifiedBiome(mark.biome);
   }
   climateDocument = data;
   familyMembers = members;
@@ -173,7 +175,7 @@ function renderBookmarks() {
     if (mark.region && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) continue;
     if (mark.biome && !regionBiomeNames(regions.get(mark.region)).includes(mark.biome)) continue;
     const path = [mark.family || climate.name, mark.region, mark.biome].filter(Boolean);
-    const button = node("button", path[path.length - 1]);
+    const button = node("button", mark.biome ? biomeLabel(mark.biome) : path[path.length - 1]);
     button.title = path.join(" / ");
     button.setAttribute("aria-label", button.title);
     if (matches(mark)) button.setAttribute("aria-current", "page");
@@ -209,7 +211,7 @@ function renderHierarchy() {
   if (families && (selectedFamily || viewingUnassigned)) crumb(selectedFamily || "Unassigned climates", () => { selectedClimate = selectedRegion = selectedBiome = null; });
   if (selectedClimate) crumb(selectedClimate.name, () => { selectedRegion = selectedBiome = null; });
   if (selectedRegion) crumb(selectedRegion, () => { selectedBiome = null; });
-  if (selectedBiome) path.append(node("span","/"), node("strong",selectedBiome));
+  if (selectedBiome) path.append(node("span","/"), node("strong",biomeLabel(selectedBiome)));
   function entry(name, detail, open, climate) {
     const button = node("button"); button.className = "entry"; entries.append(button);
     if (climate) {
@@ -220,11 +222,11 @@ function renderHierarchy() {
     return button;
   }
   let level;
-  if (selectedBiome) { level = selectedBiome; }
+  if (selectedBiome) { level = biomeLabel(selectedBiome); }
   else if (selectedRegion) {
     level = "Biomes";
     for (const name of regionBiomeNames(regions.get(selectedRegion))) {
-      entry(name, "", () => { selectedBiome = name; renderHierarchy(); });
+      entry(biomeLabel(name), name, () => { selectedBiome = name; renderHierarchy(); }).title = name;
     }
     if (!entries.childElementCount) {
       const p = node("p","No biome references defined."); p.className = "empty"; entries.append(p);
@@ -290,7 +292,8 @@ function renderEditPanel(showFamilies) {
   const isFamily = showFamilies && !selectedClimate && !viewingUnassigned;
   const type = selectedBiome ? "Biome" : selectedRegion ? "Ecoregion" : selectedClimate ? "Climate" : "Family";
   const name = selectedBiome || selectedRegion || selectedClimate?.name || selectedFamily;
-  el("edit-title").textContent = name ? "Edit " + type + " | " + name : "Edit panel";
+  el("edit-title").textContent = name ? "Edit " + type + " | " + (selectedBiome ? biomeLabel(name) : name) : "Edit panel";
+  el("edit-title").title = selectedBiome || "";
   const pencil = el("rename-item");
   pencil.hidden = !name;
   pencil.title = "Rename " + type.toLowerCase();
@@ -371,7 +374,7 @@ function renameItem(type, before) {
   el("rename-title").textContent = "Rename " + type;
   el("rename-form").onsubmit = event => {
     event.preventDefault();
-    const after = field.value.trim();
+    const after = type === "Biome" ? qualifiedBiome(field.value.trim()) : field.value.trim();
     let names;
     switch (type) {
       case "Family": names = [...familyMembers.keys()]; break;

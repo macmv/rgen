@@ -244,7 +244,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
     } else {
       ctx.generator.choose_biome(pos)
     };
-    let ecoregion = ctx.generator.ecoregion_at(pos).unwrap_or("none");
+    let ecoregion = ctx.generator.ecoregion_at(pos).map(|id| rgen_biome::biome_identity(id).1).unwrap_or("none");
 
     let continentalness = ctx.generator.sample_continentalness(pos);
     let peaks_valleys = ctx.generator.sample_peaks_valleys(pos);
@@ -267,10 +267,10 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
         format!("Climate: {climate_type:?}"),
         format!("Ecoregion: {ecoregion}"),
         format!("Geography: {geographic_type:?}"),
-        format!("Biome: {}", biome.name),
+        format!("Biome: {} · {}", biome.display_name, biome.name),
       ]
     } else {
-      vec![format!("biome: {} | ecoregion: {ecoregion}", biome.name)]
+      vec![format!("biome: {} | id: {} | ecoregion: {ecoregion}", biome.display_name, biome.name)]
     };
     lines.extend([
       format!("Continentalness: {continentalness_cat:?} ({continentalness:.3})"),
@@ -321,7 +321,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_get_1biome_1name_1
   let biome = Context::run(|ctx| {
     let biome = ctx.generator.choose_biome(pos);
 
-    biome.name.to_string()
+    biome.display_name.to_string()
   });
 
   env.new_string(biome).unwrap().as_raw()

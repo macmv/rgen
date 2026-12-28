@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 EDITOR = Path(__file__).resolve().parent
 CLIMATES = EDITOR.parents[1] / "rgen" / "climates.json"
 ASSETS = {
+    "/rgen/rgen-biome/biome-names.js": (EDITOR.parents[1] / "rgen/rgen-biome/biome-names.js", "text/javascript"),
     "/geography.js": ("geography.js", "text/javascript"),
     "/climate-mix.js": ("climate-mix.js", "text/javascript"),
     "/nouislider.min.js": ("nouislider.min.js", "text/javascript"),

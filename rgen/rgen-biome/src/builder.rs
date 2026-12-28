@@ -14,7 +14,9 @@ pub enum PlacerStage {
 
 pub struct BiomeBuilder {
   pub seed:   u64,
+  /// Qualified RGen identity, distinct from the vanilla biome ID below.
   pub name:   &'static str,
+  pub display_name: &'static str,
   pub rarity: u32,
   pub id:     rgen_base::Biome,
   pub color:  &'static str,
@@ -58,9 +60,11 @@ impl PlacerBuilder {
 
 impl BiomeBuilder {
   pub fn new(seed: u64, name: &'static str, rarity: u32) -> Self {
+    let (name, display_name) = crate::biome_identity(name);
     Self {
       seed,
       name,
+      display_name,
       rarity,
       id: Biome::Void,
       color: "",
