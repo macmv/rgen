@@ -11,7 +11,7 @@ impl ClimateNoise {
   pub(crate) fn new(seed: u64) -> Self {
     // Add detail to the climate values themselves so nearby boundaries can vary independently.
     let field = |salt| {
-      OctavedNoise::new(seed.wrapping_add(salt), 1.0 / 4000.0)
+      OctavedNoise::new(seed.wrapping_add(salt), 1.0 / 8_000.0)
         .with_lacu(3.25)
         .with_pers(0.34)
     };
