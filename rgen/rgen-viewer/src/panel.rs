@@ -7,6 +7,7 @@ use crate::{
   actions::{Action, BINDINGS, Binding, MODE_GROUPS},
   app::{App, THRESHOLDS},
   contours,
+  hover::HoverSection,
   keycap::{KeyControl, Kind},
   render::{FormulaChannels, RenderMode},
 };
@@ -183,7 +184,7 @@ impl App {
       }
     });
     match sampler.latest() {
-      Some(hover) => hover_rows(ui, &hover.rows),
+      Some(hover) => hover_rows(ui, &hover.sections),
       None => {
         ui.weak("Hover over the map");
       }
@@ -193,23 +194,30 @@ impl App {
 
 /// The hover readout, as a column of names beside a column of values. Long
 /// values wrap, so that they never need more width than the panel has.
-fn hover_rows(ui: &mut egui::Ui, rows: &[(&str, String)]) {
+fn hover_rows(ui: &mut egui::Ui, sections: &[HoverSection]) {
   let font = egui::TextStyle::Body.resolve(ui.style());
-  let name_width = rows
+  let name_width = sections
     .iter()
+    .flat_map(|section| &section.rows)
     .map(|(name, _)| {
       ui.fonts(|f| f.layout_no_wrap((*name).to_owned(), font.clone(), Color32::WHITE).size().x)
     })
     .fold(0.0, f32::max);
 
-  for (name, value) in rows {
-    ui.horizontal_top(|ui| {
-      ui.allocate_ui(Vec2::new(name_width, 0.0), |ui| {
-        ui.set_min_width(name_width);
-        ui.label(*name);
+  for section in sections {
+    if let Some(title) = section.title {
+      ui.add_space(8.0);
+      ui.strong(title);
+    }
+    for (name, value) in &section.rows {
+      ui.horizontal_top(|ui| {
+        ui.allocate_ui(Vec2::new(name_width, 0.0), |ui| {
+          ui.set_min_width(name_width);
+          ui.label(*name);
+        });
+        ui.add(egui::Label::new(egui::RichText::new(value).monospace()).wrap(true));
       });
-      ui.add(egui::Label::new(egui::RichText::new(value).monospace()).wrap(true));
-    });
+    }
   }
 }
 

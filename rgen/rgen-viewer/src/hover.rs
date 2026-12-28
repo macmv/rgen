@@ -77,8 +77,13 @@ fn new_pool(ctx: &egui::Context, world: &Arc<World>) -> Pool<HoverRequest, Hover
   Pool::new(ctx, 1, move |&request| Hover::new(&world, request))
 }
 
+pub struct HoverSection {
+  pub title: Option<&'static str>,
+  pub rows: Vec<(&'static str, String)>,
+}
+
 pub struct Hover {
-  pub rows:  Vec<(&'static str, String)>,
+  pub sections: [HoverSection; 4],
   /// The drainage sample nearest the block, and the one it flows to, in the
   /// modes that show this.
   pub arrow: Option<(RenderMode, Pos, Pos)>,
@@ -96,16 +101,23 @@ impl Hover {
     let water = if surface.water { " (water)" } else { "" };
     let mask = if g.is_continent_land(pos) { "Land" } else { "Ocean" };
     let noise = [g.sample_continentalness(pos), g.sample_erosion(pos), g.sample_peaks_valleys(pos)];
-    let mut rows = vec![
+    let position = vec![
       ("Block", format!("{}, {}", pos.x, pos.z)),
       ("Chunk", format!("{}, {}", chunk.x, chunk.z)),
       ("Height", format!("{:.2}{water}", surface.height)),
-      ("Biome", g.choose_biome(pos).name.to_string()),
+    ];
+    let identity = vec![
+      ("Climate", format!("{:?}", g.region_climate_at(pos))),
+      ("Ecoregion", g.ecoregion_at(pos).unwrap_or("none").to_string()),
       ("Geography", format!("{:?}", g.geographic_type(pos))),
-      ("Climate", format!("{:?}", g.climate_type(pos))),
+      ("Biome", g.choose_biome(pos).name.to_string()),
+    ];
+    let terrain = vec![
       ("Continentalness", format!("{:.5}", noise[0])),
-      ("Erosion", format!("{:.5}", noise[1])),
       ("Peaks and valleys", format!("{:.5}", noise[2])),
+      ("Erosion", format!("{:.5}", noise[1])),
+    ];
+    let mut watershed = vec![
       ("Continent mask", mask.to_string()),
       ("Broad elevation", format!("Y {:.1}", g.broad_elevation(pos))),
     ];
@@ -122,18 +134,42 @@ impl Hover {
       arrow = Some((mode, from, to));
 
       if mode == RenderMode::Drainage {
-        rows.push(("Downstream step", format!("{dx}, {dz}")));
-        rows.push(("Outlet", format!("{}, {}", drainage.outlet.0, drainage.outlet.1)));
-        rows.push(("Spill height", format!("Y {:.1}", drainage.spill_y)));
+        watershed.push(("Downstream step", format!("{dx}, {dz}")));
+        watershed.push(("Outlet", format!("{}, {}", drainage.outlet.0, drainage.outlet.1)));
+        watershed.push(("Spill height", format!("Y {:.1}", drainage.spill_y)));
       }
     }
     if matches!(mode, RenderMode::Runoff | RenderMode::Channels | RenderMode::RiverNetwork) {
       let runoff = g.runoff(pos);
       let area = runoff * (ELEVATION_SPACING * ELEVATION_SPACING) as u64;
-      rows.push(("Runoff", format!("{runoff} units")));
-      rows.push(("Upstream area", format!("{area} blocks^2")));
+      watershed.push(("Runoff", format!("{runoff} units")));
+      watershed.push(("Upstream area", format!("{area} blocks^2")));
     }
 
-    Hover { rows, arrow, noise }
+    let sections = [
+      HoverSection { title: None, rows: position },
+      HoverSection { title: Some("RGen"), rows: identity },
+      HoverSection { title: Some("Terrain"), rows: terrain },
+      HoverSection { title: Some("Watershed"), rows: watershed },
+    ];
+    Hover { sections, arrow, noise }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn hover_climate_matches_the_ecoregion_at_a_climate_boundary() {
+    let world = World::new(1234);
+    world.enter();
+    let pos = Pos::new(1483, 64, 821);
+    let (climate, _) = world.generator.ecoregion_row_at(pos);
+    assert_ne!(climate, world.generator.climate_type(pos));
+    let hover = Hover::new(&world, HoverRequest { pos, accurate: false, mode: RenderMode::Biomes });
+    let (_, value) = hover.sections.iter().flat_map(|section| &section.rows)
+      .find(|(label, _)| *label == "Climate").unwrap();
+    assert_eq!(value, &format!("{climate:?}"));
   }
 }
