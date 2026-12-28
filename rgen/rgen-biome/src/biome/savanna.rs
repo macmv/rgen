@@ -98,7 +98,7 @@ fn add_acacia_trees(g: &mut BiomeBuilder, avg_per_chunk: f64, grass_pants: bool)
   );
 }
 
-/// River variant used by the wooded savanna group.
+/// River variant used by the wooded savanna ecoregion.
 pub fn riparian_savanna_woodland(g: &mut BiomeBuilder) {
   build_wooded_savanna(g, 1.0, 0.1);
   g.color = "#7788C8";

@@ -6,12 +6,12 @@ use rgen_base::{biome, block};
 use crate::builder::BiomeBuilder;
 
 /// Dry, sandy scrub with low shrubs and small exposed mineral patches.
-pub fn red_scrubland(g: &mut BiomeBuilder) { red_scrub_group(g, false, false, 1.0, true); }
+pub fn red_scrubland(g: &mut BiomeBuilder) { red_scrub_ecoregion(g, false, false, 1.0, true); }
 
 pub fn red_scrubland_river(g: &mut BiomeBuilder) { red_scrub_river(g, 1.0, true); }
 
 fn red_scrub_river(g: &mut BiomeBuilder, bush_rate: f64, cacti: bool) {
-  red_scrub_group(g, false, true, bush_rate, cacti);
+  red_scrub_ecoregion(g, false, true, bush_rate, cacti);
   g.place("Red Scrubland river-edge tall bushes", crate::builder::PlacerStage::Tree,
     rgen_placer::placer::TallBush {
       ground: [block![sand], block![dirt], block![grass], block![gravel], block![clay],
@@ -71,7 +71,7 @@ fn red_scrub_river(g: &mut BiomeBuilder, bush_rate: f64, cacti: bool) {
 }
 
 pub fn arid_woodland(g: &mut BiomeBuilder) {
-  red_scrub_group(g, false, false, 1.5, false);
+  red_scrub_ecoregion(g, false, false, 1.5, false);
   add_arid_woodland_trees(g);
 }
 
@@ -180,10 +180,10 @@ pub fn red_rock_shore(g: &mut BiomeBuilder) {
   }
 }
 
-pub fn red_reed_marsh(g: &mut BiomeBuilder) { red_scrub_group(g, true, false, 1.0, false); }
+pub fn red_reed_marsh(g: &mut BiomeBuilder) { red_scrub_ecoregion(g, true, false, 1.0, false); }
 
-// First-pass D. Scrub group: shared red sediment, wetter vegetation in deltas.
-fn red_scrub_group(g: &mut BiomeBuilder, marsh: bool, river: bool, bush_rate: f64, cacti: bool) {
+// First-pass D. Scrub ecoregion: shared red sediment, wetter vegetation in deltas.
+fn red_scrub_ecoregion(g: &mut BiomeBuilder, marsh: bool, river: bool, bush_rate: f64, cacti: bool) {
   let ground_rate = if river { 3.0 } else { 1.0 };
   g.id = if marsh { biome![mesa] } else { biome![savanna] };
   g.color = if marsh { "#A19063" } else { "#B87555" };

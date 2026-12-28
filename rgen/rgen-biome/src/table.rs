@@ -39,11 +39,11 @@ macro_rules! biome_categories {
             panic!("Duplicate biome for {:?}, {:?}", $geographic, $climate);
           }
         )*
-        if let Some((climate, group)) = crate::feature::MIX_GROUP_OVERRIDE {
-          let group_index = lookup
+        if let Some((climate, ecoregion)) = crate::feature::ECOREGION_OVERRIDE {
+          let ecoregion_index = lookup
             .get(&(GeographicType::Standard, climate))
-            .and_then(|mix| mix.iter().position(|biome| biome.name == group))
-            .unwrap_or_else(|| panic!("Unknown mix group '{}' for {:?}", group, climate));
+            .and_then(|mix| mix.iter().position(|biome| biome.name == ecoregion))
+            .unwrap_or_else(|| panic!("Unknown ecoregion '{}' for {:?}", ecoregion, climate));
 
           for geographic in [
             GeographicType::Standard,
@@ -56,10 +56,10 @@ macro_rules! biome_categories {
           ] {
             if let Some(mix) = lookup.get_mut(&(geographic, climate)) {
               if !mix.is_empty() {
-                // Geography tables keep corresponding group rows in order. If a
-                // geography combines later groups into fewer variants, use its
+                // Geography tables keep corresponding ecoregion rows in order. If a
+                // geography combines later ecoregions into fewer variants, use its
                 // last available variant for those rows.
-                let mut selected = mix.remove(group_index.min(mix.len() - 1));
+                let mut selected = mix.remove(ecoregion_index.min(mix.len() - 1));
                 selected.rarity = 1;
                 *mix = vec![selected];
               }
@@ -153,7 +153,7 @@ biome_categories!(
     let (GeographicType::Beach, ClimateType::Tundra) = &[b!(1, tundra)];
     let (GeographicType::Delta, ClimateType::Tundra) = &[b!(1, tundra)];
 
-    // Badlands groups: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
+    // Badlands ecoregions: Painted Mesa 50%, Desert Scrub 30%, Dry Woods 20%.
     let (GeographicType::Standard, ClimateType::BadLands) =
       &[b!(50, painted_mesa), b!(30, red_scrubland), b!(20, arid_woodland)];
     let (GeographicType::River, ClimateType::BadLands) =
@@ -169,7 +169,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::BadLands) =
       &[b!(50, painted_mesa_delta), b!(30, red_reed_marsh), b!(20, red_reed_marsh)];
 
-    // Hot Desert groups: Open Dune 80%, Green Desert 10%, Salt Desert 10%.
+    // Hot Desert ecoregions: Open Dune 80%, Green Desert 10%, Salt Desert 10%.
     let (GeographicType::Standard, ClimateType::HotDesert) =
       &[b!(80, open_dune), b!(10, open_dune), b!(10, salt_flats_standard)];
     let (GeographicType::River, ClimateType::HotDesert) =
@@ -188,7 +188,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::HotDesert) =
       &[b!(80, open_dune_delta), b!(10, lush_desert_delta), b!(10, salt_flats_delta)];
 
-    // Warm Temperate groups from the climate page.
+    // Warm Temperate ecoregions from the climate page.
     let (GeographicType::Standard, ClimateType::WarmTemperate) =
       &[b!(65, woodland), b!(30, birch_woodland), b!(5, cherry_blossom_grove)];
     let (GeographicType::River, ClimateType::WarmTemperate) =
@@ -242,7 +242,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::Mediterranean) =
       &[b!(20, riparian_woodland), b!(80, salt_marsh)];
 
-    // Savanna groups: Wooded Savanna 30%, Savanna Scrub 25%, Open Savanna 45%.
+    // Savanna ecoregions: Wooded Savanna 30%, Savanna Scrub 25%, Open Savanna 45%.
     let (GeographicType::Standard, ClimateType::Savanna) =
       &[b!(30, wooded_savanna), b!(25, savanna_scrub), b!(45, open_savanna)];
     let (GeographicType::River, ClimateType::Savanna) = &[
@@ -261,7 +261,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::Savanna) =
       &[b!(30, flooded_savanna), b!(25, flooded_savanna), b!(45, flooded_savanna)];
 
-    // Row order: Dark Oak, Cedar Woodland, Mossy Woodland, Fungal Woodland.
+    // Ecoregion row order: Dark Oak, Cedar Woodland, Mossy Woodland, Fungal Woodland.
     let (GeographicType::Standard, ClimateType::WetTemperate) = &[
       b!(45, dark_oak_forest),
       b!(20, wet_cedar_woodland),
@@ -305,7 +305,7 @@ biome_categories!(
       b!(2, fungal_growth),
     ];
 
-    // Row order: Monsoon Forest, Monsoon Parkland, Bamboo Woodland, Grassland.
+    // Ecoregion row order: Monsoon Forest, Monsoon Parkland, Bamboo Woodland, Grassland.
     let (GeographicType::Standard, ClimateType::Monsoon) = &[
       b!(45, monsoon_forest),
       b!(30, monsoon_parkland),
@@ -349,7 +349,7 @@ biome_categories!(
       b!(10, floodplain),
     ];
 
-    // Row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo
+    // Ecoregion row order: Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo
     // Forest.
     let (GeographicType::Standard, ClimateType::Tropical) =
       &[b!(30, rainforest), b!(30, rainforest), b!(25, jungle_thicket), b!(15, bamboo_forest)];
@@ -376,7 +376,7 @@ biome_categories!(
     let (GeographicType::Ocean, ClimateType::Tropical) = &[b!(100, deep_jungle_ocean)];
     let (GeographicType::MushroomIsland, ClimateType::Tropical) =
       &[b!(100, deep_jungle_mushroom_island)];
-    // CoolTemperate groups, in the order of the design table.
+    // CoolTemperate ecoregions, in the order of the design table.
     let (GeographicType::Standard, ClimateType::CoolTemperate) =
       &[b!(45, seasonal_woodland), b!(30, conifer_woodland), b!(20, craglands), b!(5, bogland)];
     let (GeographicType::River, ClimateType::CoolTemperate) = &[
@@ -412,7 +412,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::CoolTemperate) =
       &[b!(45, bog), b!(30, bog), b!(20, bog), b!(5, bog)];
 
-    // Sub-Arctic groups in design-table order.
+    // Sub-Arctic ecoregions in design-table order.
     let (GeographicType::Standard, ClimateType::SubArctic) = &[
       b!(55, boreal_forest),
       b!(25, northern_birch_woodland),
@@ -452,7 +452,7 @@ biome_categories!(
     let (GeographicType::Delta, ClimateType::SubArctic) =
       &[b!(55, muskeg), b!(25, muskeg), b!(5, muskeg), b!(15, muskeg)];
 
-    // DryTemperate groups, in the order of the design table.
+    // DryTemperate ecoregions, in the order of the design table.
     let (GeographicType::Standard, ClimateType::DryTemperate) = &[
       b!(5, charred_woodland),
       b!(45, prairie),

@@ -536,7 +536,7 @@ Prairie: Plains (is this too green? lets find out the idea is this is a buildabl
 - patches of 1 tall dried grass in green and brown variant
 - oaks that come in a patch of 2 or 3 but this patch has a rarity of .01 per chunk
 
-Shrub Steppe (this could be savanna but alteratively plains, if it is plains is this a worth while biome/group to develope?)
+Shrub Steppe (this could be savanna but alteratively plains, if it is plains is this a worth while biome/ecoregion to develope?)
 - .1 of small cedar
 - .05 of oak
 - patches of 1 tall dried grass in green and brown variant
@@ -596,7 +596,7 @@ use a bed of similar deltas
 More notes
 
 
-Cherry Blossom group:
+Cherry Blossom ecoregion:
 
 The grove:
 there is an old bamboo placer on an old branch find it and impl it the issue is its height means it messes with and get tangled in cherry trees to fix this instead have it place as a chunk placer that way trees then can avoid it

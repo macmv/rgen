@@ -244,7 +244,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
     } else {
       ctx.generator.choose_biome(pos)
     };
-    let group = ctx.generator.climate_group_at(pos).unwrap_or("none");
+    let ecoregion = ctx.generator.ecoregion_at(pos).unwrap_or("none");
 
     let continentalness = ctx.generator.sample_continentalness(pos);
     let peaks_valleys = ctx.generator.sample_peaks_valleys(pos);
@@ -265,12 +265,12 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
     let mut lines = if overlay != 0 {
       vec![
         format!("Climate: {climate_type:?}"),
-        format!("Group: {group}"),
+        format!("Ecoregion: {ecoregion}"),
         format!("Geography: {geographic_type:?}"),
         format!("Biome: {}", biome.name),
       ]
     } else {
-      vec![format!("biome: {} | group: {group}", biome.name)]
+      vec![format!("biome: {} | ecoregion: {ecoregion}", biome.name)]
     };
     lines.extend([
       format!("Continentalness: {continentalness_cat:?} ({continentalness:.3})"),

@@ -139,7 +139,7 @@ impl WorldBiomes {
     self.choose_surface_biome_from_key(key)
   }
 
-  /// Keep the generation biome and offer its own group's mountain biome for
+  /// Keep the generation biome and offer its own ecoregion's mountain biome for
   /// snow.
   pub fn surface_biome_ids(&self, pos: Pos) -> (Biome, Option<Biome>) {
     let key = self.choose_surface_biome_cached(pos);
@@ -160,9 +160,9 @@ impl WorldBiomes {
     (current, mountain)
   }
 
-  /// The group is named by its Standard entry, even where another biome shares
+  /// The ecoregion is named by its Standard entry, even where another biome shares
   /// its row.
-  pub fn climate_group_at(&self, pos: Pos) -> Option<&'static str> {
+  pub fn ecoregion_at(&self, pos: Pos) -> Option<&'static str> {
     let key = self.choose_surface_biome_cached(pos);
     if !enabled!(Biomes)
       || feature::BIOME_OVERRIDE
@@ -171,8 +171,8 @@ impl WorldBiomes {
     {
       return None;
     }
-    let groups = self.composition_lookup.mix(GeographicType::Standard, key.climate)?;
-    Some(weighted_biome(groups, key.variance).name)
+    let ecoregions = self.composition_lookup.mix(GeographicType::Standard, key.climate)?;
+    Some(weighted_biome(ecoregions, key.variance).name)
   }
 
   pub(crate) fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
