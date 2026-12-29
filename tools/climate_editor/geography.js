@@ -30,7 +30,7 @@ function regionBiomeNames(region) {
   return [...new Set([...(region?.biomes || []).map(refName), ...Object.values(region?.geography_biomes || {})])];
 }
 
-function renderGeographicBiomes(mix, climate) {
+function renderGeographicBiomes(mix, names) {
   const panel = node("section");
   panel.className = "geo-panel";
   const header = node("div"), icons = node("div");
@@ -45,7 +45,6 @@ function renderGeographicBiomes(mix, climate) {
   header.append(node("h3", "Geographic biomes"), icons);
   panel.append(header);
   mix.append(panel);
-  const names = new Set([...climate.ecoregions, ...(climate.also_eligible || [])].map(refName));
   for (const name of names) {
     const region = regions.get(name);
     if (!region) continue;

@@ -100,3 +100,17 @@ dialog form{display:grid;gap:12px}.dialog-actions{justify-content:flex-end}
 #geo-biome{width:100%}
 @media(max-width:950px){.mix-editor{grid-template-columns:clamp(68px,12vw,135px) minmax(0,425px)}.geo-panel{grid-column:1/-1;border-left:0;padding:0}}
 @media(max-width:500px){.mix-editor{grid-template-columns:1fr}.geo-header,.geo-row{grid-template-columns:minmax(5.5em,1fr) minmax(0,3fr)}}
+
+.region-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.region-page .geo-panel{border:0;padding:0;margin-bottom:12px}
+.region-page>section+section{border-left:1px solid var(--line);padding-left:18px}
+.region-climates,#pocket-geographies,.pocket-numbers{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.region-climates{margin-top:5px}
+.pocket-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:5px 0}
+.region-page small,#region-membership{color:#53665d}
+#pocket-dialog{width:min(420px,94vw)}
+#pocket-dialog form>label{display:grid;gap:3px}
+#pocket-dialog select{padding:5px;font:inherit}
+#pocket-dialog fieldset{border:1px solid var(--line)}
+@media(min-width:691px){main:not(.manually-sized) #edit:has(.region-page){flex-basis:min(215px,34vh)}}
+@media(max-width:800px){.region-page{grid-template-columns:1fr;gap:12px}.region-page>section+section{border:0;padding:0}}

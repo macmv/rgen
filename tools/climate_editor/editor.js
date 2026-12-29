@@ -300,6 +300,8 @@ function renderEditPanel(showFamilies) {
   pencil.setAttribute("aria-label", pencil.title);
   pencil.onclick = () => renameItem(type, name);
   el("add-family").hidden = !isFamily;
+  el("add-region").hidden = !selectedClimate || !!selectedBiome;
+  if (selectedRegion && !selectedBiome) renderRegionPage(body, selectedRegion);
   if (selectedClimate && !selectedRegion) renderClimateMix(body, selectedClimate);
   if (!isFamily || !selectedFamily) return;
 
@@ -410,6 +412,11 @@ function renameItem(type, before) {
         for (const c of climates) {
           renameRefs(c.ecoregions, before, after);
           renameRefs(c.also_eligible, before, after);
+        }
+        for (const host of regions.values()) {
+          for (const pocket of host.pockets || []) {
+            if (pocket.type === "ecoregion" && pocket.target === before) pocket.target = after;
+          }
         }
         selectedRegion = after;
         break;

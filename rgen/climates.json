@@ -43,7 +43,7 @@
         "name": "Ice Cap",
         "color": null,
         "key": "A",
-        "ecoregions": [{"name": "Ice Sheet", "percentage": 50}, {"name": "Glacial Barrens", "percentage": 50}],
+        "ecoregions": [{"name": "Glacier", "percentage": 100}],
         "also_eligible": []
       },
       {
@@ -57,7 +57,7 @@
         "name": "Subarctic",
         "color": null,
         "key": "C",
-        "ecoregions": [{"name": "Boreal Forest", "percentage": 20}, {"name": "Northern Birch Woodland", "percentage": 20}, {"name": "Open Boreal", "percentage": 20}, {"name": "Larch Taiga", "percentage": 20}, {"name": "Muskeg", "percentage": 20}],
+        "ecoregions": [{"name": "Boreal Forest", "percentage": 45}, {"name": "Northern Birch Woodland", "percentage": 25}, {"name": "Open Boreal", "percentage": 15}, {"name": "Larch Taiga", "percentage": 10}, {"name": "Muskeg", "percentage": 5}],
         "also_eligible": []
       },
       {
@@ -142,16 +142,70 @@
   {
     "type": "ecoregions",
     "ecoregions": [
-      {"name": "Ice Sheet"},
-      {"name": "Glacial Barrens"},
+      {
+        "name": "Glacier",
+        "geography_biomes": {
+          "standard": "glacier_error",
+          "hills": "glacier_error",
+          "mountain": "glacier_error",
+          "river": "glacier_error",
+          "canyon": "glacier_error",
+          "beach": "glacier_error",
+          "delta": "glacier_error"
+        }
+      },
       {"name": "Lichen Tundra"},
       {"name": "Dwarf Birch Tundra"},
       {"name": "Frost Barrens"},
-      {"name": "Open Boreal"},
-      {"name": "Boreal Forest"},
-      {"name": "Northern Birch Woodland"},
+      {
+        "name": "Open Boreal",
+        "geography_biomes": {
+          "standard": "open_boreal_woodland",
+          "river": "boreal_forest",
+          "canyon": "open_boreal_woodland",
+          "hills": "open_boreal_woodland",
+          "mountain": "northern_highlands",
+          "beach": "northern_shore",
+          "delta": "muskeg"
+        }
+      },
+      {
+        "name": "Boreal Forest",
+        "geography_biomes": {
+          "standard": "boreal_forest",
+          "river": "boreal_forest",
+          "canyon": "boreal_forest",
+          "hills": "boreal_forest(hills)",
+          "mountain": "subalpine_forest",
+          "beach": "northern_shore",
+          "delta": "muskeg"
+        }
+      },
+      {
+        "name": "Northern Birch Woodland",
+        "geography_biomes": {
+          "standard": "northern_birch_woodland",
+          "river": "northern_birch_woodland(river)",
+          "canyon": "northern_birch_woodland",
+          "hills": "northern_birch_woodland",
+          "mountain": "subalpine_forest",
+          "beach": "northern_shore",
+          "delta": "muskeg"
+        }
+      },
       {"name": "Larch Taiga"},
-      {"name": "Muskeg"},
+      {
+        "name": "Muskeg",
+        "geography_biomes": {
+          "standard": "muskeg",
+          "river": "muskeg",
+          "canyon": "muskeg",
+          "hills": "boreal_forest",
+          "mountain": "northern_highlands",
+          "beach": "northern_shore",
+          "delta": "muskeg"
+        }
+      },
       {"name": "Gravel Desert"},
       {"name": "Cold Steppe"},
       {"name": "Painted Mesa"},
