@@ -9,7 +9,7 @@ use crate::{
   builder::BiomeBuilder,
   columns::ColumnBiome,
   feature,
-  table::{ClimateType, GeographicType, climate_from_table, rounded_climate_from_table},
+  table::{ClimateType, GeographicType},
   terrain::{is_canyon, is_delta, is_river, watershed_coast},
 };
 
@@ -136,13 +136,13 @@ impl WorldBiomes {
   }
 
   fn climate_fields(&self, pos: Pos, working_mix: bool) -> (ClimateType, f64, f64) {
-    if working_mix {
-      let (t, h) = self.test_climate.sample(pos.x, pos.z);
-      (rounded_climate_from_table(t, h), t, h)
+    let (t, h) = if working_mix {
+      self.test_climate.sample(pos.x, pos.z)
     } else {
-      let (t, h) = (self.temperature(pos), self.humidity(pos));
-      (climate_from_table(t, h), t, h)
-    }
+      (self.temperature(pos), self.humidity(pos))
+    };
+    let (climate, humidity) = crate::climate_data::DATA.sample(t, h, working_mix);
+    (climate, t, humidity)
   }
 
   pub fn choose_surface_biome(&self, pos: Pos) -> &BiomeBuilder {
@@ -171,8 +171,7 @@ impl WorldBiomes {
     (current, mountain)
   }
 
-  /// The ecoregion is named by its Standard entry, even where another biome shares
-  /// its row.
+  /// The JSON ecoregion name, independent of which biome its geography uses.
   pub fn ecoregion_at(&self, pos: Pos) -> Option<&'static str> {
     let key = self.choose_surface_biome_cached(pos);
     if !enabled!(Biomes)
@@ -182,8 +181,9 @@ impl WorldBiomes {
     {
       return None;
     }
-    let ecoregions = self.composition_lookup.mix(GeographicType::Standard, key.climate)?;
-    Some(weighted_biome(ecoregions, key.variance).name)
+    let rows = self.ecoregion_rows(key.climate);
+    if rows.is_empty() { return None; }
+    self.ecoregion_name(key.climate, weighted_index(rows, key.variance))
   }
 
   pub(crate) fn choose_surface_biome_from_key(&self, key: BiomeKey) -> &BiomeBuilder {
@@ -252,10 +252,14 @@ impl WorldBiomes {
     BiomeKey { geographic, climate, variance: self.variance_map.roll(owner) }
   }
 
-  /// Standard ecoregion rows before geography variants or concrete previews are applied.
+  /// Weighted ecoregion rows in project JSON order.
   pub fn ecoregion_rows(&self, climate: ClimateType) -> &[BiomeBuilder] {
     self.composition_lookup.lookup.get(&(GeographicType::Standard, climate))
       .map_or(&[], Vec::as_slice)
+  }
+
+  pub fn ecoregion_name(&self, climate: ClimateType, row: usize) -> Option<&'static str> {
+    self.composition_lookup.region_names.get(&climate)?.get(row).copied()
   }
 
   /// Climate and weighted row of the ecoregion cell under a map sample.
@@ -291,7 +295,7 @@ impl WorldBiomes {
           votes.push((climate, 1));
         }
       });
-      votes.into_iter().max_by_key(|&(c, n)| (n, std::cmp::Reverse(c as u8))).unwrap().0
+      votes.into_iter().max_by_key(|&(c, n)| (n, std::cmp::Reverse(c))).unwrap().0
     }))
   }
 

@@ -27,7 +27,7 @@ pub struct Config {
   pub flat_terrain:        bool,
   /// The bounded drainage graph, in place of noise band rivers.
   pub watersheds:          bool,
-  /// A test mix of the implemented climates, in place of the climate table.
+  /// Use 8,000-block noise fields and smooth the JSON climate table junctions.
   pub working_climate_mix: bool,
   pub climate_override:    Option<ClimateType>,
   pub geographic_override: Option<GeographicType>,

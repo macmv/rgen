@@ -735,7 +735,7 @@ impl App {
     let text = match self.hovered() {
       Some((r, p)) => {
         let [x, z] = self.hover.unwrap();
-        let biome = self.world.choose_surface_biome(Pos::new(x, 255, z)).name;
+        let biome = self.world.choose_surface_biome(Pos::new(x, 255, z)).display_name;
         format!(
           "x {x:.0}  z {z:.0}\n\
            biome           {biome}\n\

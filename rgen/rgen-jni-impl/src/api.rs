@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use jni::{
   JNIEnv,
-  objects::{JByteArray, JCharArray, JClass, JShortArray, JString, JValue},
+  objects::{JByteArray, JCharArray, JClass, JObject, JShortArray, JString, JValue},
   sys::{jbyte, jint, jlong, jobject, jobjectArray, jstring},
 };
 use rgen_world::PartialWorldStorage;
@@ -267,10 +267,10 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
         format!("Climate: {climate_type:?}"),
         format!("Ecoregion: {ecoregion}"),
         format!("Geography: {geographic_type:?}"),
-        format!("Biome: {}", biome.name),
+        format!("Biome: {} · {}", biome.display_name, biome.name),
       ]
     } else {
-      vec![format!("biome: {} | ecoregion: {ecoregion}", biome.name)]
+      vec![format!("biome: {} | id: {} | ecoregion: {ecoregion}", biome.display_name, biome.name)]
     };
     lines.extend([
       format!("Continentalness: {continentalness_cat:?} ({continentalness:.3})"),
@@ -291,6 +291,20 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_debug_1info(
     env.set_object_array_element(&mut arr, i as i32, env.new_string(line).unwrap()).unwrap();
   }
   arr.as_raw()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_climateTypes(
+  mut env: JNIEnv, _class: JClass,
+) -> jobjectArray {
+  use rgen_biome::ClimateType;
+  let names: Vec<_> = ClimateType::all().chain([ClimateType::DEBUG, ClimateType::GEO_TEST])
+    .map(|c| c.name().to_lowercase().replace(' ', "_")).collect();
+  let array = env.new_object_array(names.len() as i32, "java/lang/String", JObject::null()).unwrap();
+  for (i, name) in names.iter().enumerate() {
+    env.set_object_array_element(&array, i as i32, env.new_string(name).unwrap()).unwrap();
+  }
+  array.into_raw()
 }
 
 #[unsafe(no_mangle)]
@@ -321,7 +335,7 @@ pub extern "system" fn Java_net_macmv_rgen_rust_RustGenerator_get_1biome_1name_1
   let biome = Context::run(|ctx| {
     let biome = ctx.generator.choose_biome(pos);
 
-    biome.name.to_string()
+    biome.display_name.to_string()
   });
 
   env.new_string(biome).unwrap().as_raw()

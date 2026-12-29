@@ -403,11 +403,11 @@ mod tests {
   }
 
   #[test]
-  fn preview_climates_show_their_defined_ecoregion_shades() {
+  fn json_climates_show_their_defined_ecoregion_shades() {
     use rgen_biome::{ClimateType, config::Config};
     use crate::facts::BiomesLayer;
 
-    for climate in [ClimateType::WetTemperate, ClimateType::Monsoon] {
+    for climate in ["Wet Temperate", "Tropical Monsoon"].map(|n| ClimateType::from_name(n).unwrap()) {
       let world = World::with_config(1234, Config {
         climate_override: Some(climate), ..Config::game()
       });

@@ -78,6 +78,8 @@ unsafe impl Send for Symbols {}
 unsafe impl Sync for Symbols {}
 
 functions! {
+  fn Java_net_macmv_rgen_rust_RustGenerator_climateTypes(env: JNIEnv, class: JClass) -> jobjectArray;
+
   fn Java_net_macmv_rgen_rust_RustGenerator_init_1world(
     env: JNIEnv,
     class: JClass,

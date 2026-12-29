@@ -48,7 +48,7 @@ public class RGenSettingsScreen extends GuiScreen {
     int x = width / 2 - (w + 4 + h) / 2;
     int y = height / 4;
 
-    dropdowns.add(new Dropdown(0, "Climate type", DevSettings.CLIMATE_TYPES, x, y, w, h,
+    dropdowns.add(new Dropdown(0, "Climate type", RustGenerator.climateTypes(), x, y, w, h,
         s -> s.climate_type_override, (s, v) -> s.climate_type_override = v));
     dropdowns.add(new Dropdown(1, "Geographic type", DevSettings.GEOGRAPHIC_TYPES, x, y + 40, w, h,
         s -> s.geographic_type_override, (s, v) -> s.geographic_type_override = v));

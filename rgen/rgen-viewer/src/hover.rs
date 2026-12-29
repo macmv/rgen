@@ -101,6 +101,7 @@ impl Hover {
     let water = if surface.water { " (water)" } else { "" };
     let mask = if g.is_continent_land(pos) { "Land" } else { "Ocean" };
     let noise = [g.sample_continentalness(pos), g.sample_erosion(pos), g.sample_peaks_valleys(pos)];
+    let biome = g.choose_biome(pos);
     let position = vec![
       ("Block", format!("{}, {}", pos.x, pos.z)),
       ("Chunk", format!("{}, {}", chunk.x, chunk.z)),
@@ -110,7 +111,8 @@ impl Hover {
       ("Climate", format!("{:?}", g.region_climate_at(pos))),
       ("Ecoregion", g.ecoregion_at(pos).unwrap_or("none").to_string()),
       ("Geography", format!("{:?}", g.geographic_type(pos))),
-      ("Biome", g.choose_biome(pos).name.to_string()),
+      ("Biome", biome.display_name.to_string()),
+      ("Biome ID", biome.name.to_string()),
     ];
     let terrain = vec![
       ("Continentalness", format!("{:.5}", noise[0])),

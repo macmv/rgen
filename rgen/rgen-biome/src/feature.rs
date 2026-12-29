@@ -24,7 +24,7 @@ pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 /// Overrides the climate type of the world.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
 
-/// Use 8,000-block climate noise and preview Sub-Arctic with concrete.
+/// Use 8,000-block climate noise and round the climate table junctions.
 /// Disable this to use the original temperature and humidity noise.
 /// A single-climate override above takes priority.
 pub const WORKING_CLIMATE_MIX: bool = true;
@@ -56,53 +56,53 @@ pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::Bio
   (
     "conifer_woodland",
     GeographicType::Mountains,
-    "conifer_woodland_mountains",
+    "conifer_woodland(mountains)",
     crate::biome::conifer_woodland_mountains,
   ),
   (
     "conifer_woodland",
     GeographicType::Hills,
-    "conifer_woodland_hills",
+    "conifer_woodland(hills)",
     crate::biome::conifer_woodland_hills,
   ),
   (
     "conifer_woodland",
     GeographicType::River,
-    "conifer_woodland_river",
+    "conifer_woodland(river)",
     crate::biome::conifer_woodland_river,
   ),
   (
     "cherry_blossom_grove",
     GeographicType::River,
-    "cherry_blossom_grove_river",
+    "cherry_blossom_grove(river)",
     crate::biome::cherry_blossom_grove_river,
   ),
   (
     "cherry_blossom_grove",
     GeographicType::Mountains,
-    "cherry_blossom_grove_mountains",
+    "cherry_blossom_grove(mountains)",
     crate::biome::cherry_blossom_grove_mountains,
   ),
-  ("lush_desert", GeographicType::River, "lush_desert_river", crate::biome::lush_desert_river),
-  ("lush_desert", GeographicType::Canyon, "lush_desert_canyon", crate::biome::lush_desert_canyon),
+  ("lush_desert", GeographicType::River, "lush_desert(river)", crate::biome::lush_desert_river),
+  ("lush_desert", GeographicType::Canyon, "open_dune", crate::biome::open_dune),
   (
     "lush_desert",
     GeographicType::Hills,
-    "desert_mountain_hills",
-    crate::biome::desert_mountain_hills,
+    "desert_mountain",
+    crate::biome::desert_mountain,
   ),
   (
     "lush_desert",
     GeographicType::Mountains,
-    "desert_mountain_scrub",
-    crate::biome::desert_mountain_scrub,
+    "desert_mountain",
+    crate::biome::desert_mountain,
   ),
-  ("lush_desert", GeographicType::Beach, "lush_desert_beach", crate::biome::lush_desert_beach),
-  ("lush_desert", GeographicType::Delta, "lush_desert_delta", crate::biome::lush_desert_delta),
+  ("lush_desert", GeographicType::Beach, "lush_desert(beach)", crate::biome::lush_desert_beach),
+  ("lush_desert", GeographicType::Delta, "lush_desert(delta)", crate::biome::lush_desert_delta),
   (
     "arid_woodland",
     GeographicType::River,
-    "arid_woodland_river",
+    "arid_woodland(river)",
     crate::biome::arid_woodland_river,
   ),
   ("arid_woodland", GeographicType::Hills, "painted_mesa", crate::biome::painted_mesa),
@@ -112,16 +112,16 @@ pub const NAMED_BIOME_VARIANTS: &[(&str, GeographicType, &str, crate::biome::Bio
   (
     "red_scrubland",
     GeographicType::River,
-    "red_scrubland_river",
+    "red_scrubland(river)",
     crate::biome::red_scrubland_river,
   ),
   ("red_scrubland", GeographicType::Hills, "painted_mesa", crate::biome::painted_mesa),
   ("red_scrubland", GeographicType::Mountains, "painted_mesa", crate::biome::painted_mesa),
   ("red_scrubland", GeographicType::Beach, "red_rock_shore", crate::biome::red_rock_shore),
   ("red_scrubland", GeographicType::Delta, "red_reed_marsh", crate::biome::red_reed_marsh),
-  ("painted_mesa", GeographicType::River, "painted_mesa_river", crate::biome::painted_mesa_river),
-  ("painted_mesa", GeographicType::Beach, "painted_mesa_beach", crate::biome::painted_mesa_beach),
-  ("painted_mesa", GeographicType::Delta, "painted_mesa_delta", crate::biome::painted_mesa_delta),
+  ("painted_mesa", GeographicType::River, "painted_mesa(river)", crate::biome::painted_mesa_river),
+  ("painted_mesa", GeographicType::Beach, "painted_mesa(beach)", crate::biome::painted_mesa_beach),
+  ("painted_mesa", GeographicType::Delta, "painted_mesa(delta)", crate::biome::painted_mesa_delta),
 ];
 
 /// Experimental bounded drainage graph, replacing noise-band rivers.

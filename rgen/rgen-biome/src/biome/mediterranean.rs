@@ -88,8 +88,6 @@ pub fn lebanon_cedar_woodland_river(g: &mut BiomeBuilder) {
   });
 }
 
-pub fn lebanon_cedar_woodland_canyon(g: &mut BiomeBuilder) { lebanon_cedar_woodland(g); }
-
 pub fn lebanon_cedar_woodland_hills(g: &mut BiomeBuilder) {
   lebanon_cedar_woodland(g);
   add_cedar_boulders(g, 4.0);
@@ -471,8 +469,6 @@ pub fn chaparral_flats_river(g: &mut BiomeBuilder) {
     },
   );
 }
-
-pub fn chaparral_flats_canyon(g: &mut BiomeBuilder) { build_chaparral_flats(g, None); }
 
 pub fn chaparral_flats_hills(g: &mut BiomeBuilder) {
   build_chaparral_flats(g, None);
@@ -857,26 +853,19 @@ const OPEN_PLAINS_BASE: OpenPlainsProfile = OpenPlainsProfile {
   river_features:           false,
 };
 
-const OPEN_PLAINS_STANDARD: OpenPlainsProfile = OPEN_PLAINS_BASE;
 const OPEN_PLAINS_RIVER: OpenPlainsProfile = OpenPlainsProfile {
   dry_bush: PlacerProfile { avg_per_chunk: 3.75, ..OPEN_PLAINS_BASE.dry_bush },
   river_features: true,
   ..OPEN_PLAINS_BASE
 };
-const OPEN_PLAINS_CANYON: OpenPlainsProfile = OPEN_PLAINS_BASE;
-const OPEN_PLAINS_HILLS: OpenPlainsProfile = OPEN_PLAINS_BASE;
 const OPEN_PLAINS_MOUNTAINS: OpenPlainsProfile = OpenPlainsProfile {
   dry_bush: PlacerProfile { enabled: false, ..OPEN_PLAINS_BASE.dry_bush },
   ..OPEN_PLAINS_BASE
 };
 
-pub fn open_plains_standard(g: &mut BiomeBuilder) { build_open_plains(g, OPEN_PLAINS_STANDARD); }
+pub fn open_plains(g: &mut BiomeBuilder) { build_open_plains(g, OPEN_PLAINS_BASE); }
 
 pub fn open_plains_river(g: &mut BiomeBuilder) { build_open_plains(g, OPEN_PLAINS_RIVER); }
-
-pub fn open_plains_canyon(g: &mut BiomeBuilder) { build_open_plains(g, OPEN_PLAINS_CANYON); }
-
-pub fn open_plains_hills(g: &mut BiomeBuilder) { build_open_plains(g, OPEN_PLAINS_HILLS); }
 
 pub fn open_plains_mountains(g: &mut BiomeBuilder) {
   build_open_plains(g, OPEN_PLAINS_MOUNTAINS);

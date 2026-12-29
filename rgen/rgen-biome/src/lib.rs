@@ -49,9 +49,11 @@ const fn caching() -> bool { true }
 use config::caching;
 
 mod biome;
+include!(concat!(env!("OUT_DIR"), "/biome_identity.rs"));
 mod builder;
 mod cave;
 mod climate;
+mod climate_data;
 mod columns;
 mod continents;
 mod drainage;

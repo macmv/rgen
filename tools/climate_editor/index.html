@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rgen Local Climate Editor</title>
+  <link rel="stylesheet" href="nouislider.min.css">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <a class="project-launch" href="http://127.0.0.1:8765/project">Open project mode</a>
+  <template id="editor-template">
+  <header><h1>Rgen Local Climate Editor</h1>
+    <div class="file-actions"><span id="source">rgen/climates.json</span>
+      <span id="saved-status" role="status"></span>
+      <button id="compare" class="file-button" disabled>Compare Changes</button>
+    </div>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <main>
+    <div class="upper">
+      <section class="panel table-panel" aria-labelledby="table-title">
+        <div class="section-head"><h2 id="table-title">Climate table</h2><span id="size"></span></div>
+        <div class="chart"><table id="grid"></table></div>
+        <div class="curve">
+          <div class="section-head"><h3>Magnus formula</h3><label><input id="enabled" type="checkbox" checked> Apply mask</label></div>
+          <div class="curve-inputs"><code id="formula" title=""></code><label>Curve value <input id="k" type="number" step="any" min="0.000001"></label>
+          <label><input id="default" type="checkbox"> Use default <span id="default-value"></span></label></div>
+        </div>
+      </section>
+      <section class="panel hierarchy" aria-labelledby="hierarchy-title">
+        <div class="hierarchy-scroll">
+        <div class="section-head"><h2 id="hierarchy-title">Hierarchy</h2>
+          <div id="settings" role="group" aria-label="Hierarchy settings"><label><input id="families" type="checkbox"> Show families</label></div>
+        </div>
+        <nav id="path" aria-label="Hierarchy path"></nav>
+        <div class="list-heading"><h3 id="level"></h3><span id="count"></span></div>
+        <div id="entries"></div>
+        </div>
+        <section class="bookmark-pane" aria-labelledby="bookmark-heading">
+          <h3 id="bookmark-heading">Bookmarks</h3><div id="bookmarks"></div>
+        </section>
+      </section>
+    </div>
+    <section id="edit" aria-labelledby="edit-title">
+      <div id="handle" role="separator" tabindex="0" aria-label="Resize edit panel" aria-orientation="horizontal" aria-controls="edit" title="Drag or use the up and down arrow keys"><i></i></div>
+      <div class="edit-content">
+        <div class="section-head"><div class="edit-heading"><button id="bookmark-page" hidden aria-label="Bookmark this page" aria-pressed="false"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M3 2h10v15l-5-3.5L3 17z"/></svg></button><h2 id="edit-title">Edit panel</h2><button id="rename-item" hidden aria-label="Rename item">✎</button></div><button id="add-region" hidden>Add Ecoregion</button><button id="add-family" hidden>Add Family</button></div>
+        <div id="edit-body"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="cell-picker" aria-labelledby="cell-title" aria-describedby="cell-position">
+    <h2 id="cell-title">Assign climate</h2>
+    <p id="cell-position"></p>
+    <div id="cell-choices"></div>
+    <div class="dialog-actions"><button id="cancel-cell">Cancel</button></div>
+  </dialog>
+  <dialog id="geo-dialog" aria-labelledby="geo-title">
+    <form id="geo-form">
+      <h2 id="geo-title"></h2>
+      <fieldset><legend>Geographies</legend><div id="geo-targets"></div></fieldset>
+      <label>Biome <input id="geo-biome" list="geo-options" autocomplete="off" placeholder="Choose or enter a biome"></label>
+      <datalist id="geo-options"></datalist>
+      <div class="dialog-actions"><button id="geo-clear" type="button">Clear assignment</button><button id="geo-cancel" type="button">Cancel</button><button id="geo-apply" type="submit">Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="review" aria-labelledby="review-title">
+    <h2 id="review-title">Compare Changes</h2>
+    <p id="review-message" role="status"></p>
+    <div id="diff"></div>
+    <div class="dialog-actions"><button id="back">Back to editor</button><button id="submit-changes">Submit Changes</button></div>
+  </dialog>
+  <dialog id="rename-dialog" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <h2 id="rename-title">Rename item</h2>
+      <label>Name <input id="rename-name" required></label>
+      <div class="dialog-actions"><button id="cancel-rename" type="button">Cancel</button><button type="submit">Rename</button></div>
+    </form>
+  </dialog>
+  <dialog id="region-dialog" aria-labelledby="region-dialog-title">
+    <form id="region-form"><h2 id="region-dialog-title">Add Ecoregion</h2>
+      <label>Name <input id="region-name" required></label>
+      <p id="region-membership"></p>
+      <div class="dialog-actions"><button type="button" id="region-cancel">Cancel</button><button>Add Ecoregion</button></div>
+    </form>
+  </dialog>
+  <dialog id="pocket-dialog" aria-labelledby="pocket-title">
+    <form id="pocket-form">
+      <h2 id="pocket-title">Add pocket</h2>
+      <label>Type <select id="pocket-type"><option value="ecoregion">Ecoregion</option><option value="vegetation">Vegetation</option></select></label>
+      <label>Target <input id="pocket-target" list="pocket-targets" autocomplete="off" required></label>
+      <datalist id="pocket-targets"></datalist>
+      <div class="pocket-numbers"><label>Chance per site (%) <input id="pocket-chance" type="number" min="0" step="1" required></label>
+        <label>Diameter (blocks) <input id="pocket-diameter" type="number" min="1" step="1" required></label></div>
+      <fieldset><legend>Eligible geographies</legend><div id="pocket-geographies"></div></fieldset>
+      <div class="dialog-actions"><button type="button" id="pocket-cancel">Cancel</button><button>Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="new-family" aria-labelledby="new-family-title">
+    <form id="family-form">
+      <h2 id="new-family-title">Add Family</h2>
+      <label>Family name <input id="family-name" required></label>
+      <div class="dialog-actions"><button type="button" id="cancel-family">Cancel</button><button type="submit">Add Family</button></div>
+    </form>
+  </dialog>
+  </template>
+  <script>
+    async function openProject() {
+      const launcher = document.querySelector(".project-launch");
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.textContent = "Loading rgen/climates.json…";
+      launcher.replaceWith(status);
+      try {
+        const response = await fetch("/project/climates.json", {cache: "no-store"});
+        if (!response.ok) throw Error("Could not read rgen/climates.json.");
+        const data = await response.json();
+        document.body.classList.add("loading-project");
+        document.body.append(document.getElementById("editor-template").content);
+        for (const src of ["nouislider.min.js", "../../rgen/rgen-biome/biome-names.js", "geography.js",
+                           "climate-mix.js", "editor.js", "ecoregion.js"]) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = () => reject(Error("Could not load " + src));
+            document.body.append(script);
+          });
+        }
+        load(data);
+        projectRevision = response.headers.get("ETag");
+        status.remove();
+        document.body.classList.remove("loading-project");
+        requestAnimationFrame(() => resize(el("edit").offsetHeight, false));
+      } catch (error) {
+        document.body.replaceChildren(status);
+        document.body.classList.remove("loading-project");
+        status.setAttribute("role", "alert");
+        status.textContent = "Could not open the climate editor. " + error.message;
+      }
+    }
+    if (location.hostname === "127.0.0.1" && location.pathname === "/project") openProject();
+  </script>
+</body>
+</html>

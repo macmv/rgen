@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "description": "Representative hex colors sampled from the colored geographic icon PNGs.",
+    "iconSetCanGrow": true
+  },
+  "types": [
+    {
+      "id": "standard",
+      "name": "Standard",
+      "color": "#718A51",
+      "icon": "standard.png",
+      "disabledIcon": "standard-grey.png",
+      "sheetLabels": [
+        "Standard"
+      ]
+    },
+    {
+      "id": "river",
+      "name": "River",
+      "color": "#78A6D4",
+      "icon": "river.png",
+      "disabledIcon": "river-grey.png",
+      "sheetLabels": [
+        "River 1",
+        "River 2"
+      ]
+    },
+    {
+      "id": "canyon",
+      "name": "Canyon",
+      "color": "#E4A55F",
+      "icon": "canyon.png",
+      "disabledIcon": "canyon-grey.png",
+      "sheetLabels": [
+        "Canyon"
+      ]
+    },
+    {
+      "id": "hills",
+      "name": "Hills",
+      "color": "#B6CB77",
+      "icon": "hills.png",
+      "disabledIcon": "hills-grey.png",
+      "sheetLabels": [
+        "Hills"
+      ]
+    },
+    {
+      "id": "mountain",
+      "name": "Mountain",
+      "color": "#9ABCCB",
+      "icon": "mountain.png",
+      "disabledIcon": "mountain-grey.png",
+      "sheetLabels": [
+        "Mountain"
+      ]
+    },
+    {
+      "id": "beach",
+      "name": "Beach",
+      "color": "#EBD463",
+      "icon": "beach.png",
+      "disabledIcon": "beach-grey.png",
+      "sheetLabels": [
+        "Beach"
+      ]
+    },
+    {
+      "id": "delta",
+      "name": "Delta",
+      "color": "#416747",
+      "icon": "delta.png",
+      "disabledIcon": "delta-grey.png",
+      "sheetLabels": [
+        "Swamp"
+      ]
+    }
+  ]
+}

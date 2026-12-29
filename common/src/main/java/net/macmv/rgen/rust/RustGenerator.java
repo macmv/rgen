@@ -33,6 +33,7 @@ public class RustGenerator {
   private static native void build_chunk(char[] data, short[] surfaces, int x, int z);
   private static native void build_biomes(byte[] data, byte[] mountainBiomes, int x, int z);
   private static native void build_biomes_region(byte[] data, int cellX, int cellZ, int width, int height);
+  public static native String[] climateTypes();
   private static native String[] debug_info(int x, int y, int z, int overlay);
   private static native String get_biome_name_at(int x, int y, int z);
   private static native byte get_biome_at(int x, int z);
