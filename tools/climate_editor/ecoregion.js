@@ -10,7 +10,27 @@ function renderRegionPage(body, name) {
   page.className = "region-page";
   page.append(details, rules);
   body.append(page);
-  renderGeographicBiomes(details, [name]);
+  const breakdown = node("section");
+  breakdown.className = "region-geographies";
+  const assignments = node("div");
+  assignments.className = "geography-assignments";
+  breakdown.append(node("h3", "Geographic biomes"), assignments);
+  for (const geo of geographyTypes) {
+    const row = node("div");
+    const icon = node("img");
+    icon.src = "../../art/icons/geography/" + geo + ".png";
+    icon.alt = "";
+    const id = region.geography_biomes?.[geo];
+    const button = node("button", id || "Assign biome…");
+    button.className = "geo-bar";
+    button.dataset.region = name;
+    button.dataset.geographies = geo;
+    button.setAttribute("aria-label", geographyTitle(geo) + " · " + (id || "Unassigned"));
+    button.onclick = () => editGeographies(region, [geo], button);
+    row.append(icon, node("span", geographyTitle(geo)), button);
+    assignments.append(row);
+  }
+  details.append(breakdown);
 
   details.append(node("h3", "Used in climates"));
   const climatesList = node("div");

@@ -102,7 +102,14 @@ dialog form{display:grid;gap:12px}.dialog-actions{justify-content:flex-end}
 @media(max-width:500px){.mix-editor{grid-template-columns:1fr}.geo-header,.geo-row{grid-template-columns:minmax(5.5em,1fr) minmax(0,3fr)}}
 
 .region-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-.region-page .geo-panel{border:0;padding:0;margin-bottom:12px}
+.region-geographies{margin-bottom:12px;container-type:inline-size}
+.geography-assignments{display:grid}
+@container (min-width:34rem){
+  .geography-assignments{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;column-gap:16px}
+}
+.geography-assignments>div{display:grid;grid-template-columns:24px 6em minmax(0,1fr);align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.region-geographies img{width:24px;height:24px;image-rendering:pixelated}
+#edit .region-geographies .geo-bar{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .region-page>section+section{border-left:1px solid var(--line);padding-left:18px}
 .region-climates,#pocket-geographies,.pocket-numbers{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .region-climates{margin-top:5px}

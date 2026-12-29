@@ -14,24 +14,6 @@ use rgen_spline::Cosine;
 
 use crate::facts::LayerKind;
 
-const CLIMATES: [ClimateType; 15] = [
-  ClimateType::IceCap,
-  ClimateType::Tundra,
-  ClimateType::SubArctic,
-  ClimateType::CoolTemperate,
-  ClimateType::DryTemperate,
-  ClimateType::WarmTemperate,
-  ClimateType::WetTemperate,
-  ClimateType::Mediterranean,
-  ClimateType::Monsoon,
-  ClimateType::Savanna,
-  ClimateType::HotDesert,
-  ClimateType::BadLands,
-  ClimateType::Tropical,
-  ClimateType::DebugClimate,
-  ClimateType::GeoTest,
-];
-
 const GEOGRAPHIES: [GeographicType; 9] = [
   GeographicType::MushroomIsland,
   GeographicType::Ocean,
@@ -152,10 +134,10 @@ impl Generator {
     let config = &mut self.picked;
     ui.checkbox(&mut config.flat_terrain, "Flat terrain (splines unused)");
     ui.checkbox(&mut config.watersheds, "Watershed rivers");
-    ui.checkbox(&mut config.working_climate_mix, "Test climate mix");
+    ui.checkbox(&mut config.working_climate_mix, "4,000-block climate noise");
     ui.checkbox(&mut config.noise_3d, "3D density noise");
     ui.checkbox(&mut config.biomes, "Biome variety");
-    override_picker(ui, "Climate", &mut config.climate_override, &CLIMATES);
+    override_picker(ui, "Climate", &mut config.climate_override, &ClimateType::all().chain([ClimateType::DEBUG, ClimateType::GEO_TEST]).collect::<Vec<_>>());
     override_picker(ui, "Geography", &mut config.geographic_override, &GEOGRAPHIES);
     if ui.button("Reset generator").clicked() {
       self.picked = Config::game();
@@ -362,7 +344,7 @@ mod tests {
     assert_eq!(stale(&game, |c| c.noise_3d = false), [F, F, T, T, F]);
     assert_eq!(stale(&game, |c| c.biomes = false), [F, F, F, T, F]);
     assert_eq!(stale(&game, |c| c.working_climate_mix = false), [T, F, F, T, F]);
-    assert_eq!(stale(&game, |c| c.climate_override = Some(ClimateType::Tundra)), [T, F, F, T, F]);
+    assert_eq!(stale(&game, |c| c.climate_override = ClimateType::from_name("Tundra")), [T, F, F, T, F]);
     assert_eq!(
       stale(&game, |c| c.geographic_override = Some(GeographicType::Hills)),
       [F, F, F, T, F]

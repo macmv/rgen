@@ -56,20 +56,22 @@ function renderGeographicBiomes(mix, names) {
     const assignments = region.geography_biomes || {};
     for (let start = 0; start < geographyTypes.length;) {
       const biome = assignments[geographyTypes[start]];
+      const label = biomeLabel(biome);
       let end = start + 1;
-      while (end < geographyTypes.length && assignments[geographyTypes[end]] === biome) end++;
+      while (end < geographyTypes.length && biomeLabel(assignments[geographyTypes[end]]) === label) end++;
       const group = geographyTypes.slice(start, end);
-      const bar = node("button", biomeLabel(biome) || "Assign biome…");
+      const bar = node("button", label || "Assign biome…");
       bar.className = "geo-bar";
       bar.style.gridColumn = (start + 1) + " / span " + group.length;
       bar.dataset.region = name;
       bar.dataset.geographies = group.join(" ");
       if (biome) {
         let hash = 0;
-        for (const ch of biome) hash = (Math.imul(31, hash) + ch.charCodeAt(0)) >>> 0;
+        for (const ch of label) hash = (Math.imul(31, hash) + ch.charCodeAt(0)) >>> 0;
         bar.style.backgroundColor = "hsl(" + hash % 360 + " 42% 82%)";
       }
-      bar.title = name + " · " + group.map(geographyTitle).join(", ") + " · " + (biome || "Unassigned");
+      const ids = [...new Set(group.map(geo => assignments[geo]))];
+      bar.title = name + " · " + group.map(geographyTitle).join(", ") + " · " + (biome ? ids.join(", ") : "Unassigned");
       bar.setAttribute("aria-label", bar.title);
       bar.onclick = () => editGeographies(region, group, bar);
       grid.append(bar);
@@ -92,7 +94,9 @@ function editGeographies(region, group, opener) {
   }
   const options = new Set([...biomeLabels.keys(), ...[...regions.values()].flatMap(regionBiomeNames)]);
   el("geo-options").replaceChildren(...[...options].sort().map(name => Object.assign(new Option(biomeLabel(name), name), {label: biomeLabel(name)})));
-  input.value = region.geography_biomes?.[group[0]] || "";
+  const ids = new Set(group.map(geo => region.geography_biomes?.[geo]));
+  input.value = ids.size === 1 ? region.geography_biomes?.[group[0]] || "" : "";
+  input.placeholder = ids.size > 1 ? "Multiple variants · choose a replacement" : "Choose or enter a biome";
   const selected = () => [...choices.querySelectorAll(":checked")].map(input => input.value);
   function validate() {
     el("geo-apply").disabled = !selected().length || !input.value.trim();

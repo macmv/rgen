@@ -394,7 +394,7 @@ impl App {
         if self.mode == RenderMode::Biomes {
           let generator = &self.session.world.generator;
           for (climate, label) in legend::climate_legend().into_iter()
-            .chain([(rgen_biome::ClimateType::GeoTest, "Geo Test")]) {
+            .chain([(rgen_biome::ClimateType::GEO_TEST, "Geo Test")]) {
             let regions = generator.ecoregion_rows(climate);
             let heading = egui::RichText::new(label)
               .background_color(legend::climate_color(climate).to_egui())
@@ -403,13 +403,8 @@ impl App {
               if regions.is_empty() {
                 key_row(ui, legend::climate_color(climate), label);
               }
-              for (index, region) in regions.iter().enumerate() {
-                use rgen_biome::ClimateType::*;
-                let name = match (climate, index) {
-                  (Tropical, 1) => "Mangrove Rainforest",
-                  (HotDesert, 1) => "Green Desert",
-                  _ => region.display_name,
-                };
+              for index in 0..regions.len() {
+                let name = generator.ecoregion_name(climate, index).unwrap_or(label);
                 key_row(ui, legend::ecoregion_color(climate, index, regions.len()), name);
               }
             });

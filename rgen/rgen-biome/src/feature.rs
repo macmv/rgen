@@ -24,7 +24,7 @@ pub const GEOGRAPHIC_TYPE_OVERRIDE: Option<GeographicType> = None;
 /// Overrides the climate type of the world.
 pub const CLIMATE_TYPE_OVERRIDE: Option<ClimateType> = None;
 
-/// Use 4,000-block climate noise and preview Sub-Arctic with concrete.
+/// Use 4,000-block climate noise and round the climate table junctions.
 /// Disable this to use the original temperature and humidity noise.
 /// A single-climate override above takes priority.
 pub const WORKING_CLIMATE_MIX: bool = true;

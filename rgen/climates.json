@@ -43,6 +43,7 @@
         "name": "Ice Cap",
         "color": null,
         "key": "A",
+        "geography_biomes": {"ocean": "glacier_error", "mushroom_island": "glacier_error"},
         "ecoregions": [{"name": "Glacier", "percentage": 100}],
         "also_eligible": []
       },
@@ -134,6 +135,7 @@
         "name": "Wet Tropical",
         "color": null,
         "key": "N",
+        "geography_biomes": {"ocean": "deep_jungle_ocean", "mushroom_island": "deep_jungle_mushroom_island"},
         "ecoregions": [{"name": "Rainforest", "percentage": 45}, {"name": "Mangrove Rainforest", "percentage": 15}, {"name": "Jungle Thicket", "percentage": 25}, {"name": "Bamboo Forest", "percentage": 15}],
         "also_eligible": ["Bamboo Woodland"]
       }

@@ -14,7 +14,9 @@ Each ecoregion below currently uses one temporary surface builder across all sev
 | I · Mediterranean | Cork Oak Parkland |
 | K · Humid Subtropical | Cypress Woodland, Longleaf Pine Savanna, Evergreen Broadleaf Forest |
 
-The project editor reads these assignments from the JSON. Live generation still uses the Rust climate tables.
+The editor, game generator, and Rust viewer use the project climate JSON. Rust supplies each named biome builder. The generator reads a snapshot at startup. Set `RGEN_CLIMATES_PATH` to choose a specific file. In a repository checkout it finds the project file; packaged builds include a copy for installations without one. Reload the process after submitting changes.
+
+Temperature selects a column. Relative humidity (0–1) is multiplied by that column’s rounded Magnus ceiling before selecting a row. At the default curve, maximum humidity reaches row 2 in the coldest column and row 15 in the hottest. Empty cells use the nearest populated row in the same column. Only weighted ecoregions participate in generation. Missing geography variants use the ecoregion’s standard assignment.
 
 ## Ecoregions side by side
 
@@ -91,7 +93,7 @@ Keep Cold Desert and both planned ecoregions, **Gravel Desert** and **Cold Stepp
 
 **Design reservation.** Cold Desert feels bleak. Its place in the climate table is still worth keeping because it gives players a stretch of cold, dry country between warm, dry prairie and tundra. An occasional direct prairie-to-tundra transition is fine.
 
-**Implementation status.** Cold Desert is new to the JSON. The Rust generator has no Cold Desert composition, and the JSON assigns a temporary builder to each of Gravel Desert and Cold Steppe.
+**Implementation status.** Cold Desert is new to the JSON. The JSON assigns a temporary builder to each of Gravel Desert and Cold Steppe.
 
 [Cold Desert definition](../rgen/climates.json) · [Rust climate compositions](../rgen/rgen-biome/src/table.rs)
 
@@ -124,7 +126,7 @@ Old RGen used Seasonal Woodland (45%), Conifer Woodland (30%), Craglands (20%), 
 | Beach | Windswept Beach | Windswept Beach | Rocky Shore |
 | Delta | Bog | Bog | Bog |
 
-The Conifer Woodland assignments use the existing geography-qualified builders for rivers, hills, and mountains. Heather Moorland and Fen need builders. Bogland and Craglands are candidates for future pockets. Craglands also continues as the hills biome within Heather Moorland.
+The Conifer Woodland assignments use the existing geography-qualified builders for rivers, hills, and mountains. Heather Moorland and Fen use interim surface builders. Bogland and Craglands are candidates for future pockets. Craglands also continues as the hills biome within Heather Moorland.
 
 ## G · Warm Temperate
 

@@ -56,6 +56,16 @@ pub fn evergreen_broadleaf_forest(g: &mut BiomeBuilder) {
   surface(g, "#53825c", block![grass], block![dirt]);
 }
 
+pub fn heather_moorland(g: &mut BiomeBuilder) {
+  g.id = biome![plains];
+  surface(g, "#99809b", block![grass], block![dirt]);
+}
+
+pub fn fen(g: &mut BiomeBuilder) {
+  g.id = biome![swampland];
+  surface(g, "#839267", block![rgen:grass_covered_peat], block![rgen:peat]);
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;

@@ -53,6 +53,7 @@ include!(concat!(env!("OUT_DIR"), "/biome_identity.rs"));
 mod builder;
 mod cave;
 mod climate;
+mod climate_data;
 mod columns;
 mod continents;
 mod drainage;

@@ -18,23 +18,8 @@ const fn geography_legend() -> [(GeographicType, &'static str); 9] {
   ]
 }
 
-pub fn climate_legend() -> [(ClimateType, &'static str); 14] {
-  [
-    (ClimateType::IceCap, "Ice Cap"),
-    (ClimateType::Tundra, "Tundra"),
-    (ClimateType::SubArctic, "Sub-Arctic"),
-    (ClimateType::CoolTemperate, "Cool Temperate"),
-    (ClimateType::DryTemperate, "Dry Temperate"),
-    (ClimateType::WarmTemperate, "Warm Temperate"),
-    (ClimateType::WetTemperate, "Wet Temperate"),
-    (ClimateType::Mediterranean, "Mediterranean"),
-    (ClimateType::Monsoon, "Monsoon"),
-    (ClimateType::Savanna, "Savanna"),
-    (ClimateType::HotDesert, "Hot Desert"),
-    (ClimateType::BadLands, "Badlands"),
-    (ClimateType::Tropical, "Tropical"),
-    (ClimateType::DebugClimate, "Debug Climate"),
-  ]
+pub fn climate_legend() -> impl Iterator<Item=(ClimateType, &'static str)> {
+  ClimateType::all().map(|climate| (climate,climate.name()))
 }
 
 /// The fewest upstream cells of each band of channel lines, with its color and
@@ -155,23 +140,7 @@ pub fn geography_color(category: GeographicType) -> Color {
 }
 
 pub fn climate_color(category: ClimateType) -> Color {
-  Color::from_hex(match category {
-    ClimateType::IceCap => 0xa4c2f4,
-    ClimateType::Tundra => 0xcfe2f3,
-    ClimateType::SubArctic => 0xfff2cc,
-    ClimateType::CoolTemperate => 0xb4a7d6,
-    ClimateType::DryTemperate => 0xffe599,
-    ClimateType::WarmTemperate => 0xb6d7a8,
-    ClimateType::WetTemperate => 0x9fc5e8,
-    ClimateType::Mediterranean => 0x76a5af,
-    ClimateType::Monsoon => 0xd5a6bd,
-    ClimateType::Savanna => 0xf9cb9c,
-    ClimateType::HotDesert => 0xdd7e6b,
-    ClimateType::BadLands => 0xea9999,
-    ClimateType::Tropical => 0x93c47d,
-    ClimateType::DebugClimate => 0xff00ff,
-    ClimateType::GeoTest => 0xffffff,
-  })
+  Color::from_hex(category.color())
 }
 
 /// Spread rows from dark to light around the climate's existing map color.

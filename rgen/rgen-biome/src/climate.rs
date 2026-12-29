@@ -1,6 +1,6 @@
 use rgen_placer::noise::{NoiseGenerator, OctavedNoise, PerlinNoise};
 
-/// Independent Perlin fields for the test climate table.
+/// Independent Perlin fields for sampling the climate table.
 pub(crate) struct ClimateNoise {
   temperature: OctavedNoise<PerlinNoise, 3>,
   humidity:    OctavedNoise<PerlinNoise, 3>,
