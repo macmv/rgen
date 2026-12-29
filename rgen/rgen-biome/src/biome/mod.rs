@@ -7,6 +7,11 @@ pub use blank::*;
 mod ice_cap;
 pub use ice_cap::*;
 
+// Available to named biome overrides while the JSON climate tables are being designed.
+mod temporary;
+#[allow(unused_imports)]
+pub use temporary::*;
+
 mod tundra;
 pub use tundra::*;
 

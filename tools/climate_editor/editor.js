@@ -18,12 +18,11 @@ function paint(element, climate) {
   const rgb = getComputedStyle(element).backgroundColor.match(/[\d.]+/g);
   if (rgb) element.style.color = (+rgb[0]*0.299 + +rgb[1]*0.587 + +rgb[2]*0.114 < 132) ? "white" : "#14271e";
 }
-let originalDocument, fileHandle, rememberedHandle, projectRevision;
-const projectMode = location.pathname === "/project" && location.hostname === "127.0.0.1";
+let originalDocument, projectRevision;
 
 let bookmarkStore, bookmarks;
 
-function load(data, handle = null) {
+function load(data) {
   const original = structuredClone(data);
   const t = data.find(s => s.type === "climate_table");
   const cs = data.find(s => s.type === "climates")?.climates;
@@ -64,7 +63,7 @@ function load(data, handle = null) {
   delete climateSection.families;
   for (const c of cs) delete c.family;
   rs.forEach(migrateBiomeRefs);
-  const storageKey = "rgen.bookmarks:" + location.pathname + ":" + (handle?.name || "");
+  const storageKey = "rgen.bookmarks:" + location.pathname + ":";
   if (bookmarkStore !== storageKey) {
     bookmarkStore = storageKey;
     bookmarks = readBookmarks();
@@ -74,7 +73,6 @@ function load(data, handle = null) {
   familyMembers = members;
   viewingUnassigned = false;
   originalDocument = original;
-  fileHandle = handle;
   el("saved-status").textContent = "";
   el("compare").disabled = !differences(originalDocument, climateDocument).length;
   table = t; climates = cs; regions = new Map(rs.map(r => [r.name, r]));
@@ -521,57 +519,8 @@ function updateReviewButton() {
   const frozen = climates.filter(climate => frozenMixes.has(climate));
   el("compare").disabled = frozen.length > 0 || !differences(originalDocument, climateDocument).length;
   el("compare").title = frozen.length ? "Unfreeze to compare: " + frozen.map(c => c.name).join(", ") : "";
-  el("reconnect").hidden = !rememberedHandle || !!fileHandle || !el("compare").disabled;
 }
 
-// Chrome can store the user's file handle in IndexedDB across editor sessions.
-async function lastFile(handle) {
-  const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open("rgen-climate-editor", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("files");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction("files", handle ? "readwrite" : "readonly");
-      const store = tx.objectStore("files");
-      const request = handle ? store.put(handle, location.pathname) : store.get(location.pathname);
-      tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-function remember(handle) {
-  rememberedHandle = handle;
-  el("source").textContent = handle.name;
-  el("reconnect").hidden = true;
-  return lastFile(handle).catch(() => {
-    el("saved-status").textContent = "File linked for this session";
-  });
-}
-
-async function readLinkedFile(handle) {
-  const file = await handle.getFile();
-  load(JSON.parse(await file.text()), handle);
-  await remember(handle);
-}
-
-el("reconnect").onclick = async () => {
-  try {
-    if (await rememberedHandle.requestPermission({mode:"read"}) === "granted") {
-      await readLinkedFile(rememberedHandle);
-    }
-  } catch {
-    el("error").textContent = "Could not reconnect. Use Open JSON to select the file.";
-    el("error").hidden = false;
-  }
-};
-
-const pickerOptions = {id: "rgen-climate-json", types: [{description: "Climate JSON", accept: {"application/json": [".json"]}}]};
 let reviewed, submitting = false;
 el("compare").onclick = () => {
   reviewed = structuredClone(climateDocument);
@@ -589,10 +538,7 @@ el("compare").onclick = () => {
     }
     list.append(section);
   }
-  el("review-message").textContent = changes.length
-    ? ((fileHandle || rememberedHandle) ? "File: " + (fileHandle || rememberedHandle).name : "Select the project file on first submit: " + decodeURIComponent(new URL("../../rgen/climates.json", location.href).pathname))
-    : "No changes since opening the file.";
-  if (projectMode && changes.length) el("review-message").textContent = "File: rgen/climates.json";
+  el("review-message").textContent = changes.length ? "File: rgen/climates.json" : "No changes since opening the file.";
   el("submit-changes").disabled = changes.length === 0;
   el("review").showModal();
 };
@@ -602,40 +548,20 @@ el("submit-changes").onclick = async () => {
   if (submitting) return;
   submitting = true;
   el("submit-changes").disabled = el("back").disabled = true;
-  let writer;
   try {
-    if (projectMode) {
-      const response = await fetch("/project/climates.json", {
-        method: "POST",
-        headers: {"Content-Type": "application/json", "If-Match": projectRevision},
-        body: formatJson(reviewed) + "\n"
-      });
-      if (!response.ok) throw Error(await response.text() || "Could not save to the project file.");
-      projectRevision = response.headers.get("ETag");
-    } else {
-      const handle = fileHandle || rememberedHandle || (await window.showOpenFilePicker(pickerOptions))[0];
-      if (await handle.requestPermission({mode: "readwrite"}) !== "granted") {
-        throw Error("Write permission is required to submit. Your edits are still here.");
-      }
-      writer = await handle.createWritable({mode: "exclusive"});
-      const current = JSON.parse(await (await handle.getFile()).text());
-      if (differences(originalDocument, current).length) {
-        throw Error("This file differs from the original. Choose the matching file or reopen the updated version before editing.");
-      }
-      await writer.write(formatJson(reviewed) + "\n");
-      await writer.close();
-      writer = null;
-      fileHandle = handle;
-      await remember(handle);
-    }
+    const response = await fetch("/project/climates.json", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "If-Match": projectRevision},
+      body: formatJson(reviewed) + "\n"
+    });
+    if (!response.ok) throw Error(await response.text() || "Could not save to the project file.");
+    projectRevision = response.headers.get("ETag");
     originalDocument = reviewed;
     el("compare").disabled = true;
     el("review").close();
-    el("saved-status").textContent = "Saved to " + (projectMode ? "rgen/climates.json" : fileHandle.name);
+    el("saved-status").textContent = "Saved to rgen/climates.json";
   } catch (error) {
-    if (writer) await writer.abort().catch(() => {});
-    el("review-message").textContent = error.name === "AbortError"
-      ? "File selection canceled. Your edits are still here." : error.message;
+    el("review-message").textContent = error.message;
   } finally {
     submitting = false;
     el("back").disabled = el("submit-changes").disabled = false;
@@ -732,18 +658,6 @@ el("k").oninput = () => {
     renderGrid();
   }
 };
-el("open").onclick = async () => {
-  try {
-    const options = rememberedHandle ? {...pickerOptions, startIn: rememberedHandle} : pickerOptions;
-    const [handle] = await window.showOpenFilePicker(options);
-    await readLinkedFile(handle);
-  } catch (error) {
-    if (error.name === "AbortError") return;
-    el("error").textContent = "Could not open climate JSON: " + error.message;
-    el("error").hidden = false;
-  }
-};
-
 const main = document.querySelector("main"), handle = el("handle");
 function resize(height, manual = true) {
   if (manual) main.classList.add("manually-sized");
@@ -765,61 +679,3 @@ handle.onkeydown = event => {
     el("edit").offsetHeight + (event.key === "ArrowUp" ? 24 : -24));
 };
 window.onresize = () => resize(el("edit").offsetHeight, false);
-requestAnimationFrame(() => resize(el("edit").offsetHeight, false));
-async function restoreSource() {
-  const initial = climateDocument;
-  const idle = () => climateDocument === initial && el("compare").disabled && !el("review").open;
-  const saved = await lastFile().catch(() => null);
-  if (!idle()) return;
-  if (saved) {
-    rememberedHandle = saved;
-    try {
-      if (await saved.queryPermission({mode:"read"}) === "granted") {
-        const data = JSON.parse(await (await saved.getFile()).text());
-        if (idle()) {
-          load(data, saved);
-          el("source").textContent = saved.name;
-        }
-      } else if (idle()) {
-        el("source").textContent = "Preview · linked file: " + saved.name;
-        el("reconnect").hidden = false;
-      }
-    } catch {
-      if (idle()) {
-        rememberedHandle = null;
-        el("error").textContent = "Linked file unavailable. Use Open JSON to select it again.";
-        el("error").hidden = false;
-      }
-    }
-    return;
-  }
-  if (location.protocol === "http:" || location.protocol === "https:") {
-    try {
-      const response = await fetch("../../rgen/climates.json");
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (idle()) load(data);
-    } catch {
-      if (idle()) {
-        el("error").textContent = "Showing bundled climate data. Use Open JSON to load another file.";
-        el("error").hidden = false;
-      }
-    }
-  }
-}
-if (projectMode) {
-  el("open").hidden = true;
-  el("source").textContent = "rgen/climates.json";
-  fetch("/project/climates.json").then(async response => {
-    if (!response.ok) throw Error("Could not open rgen/climates.json.");
-    load(await response.json());
-    projectRevision = response.headers.get("ETag");
-  }).catch(error => {
-    el("error").textContent = error.message;
-    el("error").hidden = false;
-  });
-} else {
-  el("project-link").hidden = location.protocol !== "file:";
-  load(JSON.parse(el("initial-data").textContent));
-  restoreSource();
-}

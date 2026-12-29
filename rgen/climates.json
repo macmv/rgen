@@ -72,13 +72,13 @@
         "color": null,
         "key": "E",
         "ecoregions": [{"name": "Prairie", "percentage": 34}, {"name": "Shrub Steppe", "percentage": 33}, {"name": "Open Conifer Woodland", "percentage": 33}],
-        "also_eligible": ["Painted Mesa"]
+        "also_eligible": []
       },
       {
         "name": "Cool Temperate",
         "color": null,
         "key": "F",
-        "ecoregions": [{"name": "Seasonal Woodland", "percentage": 25}, {"name": "Conifer Woodland", "percentage": 25}, {"name": "Heather Moorland", "percentage": 25}, {"name": "Cragland", "percentage": 25}],
+        "ecoregions": [{"name": "Seasonal Woodland", "percentage": 34}, {"name": "Conifer Woodland", "percentage": 33}, {"name": "Heather Moorland", "percentage": 33}],
         "also_eligible": ["Birch Woodland", "Cedar Woodland", "Prairie"]
       },
       {
@@ -86,27 +86,27 @@
         "color": null,
         "key": "G",
         "ecoregions": [{"name": "Woodland", "percentage": 25}, {"name": "Birch Woodland", "percentage": 25}, {"name": "Cherry Blossom", "percentage": 25}, {"name": "Open Plains", "percentage": 25}],
-        "also_eligible": ["Redwood Grove"]
+        "also_eligible": []
       },
       {
         "name": "Wet Temperate",
         "color": null,
         "key": "H",
-        "ecoregions": [{"name": "Old Growth", "percentage": 20}, {"name": "Cedar Woodland", "percentage": 20}, {"name": "Mossy Woodland", "percentage": 20}, {"name": "Fungal Woodland", "percentage": 20}, {"name": "Redwood Grove", "percentage": 20}],
+        "ecoregions": [{"name": "Old Growth", "percentage": 45}, {"name": "Cedar Woodland", "percentage": 20}, {"name": "Mossy Woodland", "percentage": 33}, {"name": "Fungal Woodland", "percentage": 2}],
         "also_eligible": []
       },
       {
         "name": "Mediterranean",
         "color": null,
         "key": "I",
-        "ecoregions": [{"name": "Chaparral", "percentage": 25}, {"name": "Redwood Grove", "percentage": 25}, {"name": "Open Plains", "percentage": 25}, {"name": "Cork Oak Parkland", "percentage": 25}],
+        "ecoregions": [{"name": "Chaparral", "percentage": 40}, {"name": "Open Plains", "percentage": 30}, {"name": "Lebanon Cedar Woodland", "percentage": 20}, {"name": "Cork Oak Parkland", "percentage": 10}],
         "also_eligible": []
       },
       {
         "name": "Hot Desert",
         "color": null,
         "key": "J",
-        "ecoregions": [{"name": "Open Dune", "percentage": 20}, {"name": "Salt Flats", "percentage": 20}, {"name": "Painted Mesa", "percentage": 20}, {"name": "Desert Scrub", "percentage": 20}, {"name": "Joshua Tree Woodland", "percentage": 20}],
+        "ecoregions": [{"name": "Open Dune", "percentage": 20}, {"name": "Salt Flats", "percentage": 20}, {"name": "Painted Mesa", "percentage": 20}, {"name": "Desert Scrub", "percentage": 20}, {"name": "Arid Woodland", "percentage": 20}],
         "also_eligible": []
       },
       {
@@ -120,21 +120,21 @@
         "name": "Dry Tropical",
         "color": null,
         "key": "L",
-        "ecoregions": [{"name": "Open Savanna", "percentage": 25}, {"name": "Wooded Savanna", "percentage": 25}, {"name": "Savanna Scrub", "percentage": 25}, {"name": "Monsoon Parkland", "percentage": 25}],
+        "ecoregions": [{"name": "Open Savanna", "percentage": 40}, {"name": "Wooded Savanna", "percentage": 30}, {"name": "Savanna Scrub", "percentage": 20}, {"name": "Monsoon Parkland", "percentage": 10}],
         "also_eligible": []
       },
       {
         "name": "Tropical Monsoon",
         "color": null,
         "key": "M",
-        "ecoregions": [{"name": "Monsoon Forest", "percentage": 25}, {"name": "Monsoon Parkland", "percentage": 25}, {"name": "Bamboo Woodland", "percentage": 25}, {"name": "Elephant Grassland", "percentage": 25}],
+        "ecoregions": [{"name": "Monsoon Forest", "percentage": 45}, {"name": "Monsoon Parkland", "percentage": 30}, {"name": "Bamboo Woodland", "percentage": 15}, {"name": "Elephant Grassland", "percentage": 10}],
         "also_eligible": ["Wooded Savanna"]
       },
       {
         "name": "Wet Tropical",
         "color": null,
         "key": "N",
-        "ecoregions": [{"name": "Rainforest", "percentage": 25}, {"name": "Jungle Thicket", "percentage": 25}, {"name": "Bamboo Forest", "percentage": 25}, {"name": "Monsoon Forest", "percentage": 25}],
+        "ecoregions": [{"name": "Rainforest", "percentage": 45}, {"name": "Mangrove Rainforest", "percentage": 15}, {"name": "Jungle Thicket", "percentage": 25}, {"name": "Bamboo Forest", "percentage": 15}],
         "also_eligible": ["Bamboo Woodland"]
       }
     ]
@@ -154,9 +154,42 @@
           "delta": "glacier_error"
         }
       },
-      {"name": "Lichen Tundra"},
-      {"name": "Dwarf Birch Tundra"},
-      {"name": "Frost Barrens"},
+      {
+        "name": "Lichen Tundra",
+        "geography_biomes": {
+          "standard": "lichen_tundra",
+          "hills": "lichen_tundra",
+          "mountain": "lichen_tundra",
+          "river": "lichen_tundra",
+          "canyon": "lichen_tundra",
+          "beach": "lichen_tundra",
+          "delta": "lichen_tundra"
+        }
+      },
+      {
+        "name": "Dwarf Birch Tundra",
+        "geography_biomes": {
+          "standard": "dwarf_birch_tundra",
+          "hills": "dwarf_birch_tundra",
+          "mountain": "dwarf_birch_tundra",
+          "river": "dwarf_birch_tundra",
+          "canyon": "dwarf_birch_tundra",
+          "beach": "dwarf_birch_tundra",
+          "delta": "dwarf_birch_tundra"
+        }
+      },
+      {
+        "name": "Frost Barrens",
+        "geography_biomes": {
+          "standard": "frost_barrens",
+          "hills": "frost_barrens",
+          "mountain": "frost_barrens",
+          "river": "frost_barrens",
+          "canyon": "frost_barrens",
+          "beach": "frost_barrens",
+          "delta": "frost_barrens"
+        }
+      },
       {
         "name": "Open Boreal",
         "geography_biomes": {
@@ -193,7 +226,18 @@
           "delta": "muskeg"
         }
       },
-      {"name": "Larch Taiga"},
+      {
+        "name": "Larch Taiga",
+        "geography_biomes": {
+          "standard": "larch_taiga",
+          "hills": "larch_taiga",
+          "mountain": "larch_taiga",
+          "river": "larch_taiga",
+          "canyon": "larch_taiga",
+          "beach": "larch_taiga",
+          "delta": "larch_taiga"
+        }
+      },
       {
         "name": "Muskeg",
         "geography_biomes": {
@@ -206,44 +250,463 @@
           "delta": "muskeg"
         }
       },
-      {"name": "Gravel Desert"},
-      {"name": "Cold Steppe"},
-      {"name": "Painted Mesa"},
-      {"name": "Prairie"},
-      {"name": "Shrub Steppe"},
-      {"name": "Open Conifer Woodland"},
-      {"name": "Seasonal Woodland"},
-      {"name": "Conifer Woodland"},
-      {"name": "Heather Moorland"},
-      {"name": "Cragland"},
-      {"name": "Birch Woodland"},
-      {"name": "Cedar Woodland"},
-      {"name": "Woodland"},
-      {"name": "Cherry Blossom"},
-      {"name": "Open Plains"},
+      {
+        "name": "Gravel Desert",
+        "geography_biomes": {
+          "standard": "gravel_desert",
+          "hills": "gravel_desert",
+          "mountain": "gravel_desert",
+          "river": "gravel_desert",
+          "canyon": "gravel_desert",
+          "beach": "gravel_desert",
+          "delta": "gravel_desert"
+        }
+      },
+      {
+        "name": "Cold Steppe",
+        "geography_biomes": {
+          "standard": "cold_steppe",
+          "hills": "cold_steppe",
+          "mountain": "cold_steppe",
+          "river": "cold_steppe",
+          "canyon": "cold_steppe",
+          "beach": "cold_steppe",
+          "delta": "cold_steppe"
+        }
+      },
+      {
+        "name": "Painted Mesa",
+        "geography_biomes": {
+          "standard": "painted_mesa",
+          "hills": "painted_mesa",
+          "mountain": "painted_mesa",
+          "river": "painted_mesa(river)",
+          "canyon": "painted_mesa",
+          "beach": "painted_mesa(beach)",
+          "delta": "painted_mesa(delta)"
+        }
+      },
+      {
+        "name": "Prairie",
+        "geography_biomes": {
+          "standard": "prairie",
+          "hills": "prairie",
+          "mountain": "rocky_steppe",
+          "river": "gallery_woodland",
+          "canyon": "prairie",
+          "beach": "gravel_strand",
+          "delta": "reed_marsh"
+        }
+      },
+      {
+        "name": "Shrub Steppe",
+        "geography_biomes": {
+          "standard": "shrub_steppe",
+          "hills": "shrub_steppe",
+          "mountain": "rocky_steppe",
+          "river": "gallery_woodland",
+          "canyon": "shrub_steppe",
+          "beach": "gravel_strand",
+          "delta": "reed_marsh"
+        }
+      },
+      {
+        "name": "Open Conifer Woodland",
+        "geography_biomes": {
+          "standard": "open_conifer_woodland",
+          "hills": "open_conifer_woodland",
+          "mountain": "open_conifer_woodland",
+          "river": "gallery_woodland",
+          "canyon": "open_conifer_woodland",
+          "beach": "gravel_strand",
+          "delta": "reed_marsh"
+        }
+      },
+      {
+        "name": "Seasonal Woodland",
+        "geography_biomes": {
+          "standard": "seasonal_woodland",
+          "river": "seasonal_woodland",
+          "canyon": "seasonal_woodland",
+          "hills": "seasonal_woodland",
+          "mountain": "conifer_woodland(mountains)",
+          "beach": "wind_swept_beach",
+          "delta": "bog"
+        }
+      },
+      {
+        "name": "Conifer Woodland",
+        "geography_biomes": {
+          "standard": "conifer_woodland",
+          "river": "conifer_woodland(river)",
+          "canyon": "conifer_woodland",
+          "hills": "conifer_woodland(hills)",
+          "mountain": "conifer_woodland(mountains)",
+          "beach": "wind_swept_beach",
+          "delta": "bog"
+        }
+      },
+      {
+        "name": "Heather Moorland",
+        "geography_biomes": {
+          "standard": "heather_moorland",
+          "river": "heather_moorland",
+          "canyon": "fen",
+          "hills": "craglands",
+          "mountain": "rocky_highlands",
+          "beach": "rocky_shore",
+          "delta": "bog"
+        }
+      },
+      {
+        "name": "Birch Woodland",
+        "geography_biomes": {
+          "standard": "birch_woodland",
+          "hills": "birch_woodland",
+          "mountain": "birch_aspen",
+          "river": "birch_woodland(river)",
+          "canyon": "fern_gully",
+          "beach": "birch_woodland(beach)",
+          "delta": "cypress_swamp"
+        }
+      },
+      {
+        "name": "Cedar Woodland",
+        "geography_biomes": {
+          "standard": "wet_cedar_woodland",
+          "river": "wet_cedar_woodland",
+          "canyon": "wet_cedar_woodland",
+          "hills": "wet_cedar_woodland",
+          "mountain": "wet_cedar_mountain",
+          "beach": "driftwood_coast",
+          "delta": "cedar_swamp"
+        }
+      },
+      {
+        "name": "Woodland",
+        "geography_biomes": {
+          "standard": "woodland",
+          "hills": "woodland",
+          "mountain": "mountain_oak",
+          "river": "woodland(river)",
+          "canyon": "fern_gully",
+          "beach": "woodland(beach)",
+          "delta": "riparian_woodland"
+        }
+      },
+      {
+        "name": "Cherry Blossom",
+        "geography_biomes": {
+          "standard": "cherry_blossom_grove",
+          "hills": "cherry_blossom_grove",
+          "mountain": "cherry_blossom_grove(mountains)",
+          "river": "cherry_blossom_grove(river)",
+          "canyon": "fern_gully",
+          "beach": "lavender_beach",
+          "delta": "cypress_swamp"
+        }
+      },
+      {
+        "name": "Open Plains",
+        "geography_biomes": {
+          "standard": "open_plains",
+          "hills": "open_plains",
+          "mountain": "open_plains(mountains)",
+          "river": "open_plains(river)",
+          "canyon": "open_plains",
+          "beach": "coastal_dunes",
+          "delta": "salt_marsh"
+        }
+      },
       {"name": "Redwood Grove"},
-      {"name": "Old Growth"},
-      {"name": "Mossy Woodland"},
-      {"name": "Fungal Woodland"},
-      {"name": "Chaparral"},
-      {"name": "Cork Oak Parkland"},
-      {"name": "Open Dune"},
-      {"name": "Salt Flats"},
-      {"name": "Desert Scrub"},
-      {"name": "Joshua Tree Woodland"},
-      {"name": "Cypress Woodland"},
-      {"name": "Longleaf Pine Savanna"},
-      {"name": "Evergreen Broadleaf Forest"},
-      {"name": "Bamboo Woodland"},
-      {"name": "Open Savanna"},
-      {"name": "Wooded Savanna"},
-      {"name": "Savanna Scrub"},
-      {"name": "Monsoon Parkland"},
-      {"name": "Monsoon Forest"},
-      {"name": "Elephant Grassland"},
-      {"name": "Rainforest"},
-      {"name": "Jungle Thicket"},
-      {"name": "Bamboo Forest"}
+      {
+        "name": "Old Growth",
+        "geography_biomes": {
+          "standard": "dark_oak_forest",
+          "river": "dark_oak_forest",
+          "canyon": "dark_oak_forest",
+          "hills": "dark_oak_forest",
+          "mountain": "montane_mountain",
+          "beach": "driftwood_coast",
+          "delta": "swamp"
+        }
+      },
+      {
+        "name": "Mossy Woodland",
+        "geography_biomes": {
+          "standard": "mossy_woodland",
+          "river": "mossy_woodland",
+          "canyon": "mossy_woodland",
+          "hills": "mossy_woodland",
+          "mountain": "montane_mountain",
+          "beach": "driftwood_coast",
+          "delta": "swamp"
+        }
+      },
+      {
+        "name": "Fungal Woodland",
+        "geography_biomes": {
+          "standard": "fungal_growth",
+          "river": "fungal_growth",
+          "canyon": "fungal_growth",
+          "hills": "fungal_growth",
+          "mountain": "fungal_growth",
+          "beach": "fungal_growth",
+          "delta": "fungal_growth"
+        }
+      },
+      {
+        "name": "Chaparral",
+        "geography_biomes": {
+          "standard": "chaparral_flats",
+          "hills": "chaparral_flats(hills)",
+          "mountain": "chaparral_flats(mountains)",
+          "river": "chaparral_flats(river)",
+          "canyon": "chaparral_flats",
+          "beach": "coastal_dunes",
+          "delta": "salt_marsh"
+        }
+      },
+      {
+        "name": "Lebanon Cedar Woodland",
+        "geography_biomes": {
+          "standard": "lebanon_cedar_woodland",
+          "hills": "lebanon_cedar_woodland(hills)",
+          "mountain": "lebanon_cedar_woodland(mountains)",
+          "river": "lebanon_cedar_woodland(river)",
+          "canyon": "lebanon_cedar_woodland",
+          "beach": "lebanon_cedar_woodland(beach)",
+          "delta": "riparian_woodland"
+        }
+      },
+      {
+        "name": "Cork Oak Parkland",
+        "geography_biomes": {
+          "standard": "cork_oak_parkland",
+          "hills": "cork_oak_parkland",
+          "mountain": "cork_oak_parkland",
+          "river": "cork_oak_parkland",
+          "canyon": "cork_oak_parkland",
+          "beach": "cork_oak_parkland",
+          "delta": "cork_oak_parkland"
+        }
+      },
+      {
+        "name": "Open Dune",
+        "geography_biomes": {
+          "standard": "open_dune",
+          "hills": "desert_mountain",
+          "mountain": "desert_mountain",
+          "river": "open_dune(river)",
+          "canyon": "open_dune",
+          "beach": "open_dune",
+          "delta": "open_dune"
+        }
+      },
+      {
+        "name": "Salt Flats",
+        "geography_biomes": {
+          "standard": "salt_flats",
+          "hills": "desert_mountain",
+          "mountain": "desert_mountain",
+          "river": "salt_flats(river)",
+          "canyon": "salt_flats",
+          "beach": "salt_flats(beach)",
+          "delta": "salt_flats(delta)"
+        }
+      },
+      {
+        "name": "Desert Scrub",
+        "geography_biomes": {
+          "standard": "red_scrubland",
+          "hills": "painted_mesa",
+          "mountain": "painted_mesa",
+          "river": "red_scrubland(river)",
+          "canyon": "red_scrubland",
+          "beach": "red_rock_shore",
+          "delta": "red_reed_marsh"
+        }
+      },
+      {
+        "name": "Arid Woodland",
+        "geography_biomes": {
+          "standard": "arid_woodland",
+          "hills": "painted_mesa",
+          "mountain": "painted_mesa",
+          "river": "arid_woodland(river)",
+          "canyon": "arid_woodland",
+          "beach": "red_rock_shore",
+          "delta": "red_reed_marsh"
+        }
+      },
+      {
+        "name": "Cypress Woodland",
+        "geography_biomes": {
+          "standard": "cypress_woodland",
+          "hills": "cypress_woodland",
+          "mountain": "cypress_woodland",
+          "river": "cypress_woodland",
+          "canyon": "cypress_woodland",
+          "beach": "cypress_woodland",
+          "delta": "cypress_woodland"
+        }
+      },
+      {
+        "name": "Longleaf Pine Savanna",
+        "geography_biomes": {
+          "standard": "longleaf_pine_savanna",
+          "hills": "longleaf_pine_savanna",
+          "mountain": "longleaf_pine_savanna",
+          "river": "longleaf_pine_savanna",
+          "canyon": "longleaf_pine_savanna",
+          "beach": "longleaf_pine_savanna",
+          "delta": "longleaf_pine_savanna"
+        }
+      },
+      {
+        "name": "Evergreen Broadleaf Forest",
+        "geography_biomes": {
+          "standard": "evergreen_broadleaf_forest",
+          "hills": "evergreen_broadleaf_forest",
+          "mountain": "evergreen_broadleaf_forest",
+          "river": "evergreen_broadleaf_forest",
+          "canyon": "evergreen_broadleaf_forest",
+          "beach": "evergreen_broadleaf_forest",
+          "delta": "evergreen_broadleaf_forest"
+        }
+      },
+      {
+        "name": "Bamboo Woodland",
+        "geography_biomes": {
+          "standard": "mixed_bamboo_woodland",
+          "river": "mixed_bamboo_woodland(river)",
+          "canyon": "mixed_bamboo_woodland",
+          "hills": "mixed_bamboo_woodland",
+          "mountain": "montane_forest",
+          "beach": "monsoon_coast",
+          "delta": "mangrove_swamp"
+        }
+      },
+      {
+        "name": "Open Savanna",
+        "geography_biomes": {
+          "standard": "open_savanna",
+          "river": "riparian_savanna_woodland",
+          "canyon": "open_savanna",
+          "hills": "open_savanna",
+          "mountain": "rocky_scrubland",
+          "beach": "savanna_dunes",
+          "delta": "flooded_savanna"
+        }
+      },
+      {
+        "name": "Wooded Savanna",
+        "geography_biomes": {
+          "standard": "wooded_savanna",
+          "river": "riparian_savanna_woodland",
+          "canyon": "wooded_savanna",
+          "hills": "wooded_savanna",
+          "mountain": "rocky_scrubland",
+          "beach": "wooded_savanna",
+          "delta": "flooded_savanna"
+        }
+      },
+      {
+        "name": "Savanna Scrub",
+        "geography_biomes": {
+          "standard": "savanna_scrub",
+          "river": "riparian_savanna_woodland",
+          "canyon": "savanna_scrub",
+          "hills": "rocky_scrubland",
+          "mountain": "rocky_scrubland",
+          "beach": "savanna_dunes",
+          "delta": "flooded_savanna"
+        }
+      },
+      {
+        "name": "Monsoon Parkland",
+        "geography_biomes": {
+          "standard": "monsoon_parkland",
+          "river": "monsoon_forest(river)",
+          "canyon": "monsoon_parkland",
+          "hills": "monsoon_parkland",
+          "mountain": "grassy_highlands",
+          "beach": "monsoon_coast",
+          "delta": "floodplain"
+        }
+      },
+      {
+        "name": "Monsoon Forest",
+        "geography_biomes": {
+          "standard": "monsoon_forest",
+          "river": "monsoon_forest(river)",
+          "canyon": "monsoon_forest",
+          "hills": "monsoon_forest(hills)",
+          "mountain": "grassy_highlands",
+          "beach": "monsoon_coast",
+          "delta": "mangrove_swamp"
+        }
+      },
+      {
+        "name": "Elephant Grassland",
+        "geography_biomes": {
+          "standard": "elephant_grassland",
+          "river": "monsoon_forest(river)",
+          "canyon": "elephant_grassland",
+          "hills": "elephant_grassland",
+          "mountain": "grassy_highlands",
+          "beach": "monsoon_coast",
+          "delta": "floodplain"
+        }
+      },
+      {
+        "name": "Rainforest",
+        "geography_biomes": {
+          "standard": "rainforest",
+          "river": "river_jungle",
+          "canyon": "rainforest",
+          "hills": "rainforest",
+          "mountain": "cloud_forest",
+          "beach": "tropical_beach",
+          "delta": "flooded_rainforest"
+        }
+      },
+      {
+        "name": "Mangrove Rainforest",
+        "geography_biomes": {
+          "standard": "rainforest",
+          "river": "river_jungle",
+          "canyon": "rainforest",
+          "hills": "rainforest",
+          "mountain": "cloud_forest",
+          "beach": "tropical_beach",
+          "delta": "mangrove_swamp"
+        }
+      },
+      {
+        "name": "Jungle Thicket",
+        "geography_biomes": {
+          "standard": "jungle_thicket",
+          "river": "river_jungle",
+          "canyon": "jungle_thicket",
+          "hills": "jungle_thicket",
+          "mountain": "cloud_forest",
+          "beach": "tropical_beach",
+          "delta": "flooded_rainforest"
+        }
+      },
+      {
+        "name": "Bamboo Forest",
+        "geography_biomes": {
+          "standard": "bamboo_forest",
+          "river": "bamboo_forest",
+          "canyon": "bamboo_forest",
+          "hills": "bamboo_forest",
+          "mountain": "bamboo_forest",
+          "beach": "tropical_beach",
+          "delta": "flooded_rainforest"
+        }
+      }
     ]
   }
 ]

@@ -8,13 +8,12 @@
   <link rel="stylesheet" href="editor.css">
 </head>
 <body>
+  <a class="project-launch" href="http://127.0.0.1:8765/project">Open project mode</a>
+  <template id="editor-template">
   <header><h1>Rgen Local Climate Editor</h1>
-    <div class="file-actions"><span id="source">climates.json (preview)</span>
-      <button id="reconnect" class="file-button" hidden>Reconnect file</button>
+    <div class="file-actions"><span id="source">rgen/climates.json</span>
       <span id="saved-status" role="status"></span>
       <button id="compare" class="file-button" disabled>Compare Changes</button>
-      <a hidden id="project-link" class="file-button" style="color:inherit" href="http://127.0.0.1:8765/project">Open project editor</a>
-      <button id="open" class="file-button">Open JSON</button>
     </div>
   </header>
   <p id="error" role="alert" hidden></p>
@@ -105,12 +104,43 @@
       <div class="dialog-actions"><button type="button" id="cancel-family">Cancel</button><button type="submit">Add Family</button></div>
     </form>
   </dialog>
-  <script type="application/json" id="initial-data">[{"type":"climate_table","rows":"humidity","columns":"temperature","raw_climate_table":[["A","B","B","B","D","D","D","D","D","E","J","J","J","J","J","J"],["A","B","B","B","C","D","D","D","E","E","E","J","J","J","J","J"],["A","B","B","C","C","C","E","E","E","E","E","E","J","J","J","J"],["","","B","C","C","C","F","E","E","E","I","E","I","L","L","L"],["","","","C","C","C","F","F","F","G","I","I","I","L","L","L"],["","","","","","C","F","F","F","G","G","I","I","L","L","L"],["","","","","","","F","F","H","G","G","I","G","L","L","L"],["","","","","","","","H","H","H","G","G","G","M","L","M"],["","","","","","","","","H","H","H","G","K","M","M","M"],["","","","","","","","","","H","H","K","K","M","M","M"],["","","","","","","","","","","H","K","K","M","M","M"],["","","","","","","","","","","","K","K","M","M","M"],["","","","","","","","","","","","","K","N","N","N"],["","","","","","","","","","","","","","N","N","N"],["","","","","","","","","","","","","","","N","N"],["","","","","","","","","","","","","","","","N"]],"magnus_formula":"k = (magnus_curve_value == null || magnus_curve_value == \"\") ? default_curve_value : magnus_curve_value; humidity \u003c= round(2 + 13 * (temperature / 15) ^ k) ? raw_climate_table[humidity][temperature] : \"X\"","magnus_curve_value":1.25,"default_curve_value":1.25},{"type":"families","families":{"Polar":["A","B"],"Boreal":["C"],"Arid":["D","J"],"Temperate":["E","F","G","H"],"Subtropical":["I","K"],"Tropical":["L","M","N"]}},{"type":"climates","climates":[{"name":"Ice Cap","color":null,"key":"A","ecoregions":[{"name":"Glacier","percentage":100}],"also_eligible":[]},{"name":"Tundra","color":null,"key":"B","ecoregions":[{"name":"Lichen Tundra","percentage":25},{"name":"Dwarf Birch Tundra","percentage":25},{"name":"Frost Barrens","percentage":25},{"name":"Open Boreal","percentage":25}],"also_eligible":[]},{"name":"Subarctic","color":null,"key":"C","ecoregions":[{"name":"Boreal Forest","percentage":45},{"name":"Northern Birch Woodland","percentage":25},{"name":"Open Boreal","percentage":15},{"name":"Larch Taiga","percentage":10},{"name":"Muskeg","percentage":5}],"also_eligible":[]},{"name":"Cold Desert","color":null,"key":"D","ecoregions":[{"name":"Gravel Desert","percentage":34},{"name":"Cold Steppe","percentage":33},{"name":"Painted Mesa","percentage":33}],"also_eligible":[]},{"name":"Dry Temperate","color":null,"key":"E","ecoregions":[{"name":"Prairie","percentage":34},{"name":"Shrub Steppe","percentage":33},{"name":"Open Conifer Woodland","percentage":33}],"also_eligible":["Painted Mesa"]},{"name":"Cool Temperate","color":null,"key":"F","ecoregions":[{"name":"Seasonal Woodland","percentage":25},{"name":"Conifer Woodland","percentage":25},{"name":"Heather Moorland","percentage":25},{"name":"Cragland","percentage":25}],"also_eligible":["Birch Woodland","Cedar Woodland","Prairie"]},{"name":"Warm Temperate","color":null,"key":"G","ecoregions":[{"name":"Woodland","percentage":25},{"name":"Birch Woodland","percentage":25},{"name":"Cherry Blossom","percentage":25},{"name":"Open Plains","percentage":25}],"also_eligible":["Redwood Grove"]},{"name":"Wet Temperate","color":null,"key":"H","ecoregions":[{"name":"Old Growth","percentage":20},{"name":"Cedar Woodland","percentage":20},{"name":"Mossy Woodland","percentage":20},{"name":"Fungal Woodland","percentage":20},{"name":"Redwood Grove","percentage":20}],"also_eligible":[]},{"name":"Mediterranean","color":null,"key":"I","ecoregions":[{"name":"Chaparral","percentage":25},{"name":"Redwood Grove","percentage":25},{"name":"Open Plains","percentage":25},{"name":"Cork Oak Parkland","percentage":25}],"also_eligible":[]},{"name":"Hot Desert","color":null,"key":"J","ecoregions":[{"name":"Open Dune","percentage":20},{"name":"Salt Flats","percentage":20},{"name":"Painted Mesa","percentage":20},{"name":"Desert Scrub","percentage":20},{"name":"Joshua Tree Woodland","percentage":20}],"also_eligible":[]},{"name":"Humid Subtropical","color":null,"key":"K","ecoregions":[{"name":"Cypress Woodland","percentage":25},{"name":"Longleaf Pine Savanna","percentage":25},{"name":"Evergreen Broadleaf Forest","percentage":25},{"name":"Bamboo Woodland","percentage":25}],"also_eligible":[]},{"name":"Dry Tropical","color":null,"key":"L","ecoregions":[{"name":"Open Savanna","percentage":25},{"name":"Wooded Savanna","percentage":25},{"name":"Savanna Scrub","percentage":25},{"name":"Monsoon Parkland","percentage":25}],"also_eligible":[]},{"name":"Tropical Monsoon","color":null,"key":"M","ecoregions":[{"name":"Monsoon Forest","percentage":25},{"name":"Monsoon Parkland","percentage":25},{"name":"Bamboo Woodland","percentage":25},{"name":"Elephant Grassland","percentage":25}],"also_eligible":["Wooded Savanna"]},{"name":"Wet Tropical","color":null,"key":"N","ecoregions":[{"name":"Rainforest","percentage":25},{"name":"Jungle Thicket","percentage":25},{"name":"Bamboo Forest","percentage":25},{"name":"Monsoon Forest","percentage":25}],"also_eligible":["Bamboo Woodland"]}]},{"type":"ecoregions","ecoregions":[{"name":"Glacier","geography_biomes":{"standard":"glacier_error","hills":"glacier_error","mountain":"glacier_error","river":"glacier_error","canyon":"glacier_error","beach":"glacier_error","delta":"glacier_error"}},{"name":"Lichen Tundra"},{"name":"Dwarf Birch Tundra"},{"name":"Frost Barrens"},{"name":"Open Boreal","geography_biomes":{"standard":"open_boreal_woodland","river":"boreal_forest","canyon":"open_boreal_woodland","hills":"open_boreal_woodland","mountain":"northern_highlands","beach":"northern_shore","delta":"muskeg"}},{"name":"Boreal Forest","geography_biomes":{"standard":"boreal_forest","river":"boreal_forest","canyon":"boreal_forest","hills":"boreal_forest(hills)","mountain":"subalpine_forest","beach":"northern_shore","delta":"muskeg"}},{"name":"Northern Birch Woodland","geography_biomes":{"standard":"northern_birch_woodland","river":"northern_birch_woodland(river)","canyon":"northern_birch_woodland","hills":"northern_birch_woodland","mountain":"subalpine_forest","beach":"northern_shore","delta":"muskeg"}},{"name":"Larch Taiga"},{"name":"Muskeg","geography_biomes":{"standard":"muskeg","river":"muskeg","canyon":"muskeg","hills":"boreal_forest","mountain":"northern_highlands","beach":"northern_shore","delta":"muskeg"}},{"name":"Gravel Desert"},{"name":"Cold Steppe"},{"name":"Painted Mesa"},{"name":"Prairie"},{"name":"Shrub Steppe"},{"name":"Open Conifer Woodland"},{"name":"Seasonal Woodland"},{"name":"Conifer Woodland"},{"name":"Heather Moorland"},{"name":"Cragland"},{"name":"Birch Woodland"},{"name":"Cedar Woodland"},{"name":"Woodland"},{"name":"Cherry Blossom"},{"name":"Open Plains"},{"name":"Redwood Grove"},{"name":"Old Growth"},{"name":"Mossy Woodland"},{"name":"Fungal Woodland"},{"name":"Chaparral"},{"name":"Cork Oak Parkland"},{"name":"Open Dune"},{"name":"Salt Flats"},{"name":"Desert Scrub"},{"name":"Joshua Tree Woodland"},{"name":"Cypress Woodland"},{"name":"Longleaf Pine Savanna"},{"name":"Evergreen Broadleaf Forest"},{"name":"Bamboo Woodland"},{"name":"Open Savanna"},{"name":"Wooded Savanna"},{"name":"Savanna Scrub"},{"name":"Monsoon Parkland"},{"name":"Monsoon Forest"},{"name":"Elephant Grassland"},{"name":"Rainforest"},{"name":"Jungle Thicket"},{"name":"Bamboo Forest"}]}]</script>
-  <script src="nouislider.min.js"></script>
-  <script src="../../rgen/rgen-biome/biome-names.js"></script>
-  <script src="geography.js"></script>
-  <script src="climate-mix.js"></script>
-  <script src="editor.js"></script>
-  <script src="ecoregion.js"></script>
+  </template>
+  <script>
+    async function openProject() {
+      const launcher = document.querySelector(".project-launch");
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.textContent = "Loading rgen/climates.json…";
+      launcher.replaceWith(status);
+      try {
+        const response = await fetch("/project/climates.json", {cache: "no-store"});
+        if (!response.ok) throw Error("Could not read rgen/climates.json.");
+        const data = await response.json();
+        document.body.classList.add("loading-project");
+        document.body.append(document.getElementById("editor-template").content);
+        for (const src of ["nouislider.min.js", "../../rgen/rgen-biome/biome-names.js", "geography.js",
+                           "climate-mix.js", "editor.js", "ecoregion.js"]) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = () => reject(Error("Could not load " + src));
+            document.body.append(script);
+          });
+        }
+        load(data);
+        projectRevision = response.headers.get("ETag");
+        status.remove();
+        document.body.classList.remove("loading-project");
+        requestAnimationFrame(() => resize(el("edit").offsetHeight, false));
+      } catch (error) {
+        document.body.replaceChildren(status);
+        document.body.classList.remove("loading-project");
+        status.setAttribute("role", "alert");
+        status.textContent = "Could not open the climate editor. " + error.message;
+      }
+    }
+    if (location.hostname === "127.0.0.1" && location.pathname === "/project") openProject();
+  </script>
 </body>
 </html>
