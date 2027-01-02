@@ -1,18 +1,44 @@
 # Climate Planning
 
+## WIP and temporary biome checklist
+
+### Temporary ecoregions
+
+Each uses one interim surface across all seven land geographies.
+
+- [ ] **Lichen Tundra** (Tundra) — add visible lichen to the open tundra surface.
+- [ ] **Dwarf Birch Tundra** (Tundra) — add low birch scrub.
+- [ ] **Frost Barrens** (Tundra) — design its terrain and ground cover. It currently uses the old snow-over-dirt Tundra builder.
+- [ ] **Larch Taiga** (Subarctic) — build the larch canopy over the existing podzol surface.
+- [ ] **Gravel Desert** (Cold Desert) — develop its geography variants from the gravel-over-stone surface.
+- [ ] **Cold Steppe** (Cold Desert) — develop the steppe terrain and revisit Rocky Steppe as a possible standard biome.
+- [ ] **Cork Oak Parkland** (Mediterranean) — add cork oak vegetation.
+- [ ] **Cypress Woodland** (Humid Subtropical) — add cypress woodland vegetation to the peat surface.
+- [ ] **Longleaf Pine Savanna** (Humid Subtropical) — build the pine savanna vegetation and geography variants.
+- [ ] **Evergreen Broadleaf Forest** (Humid Subtropical) — build the broadleaf canopy and geography variants.
+
+### Partly built ecoregions
+
+- [ ] **Glacier** (Ice Cap) — define the elevation bands and watershed conditions that select glacier variants. The packed-ice surface already generates.
+- [ ] **Open Boreal** (Tundra and Subarctic) — review the existing sparse woodland for its Tundra role before changing the shared builder.
+- [ ] **Heather Moorland** (Cool Temperate) — develop the standard and river moorland. Both currently use a plain grass surface.
+- [ ] **Old Growth** (Wet Temperate) — add the dark oak forest to the grass-over-dirt surface.
+- [ ] **Cedar Woodland** (Wet Temperate) — add the wet cedar forest to the grass-over-dirt surface.
+- [ ] **Mossy Woodland** (Wet Temperate) — add woodland trees and moss cover.
+- [ ] **Fungal Woodland** (Wet Temperate) — decide what to add beyond the existing mycelium and brown mushroom carpet.
+
+### Geography-specific biomes
+
+- [ ] **Fen** (Heather Moorland canyons) — develop the wetland beyond its temporary peat surface.
+- [ ] **Montane Mountain** and **Wet Cedar Mountain** (Wet Temperate mountains) — develop the two mountain variants. Both currently use grass over dirt.
+- [ ] **Driftwood Coast** (Wet Temperate beaches) — develop the coast beyond its sand surface.
+- [ ] **Swamp** and **Cedar Swamp** (Wet Temperate deltas) — develop the two swamp variants. Both currently use grass over dirt.
+
+[Interim surface builders](../rgen/rgen-biome/src/biome/temporary.rs) · [Ice Cap builder](../rgen/rgen-biome/src/biome/ice_cap.rs) · [Wet Temperate builders](../rgen/rgen-biome/src/biome/wet_temperate.rs)
+
+## How climate planning works
+
 Work through the climates in key order. For each climate, decide which ecoregions belong, map their geographies to existing biome builders where they fit, then settle the percentages. An ecoregion shared by two climates keeps its geography assignments and can have a different percentage in each.
-
-## Temporary whole-ecoregion biomes
-
-Each ecoregion below currently uses one temporary surface builder across all seven land geographies. Replace these assignments as geography-specific biomes and vegetation are built.
-
-| Climate | Temporary biomes |
-| --- | --- |
-| B · Tundra | Lichen Tundra, Dwarf Birch Tundra, Frost Barrens |
-| C · Subarctic | Larch Taiga |
-| D · Cold Desert | Gravel Desert, Cold Steppe |
-| I · Mediterranean | Cork Oak Parkland |
-| K · Humid Subtropical | Cypress Woodland, Longleaf Pine Savanna, Evergreen Broadleaf Forest |
 
 The editor, game generator, and Rust viewer use the project climate JSON. Rust supplies each named biome builder. The generator reads a snapshot at startup. Set `RGEN_CLIMATES_PATH` to choose a specific file. In a repository checkout it finds the project file; packaged builds include a copy for installations without one. Reload the process after submitting changes.
 
@@ -147,12 +173,16 @@ Redwood Grove appeared on Warm Temperate’s earlier eligibility list. It was re
 
 ## H · Wet Temperate
 
-| Old RGen biome | JSON ecoregion | Share in both |
-| --- | --- | ---: |
-| Dark Oak Forest | Old Growth | 45% |
-| Wet Cedar Woodland | Cedar Woodland | 20% |
-| Mossy Woodland | Mossy Woodland | 33% |
-| Fungal Growth | Fungal Woodland | 2% |
+All four Wet Temperate ecoregions are **WIP** and already participate in generation.
+
+| Ecoregion | Standard biome | Share | Current RGen implementation |
+| --- | --- | ---: | --- |
+| Old Growth | Dark Oak Forest | 45% | Grass over dirt. The builder has no dark oak tree placer. |
+| Cedar Woodland | Wet Cedar Woodland | 20% | Grass over dirt. The builder has no cedar tree placer. |
+| Mossy Woodland | Mossy Woodland | 33% | Grass over dirt. The builder has no moss or tree placer. |
+| Fungal Woodland | Fungal Growth | 2% | Mycelium with clumps of brown mushroom carpet. This builder runs across all seven land geographies. |
+
+[Wet Temperate builders](../rgen/rgen-biome/src/biome/wet_temperate.rs)
 
 All four ecoregions use their old RGen geography assignments. Redwood Grove appeared in the earlier Wet Temperate draft.
 
