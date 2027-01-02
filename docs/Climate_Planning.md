@@ -51,19 +51,20 @@ The old column follows the Rust standard-terrain rows. The new column lists the 
 | Climate | Old RGen | New JSON |
 | --- | --- | --- |
 | A · Ice Cap | One ice biome (`glacier_error`) | Glacier |
-| B · Tundra | One Tundra biome | Lichen Tundra, Dwarf Birch Tundra, Frost Barrens, Open Boreal |
-| C · Subarctic | Boreal Forest, Northern Birch Woodland, Open Boreal, Muskeg | Boreal Forest, Northern Birch Woodland, Open Boreal, Larch Taiga, Muskeg |
-| D · Cold Desert | No such climate | Gravel Desert, Cold Steppe |
-| E · Dry Temperate | Prairie, Shrub Steppe, Open Conifer Woodland, Charred Woodland | Prairie, Shrub Steppe, Open Conifer Woodland |
-| F · Cool Temperate | Seasonal Woodland, Conifer Woodland, Craglands, Bogland | Seasonal Woodland, Conifer Woodland, Heather Moorland |
-| G · Warm Temperate | Woodland, Birch Woodland, Cherry Blossom Grove | Woodland, Birch Woodland, Cherry Blossom, Open Plains |
-| H · Wet Temperate | Dark Oak Forest, Wet Cedar Woodland, Mossy Woodland, Fungal Growth | Old Growth, Cedar Woodland, Mossy Woodland, Fungal Woodland |
-| I · Mediterranean | Chaparral Flats, Open Plains, Lebanon Cedar Woodland | Chaparral, Open Plains, Lebanon Cedar Woodland, Cork Oak Parkland |
-| J · Hot Desert | Hot Desert: Open Dune, Green Desert, Salt Desert. Badlands: Painted Mesa, Red Scrubland, Arid Woodland | Open Dune, Salt Flats, Painted Mesa, Desert Scrub, Arid Woodland |
-| K · Humid Subtropical | No such climate | Cypress Woodland, Longleaf Pine Savanna, Evergreen Broadleaf Forest, Bamboo Woodland |
-| L · Dry Tropical | Open Savanna, Wooded Savanna, Savanna Scrub | Open Savanna, Wooded Savanna, Savanna Scrub, Monsoon Parkland |
-| M · Tropical Monsoon | Monsoon Forest, Monsoon Parkland, Mixed Bamboo Woodland, Elephant Grassland | Monsoon Forest, Monsoon Parkland, Bamboo Woodland, Elephant Grassland |
-| N · Wet Tropical | Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest | Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest |
+| B · Polar Tundra | No separate climate | Frost Barrens |
+| C · Tundra | One Tundra biome | Lichen Tundra, Dwarf Birch Tundra, Frost Barrens, Open Boreal |
+| D · Subarctic | Boreal Forest, Northern Birch Woodland, Open Boreal, Muskeg | Boreal Forest, Northern Birch Woodland, Open Boreal, Larch Taiga, Muskeg |
+| E · Cold Desert | No such climate | Gravel Desert, Cold Steppe |
+| F · Dry Temperate | Prairie, Shrub Steppe, Open Conifer Woodland, Charred Woodland | Prairie, Shrub Steppe, Open Conifer Woodland |
+| G · Cool Temperate | Seasonal Woodland, Conifer Woodland, Craglands, Bogland | Seasonal Woodland, Conifer Woodland, Heather Moorland |
+| H · Warm Temperate | Woodland, Birch Woodland, Cherry Blossom Grove | Woodland, Birch Woodland, Cherry Blossom, Open Plains |
+| I · Wet Temperate | Dark Oak Forest, Wet Cedar Woodland, Mossy Woodland, Fungal Growth | Old Growth, Cedar Woodland, Mossy Woodland, Fungal Woodland |
+| J · Mediterranean | Chaparral Flats, Open Plains, Lebanon Cedar Woodland | Chaparral, Open Plains, Lebanon Cedar Woodland, Cork Oak Parkland |
+| K · Hot Desert | Hot Desert: Open Dune, Green Desert, Salt Desert. Badlands: Painted Mesa, Red Scrubland, Arid Woodland | Open Dune, Salt Flats, Painted Mesa, Desert Scrub, Arid Woodland |
+| L · Humid Subtropical | No such climate | Cypress Woodland, Longleaf Pine Savanna, Evergreen Broadleaf Forest, Bamboo Woodland |
+| M · Dry Tropical | Open Savanna, Wooded Savanna, Savanna Scrub | Open Savanna, Wooded Savanna, Savanna Scrub, Monsoon Parkland |
+| N · Tropical Monsoon | Monsoon Forest, Monsoon Parkland, Mixed Bamboo Woodland, Elephant Grassland | Monsoon Forest, Monsoon Parkland, Bamboo Woodland, Elephant Grassland |
+| O · Wet Tropical | Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest | Rainforest, Mangrove Rainforest, Jungle Thicket, Bamboo Forest |
 
 ## A · Ice Cap
 
@@ -84,7 +85,11 @@ The previous JSON draft split Ice Cap evenly. The original Rust table used a sin
 
 [Climate definitions](../rgen/climates.json) · [Old climate tables](../rgen/rgen-biome/src/table.rs) · [Ice Cap builder](../rgen/rgen-biome/src/biome/ice_cap.rs)
 
-## B · Tundra
+## B · Polar Tundra
+
+Polar Tundra uses Frost Barrens at 100%.
+
+## C · Tundra
 
 Keep all four planned ecoregions. All four need biome work. The old Tundra builder places snow over dirt across all seven land geographies.
 
@@ -99,7 +104,7 @@ The JSON draft gives each ecoregion 25%. The proposed mix favors Lichen Tundra a
 
 [Old Tundra builder](../rgen/rgen-biome/src/biome/tundra.rs) · [Open Boreal builder](../rgen/rgen-biome/src/biome/sub_arctic.rs)
 
-## C · Subarctic
+## D · Subarctic
 
 | Ecoregion | Old Rust share | Current JSON share |
 | --- | ---: | ---: |
@@ -113,7 +118,7 @@ The four returning ecoregions carry forward their Rust geography assignments. Op
 
 **Deferred pocket review.** Subarctic is a good candidate for a future review of pockets. The recommendation is to remove Muskeg and Open Boreal from the standalone Subarctic mix and have them occur as pockets. Some aspects of Northern Birch Woodland may also suit pockets; which aspects to move remains open. The percentages above describe the current mix. Pocket placement and any redistribution of those percentages are deferred.
 
-## D · Cold Desert
+## E · Cold Desert
 
 Keep Cold Desert and both planned ecoregions, **Gravel Desert** and **Cold Steppe**. The current draft gives each a 50% share.
 
@@ -125,7 +130,7 @@ Keep Cold Desert and both planned ecoregions, **Gravel Desert** and **Cold Stepp
 
 **Deferred builder idea.** Consider using Dry Temperate’s Rocky Steppe mountain biome as the standard biome for Cold Steppe in Cold Desert. Revisit this when designing Cold Steppe.
 
-## E · Dry Temperate
+## F · Dry Temperate
 
 | Ecoregion | Old RGen | New JSON |
 | --- | ---: | ---: |
@@ -138,7 +143,7 @@ Exclude Painted Mesa from Dry Temperate, including its also-eligible list.
 
 **Deferred pocket idea.** Charred Woodland could become a burned-out forest pocket. Its range is open: Dry Temperate alone, or both Dry Temperate and Warm Temperate.
 
-## F · Cool Temperate
+## G · Cool Temperate
 
 Old RGen used Seasonal Woodland (45%), Conifer Woodland (30%), Craglands (20%), and Bogland (5%). The new mix uses Seasonal Woodland, Conifer Woodland, and Heather Moorland. Their provisional shares are 34%, 33%, and 33%, preserving the draft’s equal weighting to the nearest whole percent.
 
@@ -154,7 +159,7 @@ Old RGen used Seasonal Woodland (45%), Conifer Woodland (30%), Craglands (20%), 
 
 The Conifer Woodland assignments use the existing geography-qualified builders for rivers, hills, and mountains. Heather Moorland and Fen use interim surface builders. Bogland and Craglands are candidates for future pockets. Craglands also continues as the hills biome within Heather Moorland.
 
-## G · Warm Temperate
+## H · Warm Temperate
 
 | Ecoregion | Old RGen | Current JSON | Planning mix |
 | --- | ---: | ---: | ---: |
@@ -171,7 +176,7 @@ Redwood Grove appeared on Warm Temperate’s earlier eligibility list. It was re
 - Should cedar appear in pockets or have its own ecoregion?
 - Should Aspen become a pocket and Birch Woodland return to all birch? The old Rust mountain row uses Birch Aspen. This idea is deferred.
 
-## H · Wet Temperate
+## I · Wet Temperate
 
 All four Wet Temperate ecoregions are **WIP** and already participate in generation.
 
@@ -191,7 +196,7 @@ All four ecoregions use their old RGen geography assignments. Redwood Grove appe
 - Would Cedar Woodland and Redwood Grove produce distinct enough forests to warrant separate ecoregions? Compare their planned canopies and understories.
 - Is Fungal Woodland too rare at 2%? That weight controls selection within Wet Temperate. It does not specify an individual woodland’s dimensions. Should it occur more often here, or should fungal landscapes have their own climate with a place in the climate table?
 
-## I · Mediterranean
+## J · Mediterranean
 
 | Ecoregion | Old RGen | Current JSON |
 | --- | ---: | ---: |
@@ -206,7 +211,7 @@ Keep the full Lebanon Cedar Woodland name for the Mediterranean ecoregion and bi
 
 Redwood Grove appeared in the earlier Mediterranean draft. A coastal redwood forest remains an idea for later discussion.
 
-## J · Hot Desert
+## K · Hot Desert
 
 **BADLANDS AND DESERT REVIEW IS DEEPLY NEEDED. THESE BIOMES NEED TO BE REDONE.**
 
@@ -223,7 +228,7 @@ The equal shares are provisional. Joshua Tree Woodland was dropped. The five ret
 
 **Pocket and watershed review.** Explore both Green Desert and Salt Flats as pockets and as effects of the watershed. In particular, consider whether the path of salt runoff and where it collects should determine where salt flats form. Old Green Desert shared the Open Dune surface but had lush river, beach, and delta variants. Revisit those water-linked features alongside the salt runoff design. Salt Flats stays in the standalone mix during this review.
 
-## K · Humid Subtropical
+## L · Humid Subtropical
 
 Keep all four ecoregions at their current 25% shares. Old RGen has no Humid Subtropical composition.
 
@@ -236,7 +241,7 @@ Keep all four ecoregions at their current 25% shares. Old RGen has no Humid Subt
 
 [Cypress Swamp builder](../rgen/rgen-biome/src/biome/warm_temperate.rs) · [Mixed Bamboo Woodland builders](../rgen/rgen-biome/src/biome/monsoon.rs)
 
-## L · Dry Tropical
+## M · Dry Tropical
 
 | Ecoregion | Old RGen (Savanna) | New JSON |
 | --- | ---: | ---: |
@@ -247,7 +252,7 @@ Keep all four ecoregions at their current 25% shares. Old RGen has no Humid Subt
 
 The three savanna ecoregions retain their seven geography assignments, including Riparian Savanna Woodland along rivers, Rocky Scrubland on mountains, and Flooded Savanna in deltas. Monsoon Parkland shares its definition with Tropical Monsoon. Its rivers use Monsoon Forest (river), its mountains use Grassy Highlands, and its deltas use Floodplain. Its 10% share applies throughout Dry Tropical.
 
-## M · Tropical Monsoon
+## N · Tropical Monsoon
 
 | Ecoregion | Old RGen | New JSON |
 | --- | ---: | ---: |
@@ -258,7 +263,7 @@ The three savanna ecoregions retain their seven geography assignments, including
 
 All four use their old Monsoon geography assignments. Monsoon Forest and Bamboo Woodland use Mangrove Swamp in deltas. Parkland and Elephant Grassland use Floodplain. Wooded Savanna remains listed as also eligible, with no assigned percentage.
 
-## N · Wet Tropical
+## O · Wet Tropical
 
 | Ecoregion | Old RGen | New JSON |
 | --- | ---: | ---: |

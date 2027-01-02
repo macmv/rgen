@@ -30,6 +30,11 @@ function regionBiomeNames(region) {
   return [...new Set([...(region?.biomes || []).map(refName), ...Object.values(region?.geography_biomes || {})])];
 }
 
+function allBiomeIds() {
+  return [...new Set([...biomeLabels.keys(), ...[...regions.values()].flatMap(regionBiomeNames),
+    ...climates.flatMap(c => Object.values(c.geography_biomes || {}).map(qualifiedBiome))])].sort();
+}
+
 function renderGeographicBiomes(mix, names) {
   const panel = node("section");
   panel.className = "geo-panel";
@@ -92,7 +97,7 @@ function editGeographies(region, group, opener) {
     label.append(checkbox, geographyTitle(id));
     choices.append(label);
   }
-  const options = new Set([...biomeLabels.keys(), ...[...regions.values()].flatMap(regionBiomeNames)]);
+  const options = allBiomeIds();
   el("geo-options").replaceChildren(...[...options].sort().map(name => Object.assign(new Option(biomeLabel(name), name), {label: biomeLabel(name)})));
   const ids = new Set(group.map(geo => region.geography_biomes?.[geo]));
   input.value = ids.size === 1 ? region.geography_biomes?.[group[0]] || "" : "";

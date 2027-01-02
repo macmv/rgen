@@ -131,13 +131,13 @@ function editPocket(region, index) {
 }
 
 el("pocket-cancel").onclick = () => el("pocket-dialog").close();
-el("add-region").onclick = () => {
+function openRegionDialog() {
   el("region-name").value = "";
   el("region-name").setCustomValidity("");
   el("region-membership").textContent = "Add as also eligible in " + selectedClimate.name + ".";
   el("region-dialog").showModal();
   el("region-name").focus();
-};
+}
 el("region-name").oninput = event => event.target.setCustomValidity("");
 el("region-cancel").onclick = () => el("region-dialog").close();
 el("region-form").onsubmit = event => {

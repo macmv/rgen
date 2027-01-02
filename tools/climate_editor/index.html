@@ -31,9 +31,9 @@
       <section class="panel hierarchy" aria-labelledby="hierarchy-title">
         <div class="hierarchy-scroll">
         <div class="section-head"><h2 id="hierarchy-title">Hierarchy</h2>
-          <div id="settings" role="group" aria-label="Hierarchy settings"><label><input id="families" type="checkbox"> Show families</label></div>
+          <div id="settings" role="group" aria-label="Hierarchy settings"><label><input id="categorized" type="checkbox" checked> Categorize by parent</label><label><input id="families" type="checkbox"> Show families</label></div>
         </div>
-        <nav id="path" aria-label="Hierarchy path"></nav>
+        <div class="hierarchy-actions"><nav id="path" aria-label="Hierarchy path"></nav><button id="hierarchy-add" hidden></button></div>
         <div class="list-heading"><h3 id="level"></h3><span id="count"></span></div>
         <div id="entries"></div>
         </div>
@@ -45,7 +45,7 @@
     <section id="edit" aria-labelledby="edit-title">
       <div id="handle" role="separator" tabindex="0" aria-label="Resize edit panel" aria-orientation="horizontal" aria-controls="edit" title="Drag or use the up and down arrow keys"><i></i></div>
       <div class="edit-content">
-        <div class="section-head"><div class="edit-heading"><button id="bookmark-page" hidden aria-label="Bookmark this page" aria-pressed="false"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M3 2h10v15l-5-3.5L3 17z"/></svg></button><h2 id="edit-title">Edit panel</h2><button id="rename-item" hidden aria-label="Rename item">✎</button></div><button id="add-region" hidden>Add Ecoregion</button><button id="add-family" hidden>Add Family</button></div>
+        <div class="section-head"><div class="edit-heading"><button id="bookmark-page" hidden aria-label="Bookmark this page" aria-pressed="false"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M3 2h10v15l-5-3.5L3 17z"/></svg></button><h2 id="edit-title">Edit panel</h2><button id="rename-item" hidden aria-label="Rename item">✎</button></div></div>
         <div id="edit-body"></div>
       </div>
     </section>
@@ -95,6 +95,15 @@
         <label>Diameter (blocks) <input id="pocket-diameter" type="number" min="1" step="1" required></label></div>
       <fieldset><legend>Eligible geographies</legend><div id="pocket-geographies"></div></fieldset>
       <div class="dialog-actions"><button type="button" id="pocket-cancel">Cancel</button><button>Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="new-climate" aria-labelledby="new-climate-title">
+    <form id="climate-form">
+      <h2 id="new-climate-title">Add Climate</h2>
+      <label>Climate name <input id="climate-name" required></label>
+      <label>Table key <input id="climate-key" required></label>
+      <label>Initial ecoregion (100%) <select id="climate-initial" required></select></label>
+      <div class="dialog-actions"><button type="button" id="cancel-climate">Cancel</button><button>Add Climate</button></div>
     </form>
   </dialog>
   <dialog id="new-family" aria-labelledby="new-family-title">

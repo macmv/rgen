@@ -67,6 +67,18 @@ function load(data) {
   if (bookmarkStore !== storageKey) {
     bookmarkStore = storageKey;
     bookmarks = readBookmarks();
+    // Older project bookmarks stored the letter before Polar Tundra moved from O to B.
+    if (cs.some(c => c.key === "B" && c.name === "Polar Tundra")) {
+      let migrated = false;
+      for (const mark of bookmarks) {
+        if (!mark.climate || mark.climateKeyVersion === 2) continue;
+        if (mark.climate === "O") mark.climate = "B";
+        else if (/^[B-N]$/.test(mark.climate)) mark.climate = String.fromCharCode(mark.climate.charCodeAt(0) + 1);
+        mark.climateKeyVersion = 2;
+        migrated = true;
+      }
+      if (migrated) saveBookmarks();
+    }
     for (const mark of bookmarks) if (mark.biome) mark.biome = qualifiedBiome(mark.biome);
   }
   climateDocument = data;
@@ -148,7 +160,7 @@ function saveBookmarks() {
 }
 
 function renderBookmarks() {
-  const page = selectedClimate ? {climate: selectedClimate.key, region: selectedRegion, biome: selectedBiome} :
+  const page = selectedClimate ? {climate: selectedClimate.key, climateKeyVersion: 2, region: selectedRegion, biome: selectedBiome} :
     selectedFamily ? {family: selectedFamily} : null;
   const matches = mark => page && mark.family === page.family && mark.climate === page.climate &&
     mark.region === page.region && mark.biome === page.biome;
@@ -170,8 +182,8 @@ function renderBookmarks() {
   for (const mark of bookmarks) {
     const climate = climates.find(c => c.key === mark.climate);
     if (mark.family ? !familyMembers.has(mark.family) : !climate) continue;
-    if (mark.region && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) continue;
-    if (mark.biome && !regionBiomeNames(regions.get(mark.region)).includes(mark.biome)) continue;
+    if (mark.region && !regions.has(mark.region) && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) continue;
+    if (mark.biome && !allBiomeIds().includes(mark.biome)) continue;
     const path = [mark.family || climate.name, mark.region, mark.biome].filter(Boolean);
     const button = node("button", mark.biome ? biomeLabel(mark.biome) : path[path.length - 1]);
     button.title = path.join(" / ");
@@ -185,6 +197,8 @@ function renderBookmarks() {
         selectedClimate = climate;
         selectedFamily = familyOf(climate);
         viewingUnassigned = !selectedFamily;
+        if ((mark.region && ![...climate.ecoregions, ...(climate.also_eligible || [])].some(r => refName(r) === mark.region)) ||
+            (mark.biome && !regionBiomeNames(regions.get(mark.region)).includes(mark.biome))) el("categorized").checked = false;
         selectedRegion = mark.region;
         selectedBiome = mark.biome;
         renderHierarchy();
@@ -197,6 +211,7 @@ function renderBookmarks() {
 
 function renderHierarchy() {
   const families = el("families").checked;
+  const categorized = el("categorized").checked;
   const path = el("path"), entries = el("entries");
   path.replaceChildren(); entries.replaceChildren();
   function crumb(name, back) {
@@ -223,7 +238,7 @@ function renderHierarchy() {
   if (selectedBiome) { level = biomeLabel(selectedBiome); }
   else if (selectedRegion) {
     level = "Biomes";
-    for (const name of regionBiomeNames(regions.get(selectedRegion))) {
+    for (const name of categorized ? regionBiomeNames(regions.get(selectedRegion)) : allBiomeIds()) {
       entry(biomeLabel(name), name, () => { selectedBiome = name; renderHierarchy(); }).title = name;
     }
     if (!entries.childElementCount) {
@@ -239,12 +254,13 @@ function renderHierarchy() {
     for (const name of selectedClimate.also_eligible || []) {
       if (!choices.has(name)) choices.set(name, "Also eligible");
     }
+    if (!categorized) for (const name of regions.keys()) if (!choices.has(name)) choices.set(name, "");
     for (const [name, detail] of choices) {
       entry(name, detail, () => chooseRegion(name)).dataset.region = name;
     }
   } else if (!families || selectedFamily || viewingUnassigned) {
     level = "Climates";
-    for (const c of climates.filter(c => !families || familyOf(c) === selectedFamily)) {
+    for (const c of climates.filter(c => !categorized || !families || familyOf(c) === selectedFamily)) {
       entry(c.name, "", () => chooseClimate(c), c);
     }
   } else {
@@ -257,6 +273,18 @@ function renderHierarchy() {
     if (climates.some(c => familyOf(c) === null)) {
       entry("Unassigned climates", "", () => { viewingUnassigned = true; renderHierarchy(); });
     }
+  }
+  const add = el("hierarchy-add");
+  const actions = {
+    Families: ["Add Family", openFamilyDialog],
+    Climates: ["Add Climate", openClimateDialog],
+    Ecoregions: ["Add Ecoregion", openRegionDialog],
+    Biomes: ["Add Biome", () => editGeographies(regions.get(selectedRegion), [], add)]
+  };
+  add.hidden = !!selectedBiome;
+  if (!selectedBiome) {
+    [add.textContent, add.onclick] = actions[level];
+    add.disabled = level === "Biomes" && !regions.has(selectedRegion);
   }
   renderEditPanel(families);
   renderBookmarks();
@@ -297,8 +325,6 @@ function renderEditPanel(showFamilies) {
   pencil.title = "Rename " + type.toLowerCase();
   pencil.setAttribute("aria-label", pencil.title);
   pencil.onclick = () => renameItem(type, name);
-  el("add-family").hidden = !isFamily;
-  el("add-region").hidden = !selectedClimate || !!selectedBiome;
   if (selectedRegion && !selectedBiome) renderRegionPage(body, selectedRegion);
   if (selectedClimate && !selectedRegion) renderClimateMix(body, selectedClimate);
   if (!isFamily || !selectedFamily) return;
@@ -342,7 +368,7 @@ function renderEditPanel(showFamilies) {
     body.append(row);
     paint(key, c);
   }
-  const add = node("button", "+ Add climate");
+  const add = node("button", "Assign existing climate");
   add.className = "add-member";
   add.disabled = outsiders.length === 0;
   add.onclick = () => {
@@ -451,12 +477,12 @@ function changed() {
   renderHierarchy();
 }
 
-el("add-family").onclick = () => {
+function openFamilyDialog() {
   el("family-name").value = "";
   el("family-name").setCustomValidity("");
   el("new-family").showModal();
   el("family-name").focus();
-};
+}
 el("cancel-family").onclick = () => el("new-family").close();
 el("family-name").oninput = event => event.target.setCustomValidity("");
 el("family-form").onsubmit = event => {
@@ -470,6 +496,42 @@ el("family-form").onsubmit = event => {
   familyMembers.set(name, new Set());
   el("new-family").close();
   editFamily(name);
+  changed();
+};
+function openClimateDialog() {
+  const form = el("climate-form");
+  form.reset();
+  const used = new Set(climates.map(c => c.key.toUpperCase()));
+  let index = 0;
+  function keyAt(i) {
+    return i < 26 ? String.fromCharCode(65 + i) : keyAt(Math.floor(i / 26) - 1) + keyAt(i % 26);
+  }
+  while (used.has(keyAt(index)) || keyAt(index) === "X") index++;
+  el("climate-key").value = keyAt(index);
+  for (const id of ["climate-name", "climate-key"]) el(id).setCustomValidity("");
+  const choices = [...regions.values()].filter(r => r.geography_biomes?.standard);
+  el("climate-initial").replaceChildren(new Option("Choose an ecoregion…", ""),
+    ...choices.map(r => new Option(r.name, r.name)));
+  el("new-climate").showModal();
+  el("climate-name").focus();
+}
+el("cancel-climate").onclick = () => el("new-climate").close();
+el("climate-form").oninput = event => event.target.setCustomValidity("");
+el("climate-form").onsubmit = event => {
+  event.preventDefault();
+  const nameField = el("climate-name"), keyField = el("climate-key");
+  const name = nameField.value.trim(), key = keyField.value.trim().toUpperCase();
+  if (!name || climates.some(c => c.name.toLowerCase() === name.toLowerCase()))
+    nameField.setCustomValidity("Enter a unique climate name.");
+  if (!key || key === "X" || climates.some(c => c.key.toUpperCase() === key))
+    keyField.setCustomValidity("Choose an unused key. X is reserved for masked cells.");
+  if (!event.target.reportValidity()) return;
+  const climate = {name, key, color: null, ecoregions: [{name: el("climate-initial").value, percentage: 100}], also_eligible: []};
+  climates.push(climate);
+  if (el("families").checked && selectedFamily) assignFamily(climate, selectedFamily);
+  el("new-climate").close();
+  chooseClimate(climate);
+  renderGrid();
   changed();
 };
 function isRecord(value) {
@@ -631,6 +693,11 @@ el("grid").onkeydown = event => {
   event.preventDefault();
 };
 el("cancel-cell").onclick = () => el("cell-picker").close();
+el("categorized").onchange = () => {
+  if (el("categorized").checked && selectedBiome && !regionBiomeNames(regions.get(selectedRegion)).includes(selectedBiome)) selectedBiome = null;
+  if (el("categorized").checked && selectedRegion && ![...selectedClimate.ecoregions, ...(selectedClimate.also_eligible || [])].some(ref => refName(ref) === selectedRegion)) selectedRegion = selectedBiome = null;
+  renderHierarchy();
+};
 el("families").onchange = () => {
   selectedFamily = selectedClimate ? familyOf(selectedClimate) : null;
   viewingUnassigned = !!selectedClimate && !selectedFamily;

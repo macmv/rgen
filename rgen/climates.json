@@ -4,22 +4,22 @@
     "rows": "humidity",
     "columns": "temperature",
     "raw_climate_table": [
-      ["A", "B", "B", "B", "D", "D", "D", "D", "D", "E", "J", "J", "J", "J", "J", "J"],
-      ["A", "B", "B", "B", "C", "D", "D", "D", "E", "E", "E", "J", "J", "J", "J", "J"],
-      ["A", "B", "B", "C", "C", "C", "E", "E", "E", "E", "E", "E", "J", "J", "J", "J"],
-      ["", "", "B", "C", "C", "C", "F", "E", "E", "E", "I", "E", "I", "L", "L", "L"],
-      ["", "", "", "C", "C", "C", "F", "F", "F", "G", "I", "I", "I", "L", "L", "L"],
-      ["", "", "", "", "", "C", "F", "F", "F", "G", "G", "I", "I", "L", "L", "L"],
-      ["", "", "", "", "", "", "F", "F", "H", "G", "G", "I", "G", "L", "L", "L"],
-      ["", "", "", "", "", "", "", "H", "H", "H", "G", "G", "G", "M", "L", "M"],
-      ["", "", "", "", "", "", "", "", "H", "H", "H", "G", "K", "M", "M", "M"],
-      ["", "", "", "", "", "", "", "", "", "H", "H", "K", "K", "M", "M", "M"],
-      ["", "", "", "", "", "", "", "", "", "", "H", "K", "K", "M", "M", "M"],
-      ["", "", "", "", "", "", "", "", "", "", "", "K", "K", "M", "M", "M"],
-      ["", "", "", "", "", "", "", "", "", "", "", "", "K", "N", "N", "N"],
-      ["", "", "", "", "", "", "", "", "", "", "", "", "", "N", "N", "N"],
-      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "N", "N"],
-      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "N"]
+      ["A", "B", "B", "C", "E", "E", "E", "E", "E", "F", "K", "K", "K", "K", "K", "K"],
+      ["A", "B", "C", "C", "D", "E", "E", "E", "F", "F", "F", "K", "K", "K", "K", "K"],
+      ["A", "B", "C", "D", "D", "D", "F", "F", "F", "F", "F", "F", "K", "K", "K", "K"],
+      ["", "", "C", "D", "D", "D", "G", "F", "F", "F", "J", "F", "J", "M", "M", "M"],
+      ["", "", "", "D", "D", "D", "G", "G", "G", "H", "J", "J", "J", "M", "M", "M"],
+      ["", "", "", "", "", "D", "G", "G", "G", "H", "H", "J", "J", "M", "M", "M"],
+      ["", "", "", "", "", "", "G", "G", "I", "H", "H", "J", "H", "M", "M", "M"],
+      ["", "", "", "", "", "", "", "I", "I", "I", "H", "H", "H", "N", "M", "N"],
+      ["", "", "", "", "", "", "", "", "I", "I", "I", "H", "L", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "I", "I", "L", "L", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "I", "L", "L", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "", "L", "L", "N", "N", "N"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "L", "O", "O", "O"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "O", "O", "O"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "O", "O"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "O"]
     ],
     "magnus_formula": "k = (magnus_curve_value == null || magnus_curve_value == \"\") ? default_curve_value : magnus_curve_value; humidity <= round(2 + 13 * (temperature / 15) ^ k) ? raw_climate_table[humidity][temperature] : \"X\"",
     "magnus_curve_value": 1.25,
@@ -28,12 +28,12 @@
   {
     "type": "families",
     "families": {
-      "Polar": ["A", "B"],
-      "Boreal": ["C"],
-      "Arid": ["D", "J"],
-      "Temperate": ["E", "F", "G", "H"],
-      "Subtropical": ["I", "K"],
-      "Tropical": ["L", "M", "N"]
+      "Polar": ["A", "C"],
+      "Boreal": ["D"],
+      "Arid": ["E", "K"],
+      "Temperate": ["F", "G", "H", "I"],
+      "Subtropical": ["J", "L"],
+      "Tropical": ["M", "N", "O"]
     }
   },
   {
@@ -41,101 +41,114 @@
     "climates": [
       {
         "name": "Ice Cap",
-        "color": null,
+        "color": "#dceefa",
         "key": "A",
-        "geography_biomes": {"ocean": "glacier_error", "mushroom_island": "glacier_error"},
+        "geography_biomes": {
+          "ocean": "glacier_error",
+          "mushroom_island": "glacier_error"
+        },
         "ecoregions": [{"name": "Glacier", "percentage": 100}],
         "also_eligible": []
       },
       {
-        "name": "Tundra",
-        "color": null,
+        "name": "Polar Tundra",
         "key": "B",
+        "color": "#bedff1",
+        "ecoregions": [{"name": "Frost Barrens", "percentage": 100}],
+        "also_eligible": []
+      },
+      {
+        "name": "Tundra",
+        "color": "#9fcfe7",
+        "key": "C",
         "ecoregions": [{"name": "Lichen Tundra", "percentage": 25}, {"name": "Dwarf Birch Tundra", "percentage": 25}, {"name": "Frost Barrens", "percentage": 25}, {"name": "Open Boreal", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Subarctic",
-        "color": null,
-        "key": "C",
+        "color": "#bab1da",
+        "key": "D",
         "ecoregions": [{"name": "Boreal Forest", "percentage": 45}, {"name": "Northern Birch Woodland", "percentage": 25}, {"name": "Open Boreal", "percentage": 15}, {"name": "Larch Taiga", "percentage": 10}, {"name": "Muskeg", "percentage": 5}],
         "also_eligible": []
       },
       {
         "name": "Cold Desert",
-        "color": null,
-        "key": "D",
+        "color": "#dbc5a6",
+        "key": "E",
         "ecoregions": [{"name": "Gravel Desert", "percentage": 50}, {"name": "Cold Steppe", "percentage": 50}],
         "also_eligible": []
       },
       {
         "name": "Dry Temperate",
-        "color": null,
-        "key": "E",
+        "color": "#ead080",
+        "key": "F",
         "ecoregions": [{"name": "Prairie", "percentage": 34}, {"name": "Shrub Steppe", "percentage": 33}, {"name": "Open Conifer Woodland", "percentage": 33}],
         "also_eligible": []
       },
       {
         "name": "Cool Temperate",
-        "color": null,
-        "key": "F",
+        "color": "#a5d7c2",
+        "key": "G",
         "ecoregions": [{"name": "Seasonal Woodland", "percentage": 34}, {"name": "Conifer Woodland", "percentage": 33}, {"name": "Heather Moorland", "percentage": 33}],
         "also_eligible": ["Birch Woodland", "Cedar Woodland", "Prairie"]
       },
       {
         "name": "Warm Temperate",
-        "color": null,
-        "key": "G",
+        "color": "#c1dc96",
+        "key": "H",
         "ecoregions": [{"name": "Woodland", "percentage": 25}, {"name": "Birch Woodland", "percentage": 25}, {"name": "Cherry Blossom", "percentage": 25}, {"name": "Open Plains", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Wet Temperate",
-        "color": null,
-        "key": "H",
+        "color": "#70b6aa",
+        "key": "I",
         "ecoregions": [{"name": "Old Growth", "percentage": 45}, {"name": "Cedar Woodland", "percentage": 20}, {"name": "Mossy Woodland", "percentage": 33}, {"name": "Fungal Woodland", "percentage": 2}],
         "also_eligible": []
       },
       {
         "name": "Mediterranean",
-        "color": null,
-        "key": "I",
+        "color": "#edb5a2",
+        "key": "J",
         "ecoregions": [{"name": "Chaparral", "percentage": 40}, {"name": "Open Plains", "percentage": 30}, {"name": "Lebanon Cedar Woodland", "percentage": 20}, {"name": "Cork Oak Parkland", "percentage": 10}],
         "also_eligible": []
       },
       {
         "name": "Hot Desert",
-        "color": null,
-        "key": "J",
+        "color": "#f2a353",
+        "key": "K",
         "ecoregions": [{"name": "Open Dune", "percentage": 20}, {"name": "Salt Flats", "percentage": 20}, {"name": "Painted Mesa", "percentage": 20}, {"name": "Desert Scrub", "percentage": 20}, {"name": "Arid Woodland", "percentage": 20}],
         "also_eligible": []
       },
       {
         "name": "Humid Subtropical",
-        "color": null,
-        "key": "K",
+        "color": "#94c5d8",
+        "key": "L",
         "ecoregions": [{"name": "Cypress Woodland", "percentage": 25}, {"name": "Longleaf Pine Savanna", "percentage": 25}, {"name": "Evergreen Broadleaf Forest", "percentage": 25}, {"name": "Bamboo Woodland", "percentage": 25}],
         "also_eligible": []
       },
       {
         "name": "Dry Tropical",
-        "color": null,
-        "key": "L",
+        "color": "#dbdf82",
+        "key": "M",
         "ecoregions": [{"name": "Open Savanna", "percentage": 40}, {"name": "Wooded Savanna", "percentage": 30}, {"name": "Savanna Scrub", "percentage": 20}, {"name": "Monsoon Parkland", "percentage": 10}],
         "also_eligible": []
       },
       {
         "name": "Tropical Monsoon",
-        "color": null,
-        "key": "M",
+        "color": "#9bc780",
+        "key": "N",
         "ecoregions": [{"name": "Monsoon Forest", "percentage": 45}, {"name": "Monsoon Parkland", "percentage": 30}, {"name": "Bamboo Woodland", "percentage": 15}, {"name": "Elephant Grassland", "percentage": 10}],
         "also_eligible": ["Wooded Savanna"]
       },
       {
         "name": "Wet Tropical",
-        "color": null,
-        "key": "N",
-        "geography_biomes": {"ocean": "deep_jungle_ocean", "mushroom_island": "deep_jungle_mushroom_island"},
+        "color": "#58b48b",
+        "key": "O",
+        "geography_biomes": {
+          "ocean": "deep_jungle_ocean",
+          "mushroom_island": "deep_jungle_mushroom_island"
+        },
         "ecoregions": [{"name": "Rainforest", "percentage": 45}, {"name": "Mangrove Rainforest", "percentage": 15}, {"name": "Jungle Thicket", "percentage": 25}, {"name": "Bamboo Forest", "percentage": 15}],
         "also_eligible": ["Bamboo Woodland"]
       }
